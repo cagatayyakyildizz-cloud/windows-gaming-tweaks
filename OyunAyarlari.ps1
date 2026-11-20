@@ -778,6 +778,81 @@ function Kontrol-HepsiDurum([switch]$DetayGoster) {
     return $tum
 }
 
+# ---------------------------------------------------------------------
+#  Benim ayarlarim: madde madde profil (Profil.json)
+# ---------------------------------------------------------------------
+$ProfilDosyasi = Join-Path $Kok 'Profil.json'
+
+function Oge-Anahtari($Oge) {
+    switch ($Oge.Tur) {
+        'Reg'     { return "Reg|$($Oge.Yol)|$($Oge.Ad)" }
+        'Servis'  { return "Servis|$($Oge.Ad)" }
+        'Gorev'   { return "Gorev|$($Oge.Yol)|$($Oge.Ad)" }
+        'Ozellik' { return "Ozellik|$($Oge.Ad)" }
+        'Ozel'    { return "Ozel|$($Oge.Etiket)" }
+    }
+}
+
+# Bu bilgisayarda uygulanmis (✓) her ogeyi profile alir
+function Olustur-Profil {
+    Sifirla-Onbellek
+    $liste = New-Object System.Collections.ArrayList
+    foreach ($g in $Gruplar) {
+        foreach ($o in $g.Ogeler) {
+            if ((Kontrol-Oge $o) -eq $true) { [void]$liste.Add([pscustomobject]@{ Grup = $g.Id; Anahtar = (Oge-Anahtari $o) }) }
+        }
+    }
+    Sifirla-Onbellek
+    [pscustomobject]@{
+        Surum      = $script:Surum
+        Tarih      = (Get-Date -Format 'yyyy-MM-dd HH:mm')
+        Bilgisayar = $env:COMPUTERNAME
+        Ogeler     = @($liste.ToArray())
+    }
+}
+
+function Kaydet-Profil($Profil, [string]$Dosya = $ProfilDosyasi) {
+    $Profil | ConvertTo-Json -Depth 5 | Set-Content -Path $Dosya -Encoding UTF8
+}
+
+function Oku-Profil([string]$Dosya = $ProfilDosyasi) {
+    if (-not (Test-Path -LiteralPath $Dosya)) { return $null }
+    try {
+        $p = Get-Content -LiteralPath $Dosya -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+        if ($null -eq $p -or -not ($p.PSObject.Properties.Name -contains 'Ogeler')) { return $null }
+        return $p
+    } catch { return $null }
+}
+
+# Profildeki girdilere gore suzulmus grup kopyalari (asil gruplar degismez)
+function Profil-Gruplari($Profil) {
+    $istenen = @{}
+    foreach ($e in @($Profil.Ogeler)) { $istenen["$($e.Grup)#$($e.Anahtar)"] = $true }
+    $bulunan = 0
+    $sonuc = New-Object System.Collections.ArrayList
+    foreach ($g in $Gruplar) {
+        $ogeler = @($g.Ogeler | Where-Object { $istenen.ContainsKey("$($g.Id)#$(Oge-Anahtari $_)") })
+        if ($ogeler.Count -eq 0) { continue }
+        $bulunan += $ogeler.Count
+        [void]$sonuc.Add(@{ Id = $g.Id; Ad = $g.Ad; Ogeler = $ogeler })
+    }
+    return @{ Gruplar = @($sonuc.ToArray()); Atlanan = ($istenen.Count - $bulunan) }
+}
+
+function Profil-Durumu($Profil) {
+    Sifirla-Onbellek
+    $tamam = 0; $toplam = 0
+    foreach ($g in (Profil-Gruplari $Profil).Gruplar) {
+        foreach ($o in $g.Ogeler) {
+            $s = Kontrol-Oge $o
+            if ($null -eq $s) { continue }
+            $toplam++; if ($s) { $tamam++ }
+        }
+    }
+    Sifirla-Onbellek
+    return @{ Tamam = $tamam; Toplam = $toplam }
+}
+
 function Kontrol-Hepsi([switch]$DetayGoster) {
     [void](Kontrol-HepsiDurum -DetayGoster:$DetayGoster)
 }
