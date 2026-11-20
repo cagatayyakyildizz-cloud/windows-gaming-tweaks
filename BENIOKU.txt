@@ -5,20 +5,30 @@ Kullanim
 --------
 1. Bu klasoru (OyunAyarlari) diger bilgisayara kopyala (USB bellek, bulut vb.).
 2. Baslat.cmd dosyasina cift tikla. Yonetici izni penceresinde "Evet" de.
-3. Acilan pencerede uygulanacak gruplari isaretle. Bir grubun uzerine
-   tiklayinca ne yaptigi sagda yazar.
-4. "Secilenleri Uygula" -> onayla -> bitince bilgisayari yeniden baslat.
+3. Acilan pencerede solda kategori sec, ortadaki kartlarda uygulanacak
+   gruplarin anahtarini ac. Bir karta tiklayinca sagda ne yaptigi ve
+   icindeki her ayarin durumu (uygulanmis / eksik) yazar.
+4. "Secilenleri uygula" -> onayla -> bitince bilgisayari yeniden baslat.
+
+Kartlardaki durum rengi: yesil = tamami uygulanmis, sari = eksik var,
+gri = bu bilgisayarda yok. Ust seritte genel yuzde ve eksik sayisi yazar.
 
 Butonlar
 --------
-- Secilenleri Uygula : Isaretli gruplari uygular. Once Windows geri yukleme
-                       noktasi olusturur (kutu isaretliyse) ve degisecek her
-                       degerin eski halini Yedekler klasorune kaydeder.
-- Durumu Kontrol Et  : Hicbir sey degistirmez. Her grubun o bilgisayarda ne
-                       kadarinin zaten uygulanmis oldugunu gosterir.
-- Yedekten Geri Al   : Sectigin yedek dosyasindaki tum degerleri eski haline
+- Secilenleri uygula : Anahtari acik gruplari uygular. Once Windows geri
+                       yukleme noktasi olusturur (kutu isaretliyse) ve
+                       degisecek her degerin eski halini Yedekler klasorune
+                       kaydeder.
+- Kontrol et         : Hicbir sey degistirmez. Kartlari o bilgisayarin
+                       guncel durumuyla yeniler. Acilista kendiliginden calisir.
+- Geri al            : Sectigin yedek dosyasindaki tum degerleri eski haline
                        dondurur. Her bilgisayarin yedegi kendi adiyla kaydedilir
                        (yedek-BILGISAYARADI-tarih.json).
+- Varsayilan / Tumu / Temizle : Anahtarlari onerilen secime getirir, hepsini
+                       acar veya hepsini kapatir.
+- Kayit (altta)      : Acilir; yapilan islemlerin ayrintisi burada yazar.
+
+Uygulama ve geri alma surerken pencere kapatilamaz.
 
 Varsayilan olarak isaretli OLMAYAN gruplar
 ------------------------------------------

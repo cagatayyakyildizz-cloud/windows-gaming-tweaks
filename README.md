@@ -6,19 +6,37 @@ Windows 10/11 için oyun, gizlilik ve gecikme ayarlarını tek tıkla uygulayan,
 
 1. Depoyu indir (Code → Download ZIP) veya klonla.
 2. `Baslat.cmd` dosyasına çift tıkla, yönetici izni penceresinde **Evet** de.
-3. Uygulanacak grupları işaretle → **Seçilenleri Uygula** → bilgisayarı yeniden başlat.
+3. Uygulanacak grupların kartındaki anahtarı aç → **Seçilenleri uygula** → bilgisayarı yeniden başlat.
+
+### Pencere
+
+- **Solda kategoriler:** Tümü, Gizlilik, Oyun ve gecikme, Ağ, Sistem, İleri ve tercihler.
+- **Ortada kartlar:** her grup için bir kart. Anahtar o grubu uygulanacaklara ekler. Kartın altında durum yazar: yeşil (tamamı uygulanmış), sarı (eksik var), gri (bu bilgisayarda yok). `riskli`, `ölçülmemiş` ve `tercih` etiketleri dikkat edilecek grupları gösterir.
+- **Sağda ayrıntı:** bir karta tıklayınca grubun açıklaması ve içindeki her ayar ✓ (uygulanmış) / ○ (eksik) olarak listelenir.
+- **Üstte özet:** genel uygulanma yüzdesi ve eksik ayar sayısı.
+- **Altta kayıt:** açılır; yapılan her işlemin ayrıntısı burada yazar.
 
 | Buton | Ne yapar |
 |---|---|
-| **Seçilenleri Uygula** | Önce geri yükleme noktası oluşturur, değişecek her değerin eski halini `Yedekler/` klasörüne JSON olarak kaydeder, sonra uygular. |
-| **Durumu Kontrol Et** | Hiçbir şeyi değiştirmez; her grubun o bilgisayarda ne kadarının uygulanmış olduğunu gösterir. |
-| **Yedekten Geri Al** | Seçilen yedekteki her değeri birebir eski haline döndürür. |
+| **Seçilenleri uygula** | Önce geri yükleme noktası oluşturur (kutu işaretliyse), değişecek her değerin eski halini `Yedekler/` klasörüne JSON olarak kaydeder, sonra uygular. |
+| **Kontrol et** | Hiçbir şeyi değiştirmez; kartları ve özeti o bilgisayarın güncel durumuyla yeniler. Açılışta kendiliğinden çalışır. |
+| **Geri al** | Seçilen yedekteki her değeri birebir eski haline döndürür. |
+| **Varsayılan / Tümü / Temizle** | Anahtarları önerilen seçime getirir, hepsini açar veya hepsini kapatır. |
+
+Uygulama ve geri alma sürerken pencere kapatılamaz (yedeğin yarım kalmaması için).
 
 Komut satırından sadece kontrol etmek için:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol
 powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol -Detay
+```
+
+Testler (hiçbir ayarı değiştirmez):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Motor.ps1
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-Arayuz.ps1
 ```
 
 ## Gruplar
