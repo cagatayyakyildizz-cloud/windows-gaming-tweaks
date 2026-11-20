@@ -58,7 +58,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Profil.ps1
 | Veri toplayan zamanlanmış görevler | ✅ |
 | Ağ: NetBIOS, LLMNR, ağ kartı güç tasarrufu | ✅ |
 | USB ve PCIe güç tasarrufu (fare/klavye, PCIe ASPM) | ✅ |
-| Güvenlik: UAC açık, bellek sıkıştırma, LargeSystemCache, Edge arka plan, eski özellikler | ✅ |
+| Güvenlik: UAC açık, bellek sıkıştırma, LargeSystemCache, eski özellikler | ✅ |
 | DNS: Cloudflare 1.1.1.1 | ☐ |
 | Windows Update sürücü değiştirmesin | ☐ |
 | TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |

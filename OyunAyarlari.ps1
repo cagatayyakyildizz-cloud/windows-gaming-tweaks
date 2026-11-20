@@ -1,5 +1,5 @@
 ﻿# =====================================================================
-#  Oyun & Gizlilik Ayarlari (v1.1) - tek tikla uygula / kontrol et / geri al
+#  Oyun & Gizlilik Ayarlari (v2.0) - tek tikla uygula / kontrol et / geri al
 #  Baslat.cmd ile acilir (yonetici olarak). Windows 10 / 11.
 #  Her "Uygula" oncesi degisecek her degerin eski hali Yedekler\ klasorune
 #  JSON olarak kaydedilir; "Geri Al" bu yedekten birebir geri yukler.
@@ -12,7 +12,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$script:Surum = '1.1'
+$script:Surum = '2.0'
 $Kok = Split-Path -Parent $MyInvocation.MyCommand.Path
 $YedekKlasoru = Join-Path $Kok 'Yedekler'
 
@@ -174,7 +174,7 @@ function Uygula-Ozellik($Oge, $Yedek) {
 function Oge-Etiketi($Oge) {
     if ($Oge.Etiket) { return $Oge.Etiket }
     switch ($Oge.Tur) {
-        'Reg'     { return "Reg: $($Oge.Ad)" }
+        'Reg'     { return "Reg: $(Split-Path -Leaf $Oge.Yol)\$($Oge.Ad)" }
         'Servis'  { return "Servis: $($Oge.Ad)" }
         'Gorev'   { return "Görev: $($Oge.Ad)" }
         'Ozellik' { return "Özellik: $($Oge.Ad)" }
@@ -333,15 +333,25 @@ $OzelNetBIOS = @{
     }
 }
 
-$UsbGrup = '2a737441-1930-4402-8d77-b2bebba308a3'; $UsbAyar = '48e6b7a6-50f5-4782-a5d4-53bb8f07e226'
-function Oku-UsbAskiya {
-    # Dil bagimsiz okuma: AC degeri her Windows dilinde ilk 0x... hex satiridir
-    $cikti = @(powercfg /query SCHEME_CURRENT $UsbGrup $UsbAyar 2>$null)
+# Aktif guc planinda bir ayarin AC degeri (dil bagimsiz genel okuyucu: AC degeri ilk 0x... hex satiridir)
+function Oku-GucAyari([string]$Grup, [string]$Ayar) {
+    $cikti = @(powercfg /query SCHEME_CURRENT $Grup $Ayar 2>$null)
     $ac = $cikti | Where-Object { $_ -match 'AC.*:\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1
     if (-not $ac) { $ac = $cikti | Where-Object { $_ -match ':\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1 }
     if ($ac -and $ac -match '0x([0-9a-fA-F]+)') { return [Convert]::ToInt32($Matches[1], 16) }
     return $null
 }
+function Uygula-GucAyari([string]$Grup, [string]$Ayar, [int]$Hedef, $Yedek) {
+    $v = Oku-GucAyari $Grup $Ayar
+    if ($null -eq $v -or $v -eq $Hedef) { return $false }
+    $Yedek.Add(@{ Tur = 'GucAyari'; Grup = $Grup; Ayar = $Ayar; Deger = $v }) | Out-Null
+    powercfg /setacvalueindex SCHEME_CURRENT $Grup $Ayar $Hedef | Out-Null
+    powercfg /setactive SCHEME_CURRENT | Out-Null
+    return $true
+}
+
+$UsbGrup = '2a737441-1930-4402-8d77-b2bebba308a3'; $UsbAyar = '48e6b7a6-50f5-4782-a5d4-53bb8f07e226'
+function Oku-UsbAskiya { Oku-GucAyari $UsbGrup $UsbAyar }
 $OzelUsb = @{
     Tur = 'Ozel'; Kimlik = 'UsbAskiya'; Etiket = 'USB seçmeli askıya alma (AC) kapalı'
     Kontrol = { $v = Oku-UsbAskiya; if ($null -eq $v) { return $null }; return ($v -eq 0) }
@@ -358,13 +368,7 @@ $OzelUsb = @{
 
 # PCI Express Link State Power Management (ASPM), AC degeri: 0 = kapali
 $PcieGrup = '501a4d13-42af-4429-9fd1-a8218c268e20'; $PcieAyar = 'ee12f906-d277-404b-b6da-e5fa1a576df5'
-function Oku-PcieAspm {
-    $cikti = @(powercfg /query SCHEME_CURRENT $PcieGrup $PcieAyar 2>$null)
-    $ac = $cikti | Where-Object { $_ -match 'AC.*:\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1
-    if (-not $ac) { $ac = $cikti | Where-Object { $_ -match ':\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1 }
-    if ($ac -and $ac -match '0x([0-9a-fA-F]+)') { return [Convert]::ToInt32($Matches[1], 16) }
-    return $null
-}
+function Oku-PcieAspm { Oku-GucAyari $PcieGrup $PcieAyar }
 $OzelPcie = @{
     Tur = 'Ozel'; Kimlik = 'PcieAspm'; Etiket = 'PCIe bağlantı durumu güç yönetimi (ASPM, AC) kapalı'
     Kontrol = { $v = Oku-PcieAspm; if ($null -eq $v) { return $null }; return ($v -eq 0) }
@@ -379,22 +383,6 @@ $OzelPcie = @{
     }
 }
 
-# Aktif guc planinda bir ayarin AC degeri (genel okuyucu)
-function Oku-GucAyari([string]$Grup, [string]$Ayar) {
-    $cikti = @(powercfg /query SCHEME_CURRENT $Grup $Ayar 2>$null)
-    $ac = $cikti | Where-Object { $_ -match 'AC.*:\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1
-    if (-not $ac) { $ac = $cikti | Where-Object { $_ -match ':\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1 }
-    if ($ac -and $ac -match '0x([0-9a-fA-F]+)') { return [Convert]::ToInt32($Matches[1], 16) }
-    return $null
-}
-function Uygula-GucAyari([string]$Grup, [string]$Ayar, [int]$Hedef, $Yedek) {
-    $v = Oku-GucAyari $Grup $Ayar
-    if ($null -eq $v -or $v -eq $Hedef) { return $false }
-    $Yedek.Add(@{ Tur = 'GucAyari'; Grup = $Grup; Ayar = $Ayar; Deger = $v }) | Out-Null
-    powercfg /setacvalueindex SCHEME_CURRENT $Grup $Ayar $Hedef | Out-Null
-    powercfg /setactive SCHEME_CURRENT | Out-Null
-    return $true
-}
 $IslemciGrup = '54533251-82be-4824-96c1-47b60b740d00'; $MinIslemciAyar = '893dee8e-2bef-41e0-89c6-b55d0929964c'
 $DiskGrup = '0012ee47-9041-4b5d-9b77-535fba8b1442'; $DiskUykuAyar = '6738e2c4-e8a5-4a42-b16a-e040e769756e'
 $OzelMinIslemci = @{
@@ -521,7 +509,7 @@ function Test-OtomatikBakimKapali {
 $OzelTrim = @{
     Tur = 'Ozel'; Kimlik = 'TrimGorevi'; Etiket = "Haftalık TRIM görevi ($TrimGorevAdi)"
     Kontrol = {
-        $g = Get-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -ErrorAction SilentlyContinue
+        $g = Al-Gorevler | Where-Object { $_.TaskPath -eq '\' -and $_.TaskName -eq $TrimGorevAdi } | Select-Object -First 1
         return ([bool]$g -and $g.State -ne 'Disabled')
     }
     Uygula = {
@@ -625,14 +613,13 @@ $Gruplar = @(
        Ogeler = @( $OzelUsb, $OzelPcie, $OzelGirisCihazi ) },
 
     @{ Id = 'guvenlik'; Varsayilan = $true; Ad = 'Güvenlik ve sistem düzeltmeleri'
-       Aciklama = 'Kullanıcı Hesabı Denetimi (UAC) varsayılan seviyede açılır, sunucu ayarı LargeSystemCache kapatılır, bellek sıkıştırma açılır, Edge açılışta ve kapatınca arka planda çalışmaz, Internet Explorer 11 / Work Folders / PowerShell 2.0 kaldırılır. UAC ve özellikler yeniden başlatma ister.'
+       Aciklama = 'Kullanıcı Hesabı Denetimi (UAC) varsayılan seviyede açılır, sunucu ayarı LargeSystemCache kapatılır, bellek sıkıştırma açılır, Internet Explorer 11 / Work Folders / PowerShell 2.0 kaldırılır. UAC ve özellikler yeniden başlatma ister.'
        Ogeler = @(
         (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'EnableLUA' 1),
         (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'ConsentPromptBehaviorAdmin' 5),
         (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'PromptOnSecureDesktop' 1),
         (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management' 'LargeSystemCache' 0),
         $OzelBellekSikistirma,
-        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled' 0),
         (Ok 'Internet-Explorer-Optional-amd64'), (Ok 'WorkFolders-Client'), (Ok 'MicrosoftWindowsPowerShellV2Root')
        ) },
 
@@ -984,9 +971,11 @@ function GeriAl-Yedek($Dosya) {
                 }
                 'Servis' {
                     $yol = Servis-Yolu $k.Ad
-                    Set-ItemProperty $yol -Name Start -Value $k.Start -Type DWord
-                    if ($null -ne $k.DelayedAutostart) { Set-ItemProperty $yol -Name DelayedAutostart -Value $k.DelayedAutostart -Type DWord }
-                    if ($k.Calisiyordu -eq $true) { Start-Service -Name $k.Ad -ErrorAction SilentlyContinue }
+                    if (Test-Path $yol) {
+                        Set-ItemProperty $yol -Name Start -Value $k.Start -Type DWord
+                        if ($null -ne $k.DelayedAutostart) { Set-ItemProperty $yol -Name DelayedAutostart -Value $k.DelayedAutostart -Type DWord }
+                        if ($k.Calisiyordu -eq $true) { Start-Service -Name $k.Ad -ErrorAction SilentlyContinue }
+                    }
                 }
                 'Gorev'   { Enable-ScheduledTask -TaskPath $k.Yol -TaskName $k.Ad -ErrorAction SilentlyContinue | Out-Null }
                 'Ozellik' { Enable-WindowsOptionalFeature -Online -FeatureName $k.Ad -All -NoRestart -ErrorAction SilentlyContinue | Out-Null }
@@ -1325,6 +1314,7 @@ $script:Secili = @{}
 foreach ($g in $Gruplar) { $script:Secili[$g.Id] = [bool]$g.Varsayilan }
 $script:SonDurum = @{}
 $script:SeciliKart = $null
+$script:Kilitli = $false
 $script:GrupHaritasi = @{}
 foreach ($g in $Gruplar) { $script:GrupHaritasi[$g.Id] = $g }
 
@@ -1402,6 +1392,7 @@ function Yeni-Kart($Grup) {
     $anahtar.Style = $pencere.Resources['Anahtar']
     $anahtar.Tag = $Grup.Id
     $anahtar.IsChecked = [bool]$script:Secili[$Grup.Id]
+    $anahtar.IsEnabled = -not $script:Kilitli
     $anahtar.ToolTip = 'Uygulanacaklara ekle / çıkar'
     $anahtar.Add_Click({ $script:Secili[$this.Tag] = [bool]$this.IsChecked })
     $kart.Add_MouseLeftButtonUp({ Goster-Ayrinti $this.Tag })

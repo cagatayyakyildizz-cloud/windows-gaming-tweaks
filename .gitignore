@@ -1,5 +1,6 @@
 # Her bilgisayarin kendi ayar yedekleri; sistem bilgisi icerir, depoya girmemeli
 Yedekler/
 
-# Tasarim taslaklari (yerel)
+# Tasarim taslaklari ve yerel arastirma notlari
 .superpowers/
+GECIKME_ARASTIRMASI.md

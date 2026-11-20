@@ -19,6 +19,8 @@ Dogrula ($kimlikler.Count -eq $ozeller.Count -and $kimlikler.Count -eq @($ozelle
 Dogrula (-not ($kimlikler | Where-Object { $_ -cnotmatch '^[A-Za-z0-9]+$' })) 'kimlik yalnız ASCII harf/rakam olmalı'
 $anahtarlar = foreach ($g in $Gruplar) { foreach ($o in $g.Ogeler) { "$($g.Id)#$(Oge-Anahtari $o)" } }
 Dogrula (@($anahtarlar).Count -eq @($anahtarlar | Select-Object -Unique).Count) 'grup+anahtar tekil değil'
+$tumAnahtarlar = foreach ($g in $Gruplar) { foreach ($o in $g.Ogeler) { Oge-Anahtari $o } }
+Dogrula (@($tumAnahtarlar).Count -eq @($tumAnahtarlar | Select-Object -Unique).Count) 'farklı gruplarda tekrar eden ayar anahtarı var'
 
 # Olusturma
 $p = Olustur-Profil

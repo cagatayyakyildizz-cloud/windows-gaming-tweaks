@@ -111,6 +111,15 @@ $pencere.Width = 1180; $pencere.Height = 760
 Sigdir-Pencere (New-Object Windows.Rect(0, 0, 2560, 1400))
 Dogrula ($pencere.Width -eq 1180 -and $pencere.Height -eq 760) 'büyük ekranda boyut değişmemeli'
 
+# Kilitliyken kategori degisince yeni cizilen kartlarin anahtarlari da kilitli kalmali
+Kilitle $true 'test-kilit'
+Ciz-Kartlar 'Ağ'
+foreach ($c in $kab.Children) {
+    Dogrula (-not $c.FindName('KartAnahtar').IsEnabled) "kilitliyken kart anahtarı açık kaldı: $($c.Tag)"
+}
+Kilitle $false 'Hazır.'
+Ciz-Kartlar 'Tümü'
+
 # Arka plan calistirma: sonuc UI is parcaciginda Bitince'ye gelmeli, kilit acilmali
 $script:TestSonuc = $null
 Calistir-ArkaPlan 'test' $false @{} '$ArkaPlanSonuc = Al-Durum' { param($sonuc) $script:TestSonuc = $sonuc }

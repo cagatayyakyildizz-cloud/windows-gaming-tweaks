@@ -289,14 +289,6 @@
                    },
                    {
                        "Grup":  "guvenlik",
-                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|StartupBoostEnabled"
-                   },
-                   {
-                       "Grup":  "guvenlik",
-                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|BackgroundModeEnabled"
-                   },
-                   {
-                       "Grup":  "guvenlik",
                        "Anahtar":  "Ozellik|Internet-Explorer-Optional-amd64"
                    },
                    {
