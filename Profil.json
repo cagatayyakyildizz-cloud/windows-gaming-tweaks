@@ -1,6 +1,6 @@
 ﻿{
     "Surum":  "2.0",
-    "Tarih":  "2026-11-21 02:14",
+    "Tarih":  "2026-11-21 02:21",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -157,6 +157,10 @@
                    },
                    {
                        "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced|Start_TrackProgs"
+                   },
+                   {
+                       "Grup":  "gizlilik",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization|DODownloadMode"
                    },
                    {
@@ -246,6 +250,10 @@
                    {
                        "Grup":  "gorev",
                        "Anahtar":  "Gorev|\\Microsoft\\Windows\\Flighting\\OneSettings\\|RefreshCache"
+                   },
+                   {
+                       "Grup":  "gorev",
+                       "Anahtar":  "Gorev|\\Microsoft\\Office\\|Office Performance Monitor"
                    },
                    {
                        "Grup":  "gorev",
@@ -493,6 +501,14 @@
                    },
                    {
                        "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|BackgroundModeEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BackgroundModeEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveRewardsDisabled"
                    },
                    {
@@ -577,11 +593,27 @@
                    },
                    {
                        "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\Diagtrack-Listener|Start"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\DiagLog|Start"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\SQMLogger|Start"
                    },
                    {
                        "Grup":  "derintelemetri",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI|DisableAIDataAnalysis"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI|AllowRecallEnablement"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI|DisableClickToDo"
                    },
                    {
                        "Grup":  "derintelemetri",
@@ -593,11 +625,23 @@
                    },
                    {
                        "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting|DontSendAdditionalData"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting|LoggingDisabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\HandwritingErrorReports|PreventHandwritingErrorReports"
                    },
                    {
                        "Grup":  "derintelemetri",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\TabletPC|PreventHandwritingDataSharing"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy|HasAcceptedPrivacyPolicy"
                    },
                    {
                        "Grup":  "derintelemetri",
@@ -610,6 +654,10 @@
                    {
                        "Grup":  "derintelemetri",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search|AllowSearchToUseLocation"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings|IsDynamicSearchBoxEnabled"
                    },
                    {
                        "Grup":  "derintelemetri",
@@ -653,7 +701,39 @@
                    },
                    {
                        "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\WMDRM|DisableOnline"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
                        "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\MediaPlayer\\Preferences|UsageTracking"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy|LetAppsGetDiagnosticInfo"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy|LetAppsAccessAccountInfo"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy|LetAppsAccessCallHistory"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy|LetAppsAccessContacts"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy|LetAppsAccessMessaging"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy|LetAppsAccessTasks"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy|LetAppsAccessLocation"
                    },
                    {
                        "Grup":  "derintelemetri",
@@ -713,6 +793,18 @@
                    },
                    {
                        "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System|EnableFontProviders"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Maps|AutoDownloadAndUpdateMapData"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Maps|AllowUntriggeredNetworkTrafficOnSettingsPage"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PreviewBuilds|AllowBuildPreview"
                    },
                    {
@@ -757,6 +849,14 @@
                    },
                    {
                        "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Diagnosis\\|RecommendedTroubleshootingScanner"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Diagnosis\\|Scheduled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
                        "Anahtar":  "Gorev|\\Microsoft\\Windows\\Shell\\|FamilySafetyMonitor"
                    },
                    {
@@ -770,6 +870,34 @@
                    {
                        "Grup":  "derintelemetri",
                        "Anahtar":  "Gorev|\\Microsoft\\Windows\\DiskFootprint\\|Diagnostics"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\SettingSync\\|NetworkStateChangeTask"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\PushToInstall\\|LoginCheck"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\PushToInstall\\|Registration"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Location\\|Notifications"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Location\\|WindowsActionDialog"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Speech\\|SpeechModelDownloadTask"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\WDI\\|ResolutionHost"
                    },
                    {
                        "Grup":  "derintelemetri",
@@ -801,7 +929,19 @@
                    },
                    {
                        "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry|SendTelemetry"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\ClientTelemetry|DisableTelemetry"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
                        "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common|qmenable"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common|sendcustomerdata"
                    },
                    {
                        "Grup":  "uygulamatelemetri",
@@ -810,6 +950,14 @@
                    {
                        "Grup":  "uygulamatelemetri",
                        "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\Feedback|IncludeEmail"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\Feedback|IncludeScreenshot"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Office\\|Office Background Push Maintenance"
                    },
                    {
                        "Grup":  "sistemtepki",
