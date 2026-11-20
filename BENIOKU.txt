@@ -27,6 +27,11 @@ Varsayilan olarak isaretli OLMAYAN gruplar
 - TCP Auto-Tuning kapali  -> ping'e iyi, tek baglantili indirmeleri yavaslatabilir.
 - SSD haftalik TRIM       -> sadece Otomatik Bakim KAPALI olan bilgisayarlarda
                              otomatik isaretli gelir (orada Windows TRIM yapmaz).
+- Gorunum ve tercihler    -> kisisel zevk; saydamlik, gizli dosyalar, pano gecmisi.
+- Ileri seviye            -> etkisi olculmemis ayarlar (FSO, NetworkThrottlingIndex).
+                             Ses cizirtisi vb. olursa Geri Al.
+- Ekran karti MSI modu    -> desteklemeyen kartta siyah ekran yapabilir; Guvenli
+                             Mod'dan Geri Al ile duzelir. DDU sonrasi sifirlanir.
 
 Bilerek EKLENMEYENLER
 ---------------------

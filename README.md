@@ -30,12 +30,19 @@ powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol -Deta
 | Telemetri servisleri (DiagTrack, dmwappushservice) | ✅ |
 | Veri toplayan zamanlanmış görevler | ✅ |
 | Ağ: NetBIOS, LLMNR, ağ kartı güç tasarrufu | ✅ |
-| USB güç tasarrufu (fare/klavye) | ✅ |
+| USB ve PCIe güç tasarrufu (fare/klavye, PCIe ASPM) | ✅ |
 | Güvenlik: UAC açık, bellek sıkıştırma, LargeSystemCache, Edge arka plan, eski özellikler | ✅ |
 | DNS: Cloudflare 1.1.1.1 | ☐ |
 | Windows Update sürücü değiştirmesin | ☐ |
 | TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |
 | SSD haftalık TRIM (Otomatik Bakım kapalıysa TRIM hiç çalışmaz) | Otomatik Bakım kapalıysa ✅ |
+| Ek gizlilik ve güvenlik (WPBT, otomatik oynatma, Uzak Yardım, Copilot, konum, eşitleme...) | ✅ |
+| Tarayıcı gizliliği (Edge, Chrome, Brave politikaları) | ✅ |
+| Kullanım kolaylığı (menü gecikmesi, klasör türü keşfi, Yapışkan Tuşlar, Hızlı Başlangıç) | ✅ |
+| NTFS: son erişim zamanı ve 8.3 adları kapalı | ✅ |
+| Görünüm ve kişisel tercihler (saydamlık, gizli dosyalar, pano geçmişi) | ☐ |
+| İleri seviye (FSO, NetworkThrottlingIndex, DisablePagingExecutive) — ölçülmemiş | ☐ |
+| Ekran kartı MSI modu — desteklemeyen kartta açılış sorunu yapabilir | ☐ |
 
 ## Bilerek eklenmeyenler
 

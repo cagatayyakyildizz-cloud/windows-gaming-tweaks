@@ -357,6 +357,53 @@ $OzelUsb = @{
     }
 }
 
+# PCI Express Link State Power Management (ASPM), AC degeri: 0 = kapali
+$PcieGrup = '501a4d13-42af-4429-9fd1-a8218c268e20'; $PcieAyar = 'ee12f906-d277-404b-b6da-e5fa1a576df5'
+function Oku-PcieAspm {
+    $cikti = @(powercfg /query SCHEME_CURRENT $PcieGrup $PcieAyar 2>$null)
+    $ac = $cikti | Where-Object { $_ -match 'AC.*:\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1
+    if (-not $ac) { $ac = $cikti | Where-Object { $_ -match ':\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1 }
+    if ($ac -and $ac -match '0x([0-9a-fA-F]+)') { return [Convert]::ToInt32($Matches[1], 16) }
+    return $null
+}
+$OzelPcie = @{
+    Tur = 'Ozel'; Etiket = 'PCIe bağlantı durumu güç yönetimi (ASPM, AC) kapalı'
+    Kontrol = { $v = Oku-PcieAspm; if ($null -eq $v) { return $null }; return ($v -eq 0) }
+    Uygula = {
+        param($Yedek)
+        $v = Oku-PcieAspm
+        if ($null -eq $v -or $v -eq 0) { return $false }
+        $Yedek.Add(@{ Tur = 'PcieAspm'; Deger = $v }) | Out-Null
+        powercfg /setacvalueindex SCHEME_CURRENT $PcieGrup $PcieAyar 0 | Out-Null
+        powercfg /setactive SCHEME_CURRENT | Out-Null
+        return $true
+    }
+}
+
+# Ekran karti MSI modu: yalnizca Display sinifindaki PCI aygitlari ve yalnizca surucu
+# MSI anahtarini olusturmussa (yani destekliyorsa). Depolama/USB denetleyicilerine dokunulmaz.
+function GpuMsi-Yollari {
+    Get-PnpDevice -Class Display -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'PCI\*' } | ForEach-Object {
+        $yol = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($_.InstanceId)\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
+        if (Test-Path -LiteralPath $yol) { [pscustomobject]@{ Ad = $_.FriendlyName; Yol = $yol } }
+    }
+}
+$OzelGpuMsi = @{
+    Tur = 'Ozel'; Etiket = 'Ekran kartı MSI modu (MSISupported = 1)'
+    Kontrol = {
+        $y = @(GpuMsi-Yollari); if (-not $y) { return $null }
+        return (-not ($y | Where-Object { (Get-ItemProperty -LiteralPath $_.Yol -ErrorAction SilentlyContinue).MSISupported -ne 1 }))
+    }
+    Uygula = {
+        param($Yedek)
+        $d = $false
+        foreach ($g in @(GpuMsi-Yollari)) {
+            if (Uygula-Reg (Rk $g.Yol 'MSISupported' 1) $Yedek) { Yaz-Log "    $($g.Ad): MSI modu açıldı" 'Gray'; $d = $true }
+        }
+        return $d
+    }
+}
+
 function GirisCihazi-Hedefler {
     $idler = @{}
     Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Class -in 'Mouse', 'Keyboard', 'HIDClass', 'USB' } |
@@ -545,9 +592,9 @@ $Gruplar = @(
        Aciklama = 'Bağlı kablolu/kablosuz kartların DNS sunucusu 1.1.1.1 ve 1.0.0.1 yapılır. Şirket veya okul ağındaysan işaretleme.'
        Ogeler = @( $OzelDNS ) },
 
-    @{ Id = 'guc'; Varsayilan = $true; Ad = 'USB güç tasarrufu (fare/klavye gecikmesi)'
-       Aciklama = 'Güç planında USB seçici askıya alma kapatılır ve fare, klavye, USB denetleyicileri için "güç tasarrufu için bilgisayar bu aygıtı kapatabilir" seçeneği kaldırılır. Dizüstü bilgisayarda pil süresini biraz kısaltabilir.'
-       Ogeler = @( $OzelUsb, $OzelGirisCihazi ) },
+    @{ Id = 'guc'; Varsayilan = $true; Ad = 'USB ve PCIe güç tasarrufu (gecikme)'
+       Aciklama = 'Güç planında USB seçici askıya alma ve PCIe bağlantı durumu güç yönetimi (ASPM) kapatılır; fare, klavye ve USB denetleyicileri için "güç tasarrufu için bilgisayar bu aygıtı kapatabilir" seçeneği kaldırılır. Uyku/uyanma geçişlerinden kaynaklanan küçük gecikme sıçramalarını önler. Dizüstü bilgisayarda pil süresini biraz kısaltabilir.'
+       Ogeler = @( $OzelUsb, $OzelPcie, $OzelGirisCihazi ) },
 
     @{ Id = 'guvenlik'; Varsayilan = $true; Ad = 'Güvenlik ve sistem düzeltmeleri'
        Aciklama = 'Kullanıcı Hesabı Denetimi (UAC) varsayılan seviyede açılır, sunucu ayarı LargeSystemCache kapatılır, bellek sıkıştırma açılır, Edge açılışta ve kapatınca arka planda çalışmaz, Internet Explorer 11 / Work Folders / PowerShell 2.0 kaldırılır. UAC ve özellikler yeniden başlatma ister.'
@@ -571,7 +618,95 @@ $Gruplar = @(
 
     @{ Id = 'trim'; Varsayilan = (Test-OtomatikBakimKapali); Ad = 'SSD haftalık TRIM'
        Aciklama = 'Windows SSD''ye TRIM komutunu Otomatik Bakım sırasında gönderir. Otomatik Bakım kapalıysa (ReviOS, PC-Tuning vb. kapatır) TRIM hiç çalışmaz ve dolu SSD''ler zamanla yavaşlar. Bu grup, Otomatik Bakım''ı açmadan her çarşamba 18:00''de sadece TRIM yapan bir görev oluşturur ve hemen bir kez çalıştırır. Bilgisayar o saatte kapalıysa açılınca çalışır. Otomatik Bakım kapalı bilgisayarlarda varsayılan olarak işaretli gelir.'
-       Ogeler = @( $OzelTrim ) }
+       Ogeler = @( $OzelTrim ) },
+
+    @{ Id = 'ekgizlilik'; Varsayilan = $true; Ad = 'Ek gizlilik ve güvenlik'
+       Aciklama = 'WPBT kapalı (anakartın BIOS''tan Windows''a sessizce program kurması engellenir), otomatik oynatma kapalı, Uzak Yardım kapalı, yeniden başlatma sonrası otomatik oturum açma kapalı, Copilot, haberler ve ilgi alanları, kilit ekranı reklamları, Ayarlar''daki çevrimiçi ipuçları, yazma içgörüleri, cihaz takınca üretici yazılımı indirme, cihazlar arası pano, ayar eşitleme, Cihazımı Bul, Store arama önerileri kapalı; tüm uygulamalar için konum erişimi kapalı; dosya uzantıları görünür.'
+       Ogeler = @(
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' 'DisableWpbtExecution' 1),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' 'NoDriveTypeAutoRun' 255),
+        (Rk "$CU\Explorer\AutoplayHandlers" 'DisableAutoplay' 1),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\Remote Assistance' 'fAllowToGetHelp' 0),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'DisableAutomaticRestartSignOn' 1),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' 'AllowOnlineTips' 0),
+        (Rk 'HKCU:\SOFTWARE\Microsoft\input\Settings' 'InsightsEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot' 'TurnOffWindowsCopilot' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot' 'TurnOffWindowsCopilot' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds' 'EnableFeeds' 0),
+        (Rk "$CU\Feeds" 'ShellFeedsTaskbarViewMode' 2),
+        (Rk $CDM 'RotatingLockScreenEnabled' 0), (Rk $CDM 'RotatingLockScreenOverlayEnabled' 0), (Rk $CDM 'SubscribedContent-338393Enabled' 0),
+        (Rk "$P\System" 'AllowCrossDeviceClipboard' 0),
+        (Rk "$P\SettingSync" 'DisableSettingSync' 2), (Rk "$P\SettingSync" 'DisableSettingSyncUserOverride' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\FindMyDevice' 'AllowFindMyDevice' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\WindowsStore' 'DisableStoreSearchSuggestions' 1),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location' 'Value' 'Deny' 'String'),
+        (Rk "$CU\Explorer\Advanced" 'HideFileExt' 0)
+       ) },
+
+    @{ Id = 'tarayici'; Varsayilan = $true; Ad = 'Tarayıcı gizliliği (Edge, Chrome, Brave)'
+       Aciklama = 'Politika ile: Edge''in tanılama verisi, kişiselleştirme raporlama, öneriler, alışveriş asistanı, Rewards, koleksiyonlar, arka planda çalışma ve açılışta ön yükleme kapatılır. Chrome''un kullanım istatistikleri, geri bildirim ve genişletilmiş Güvenli Tarama raporlaması kapatılır. Brave''in Rewards, Wallet, VPN, Leo AI, haberler, Talk, Tor ve kullanım istatistikleri (Stats Ping, P3A) kapatılır. Standart Güvenli Tarama koruması açık kalır. Tarayıcı kurulu değilse politika yine yazılır, zararı yoktur.'
+       Ogeler = @(
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'DiagnosticData' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'PersonalizationReportingEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'ShowRecommendationsEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HideFirstRunExperience' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'UserFeedbackAllowed' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'ConfigureDoNotTrack' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'AlternateErrorPagesEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'EdgeCollectionsEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'EdgeShoppingAssistantEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'MicrosoftEdgeInsiderPromotionEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'ShowMicrosoftRewards' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'WebWidgetAllowed' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'EdgeAssetDeliveryServiceEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'WalletDonationEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'DefaultBrowserSettingsCampaignEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'MetricsReportingEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'DeviceMetricsReportingEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'UserFeedbackAllowed' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ChromeCleanupReportingEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ChromeCleanupEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'SafeBrowsingExtendedReportingEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveRewardsDisabled' 1), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveWalletDisabled' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveVPNDisabled' 1), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveAIChatEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveStatsPingEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveNewsDisabled' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveTalkDisabled' 1), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'TorDisabled' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveP3AEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'UrlKeyedAnonymizedDataCollectionEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'SafeBrowsingExtendedReportingEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'MetricsReportingEnabled' 0)
+       ) },
+
+    @{ Id = 'kullanim'; Varsayilan = $true; Ad = 'Kullanım kolaylığı'
+       Aciklama = 'Menüler gecikmesiz açılır, Gezgin klasör türünü tahmin etmeye çalışmaz (klasörler daha hızlı açılır), 15''ten fazla dosya seçilince sağ tık menüsü kısıtlanmaz, Shift''e 5 kez basınca çıkan Yapışkan Tuşlar ve Filtre Tuşları kısayolları kapanır (oyunda pencere açılmaz), Hızlı Başlangıç kapatılır (her kapatmada tam kapanma, sürücü sorunlarını önler).'
+       Ogeler = @(
+        (Rk 'HKCU:\Control Panel\Desktop' 'MenuShowDelay' '0' 'String'),
+        (Rk 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell' 'FolderType' 'NotSpecified' 'String'),
+        (Rk "$CU\Explorer" 'MultipleInvokePromptMinimum' 300),
+        (Rk 'HKCU:\Control Panel\Accessibility\StickyKeys' 'Flags' '0' 'String'),
+        (Rk 'HKCU:\Control Panel\Accessibility\Keyboard Response' 'Flags' '0' 'String'),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0)
+       ) },
+
+    @{ Id = 'ntfs'; Varsayilan = $true; Ad = 'NTFS: son erişim zamanı ve 8.3 adları kapalı'
+       Aciklama = 'Her dosya okunduğunda "son erişim" tarihinin diske yazılması ve eski DOS tarzı kısa dosya adlarının (8.3) oluşturulması kapatılır. Gereksiz disk yazmasını azaltır. Yeniden başlatma ister. Sadece çok eski 16 bit programlar 8.3 adlarına ihtiyaç duyar.'
+       Ogeler = @(
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'NtfsDisableLastAccessUpdate' -2147483647),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'NtfsDisable8dot3NameCreation' 1)
+       ) },
+
+    @{ Id = 'gorunum'; Varsayilan = $false; Ad = 'Görünüm ve kişisel tercihler'
+       Aciklama = 'Kişisel tercih, performansa etkisi yok denecek kadar az: saydamlık efektleri kapalı, gizli dosyalar görünür, pano geçmişi (Win+V) kapalı, Depolama Algılayıcısı (otomatik çöp temizliği) kapalı.'
+       Ogeler = @(
+        (Rk "$CU\Themes\Personalize" 'EnableTransparency' 0),
+        (Rk "$CU\Explorer\Advanced" 'Hidden' 1),
+        (Rk 'HKCU:\Software\Microsoft\Clipboard' 'EnableClipboardHistory' 0),
+        (Rk "$CU\StorageSense\Parameters\StoragePolicy" '01' 0)
+       ) },
+
+    @{ Id = 'ileri'; Varsayilan = $false; Ad = 'İleri seviye (tartışmalı, ölçülmemiş)'
+       Aciklama = 'Etkisi kontrollü testlerle kanıtlanmamış ayarlar: tam ekran optimizasyonları global olarak kapalı (DX11 oyunlarda gerçek tam ekran; DX12 ve pencereli oyunları etkilemez), ağ paket işleme sınırı (NetworkThrottlingIndex) kaldırılır (bazı sistemlerde yoğun indirme sırasında ses cızırtısı yapabilir), Windows çekirdeği RAM''de tutulur, mağaza uygulamalarının bulut bildirimleri kapatılır (bazı uygulamaların anlık bildirimleri gelmez). Sorun yaşarsan Geri Al ile döndür.'
+       Ogeler = @(
+        (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_FSEBehaviorMode' 2), (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_HonorUserFSEBehaviorMode' 0),
+        (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_DXGIHonorFSEWindowsCompatible' 0), (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_EFSEFeatureFlags' 0),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile' 'NetworkThrottlingIndex' -1),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management' 'DisablePagingExecutive' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications' 'NoCloudApplicationNotification' 1)
+       ) },
+
+    @{ Id = 'gpumsi'; Varsayilan = $false; Ad = 'Ekran kartı MSI modu'
+       Aciklama = 'Ekran kartının paylaşımlı kesme hattı yerine mesaj tabanlı kesme (MSI) kullanmasını sağlar. Sadece ekran kartına uygulanır ve sadece sürücü MSI desteğini bildiriyorsa. RTX 20 ve sonrası NVIDIA ile modern AMD kartlarda zaten açıktır; asıl fark eski kartlarda olur. DİKKAT: Desteklemeyen bir kartta siyah ekran veya açılış sorunu yapabilir (Güvenli Mod''dan Geri Al ile düzelir). Ekran kartı sürücüsü temiz kurulunca (DDU) bu ayar sıfırlanır. Yeniden başlatma ister.'
+       Ogeler = @( $OzelGpuMsi ) }
 )
 
 # ---------------------------------------------------------------------
@@ -703,6 +838,7 @@ function GeriAl-Yedek($Dosya) {
                 }
                 'AgGucYonetimi' { Set-NetAdapterPowerManagement -Name $k.Kart -AllowComputerToTurnOffDevice Enabled -NoRestart -ErrorAction SilentlyContinue; $agYenile = $true }
                 'UsbAskiya'     { powercfg /setacvalueindex SCHEME_CURRENT $UsbGrup $UsbAyar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
+                'PcieAspm'      { powercfg /setacvalueindex SCHEME_CURRENT $PcieGrup $PcieAyar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
                 'CihazGuc' {
                     if ($cihazHaritasi -and $cihazHaritasi.ContainsKey($k.Ornek)) {
                         $cihazHaritasi[$k.Ornek] | Set-CimInstance -Property @{ Enable = $true } -ErrorAction SilentlyContinue
