@@ -48,4 +48,27 @@ Dogrula ($sonuc.Count -eq $Gruplar.Count) "Kontrol-HepsiDurum $($sonuc.Count) gr
 $script:LogYazici = $null
 Set-Item function:Kontrol-Oge $orjinal
 
+# Sistem tepkisi grubu (ReviOS'un yaptiklari) ve Chrome/Brave arka plan modu
+$st = $Gruplar | Where-Object Id -eq 'sistemtepki'
+Dogrula ($null -ne $st) 'sistemtepki grubu yok'
+Dogrula (-not $st.Varsayilan) 'sistemtepki varsayılan olarak seçili olmamalı'
+Dogrula ((Al-Rozet 'sistemtepki') -eq 'tercih') 'sistemtepki rozeti tercih olmalı'
+Dogrula ((($Kategoriler | Where-Object Ad -eq 'Sistem').Idler) -contains 'sistemtepki') 'sistemtepki Sistem kategorisinde olmalı'
+$stAnahtar = @($st.Ogeler | ForEach-Object { Oge-Anahtari $_ })
+foreach ($beklenen in 'Reg|HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl|Win32PrioritySeparation',
+                      'Reg|HKCU:\Software\Microsoft\Multimedia\Audio|UserDuckingPreference',
+                      'Reg|HKCU:\Software\Microsoft\GameBar|UseNexusForGameBarEnabled',
+                      'Reg|HKCU:\Software\Microsoft\GameBar|ShowStartupPanel',
+                      'Ozel|MinIslemciDurumu', 'Ozel|DiskUykusu',
+                      'Servis|WerSvc', 'Servis|RemoteRegistry', 'Servis|XblAuthManager', 'Servis|XblGameSave', 'Servis|XboxNetApiSvc') {
+    Dogrula ($stAnahtar -contains $beklenen) "sistemtepki içinde yok: $beklenen"
+}
+$w = $st.Ogeler | Where-Object { $_.Ad -eq 'Win32PrioritySeparation' }
+Dogrula ($w.Deger -eq 38) 'Win32PrioritySeparation 38 olmalı'
+$tr = @(($Gruplar | Where-Object Id -eq 'tarayici').Ogeler | ForEach-Object { Oge-Anahtari $_ })
+Dogrula ($tr -contains 'Reg|HKLM:\SOFTWARE\Policies\Google\Chrome|BackgroundModeEnabled') 'Chrome arka plan modu yok'
+Dogrula ($tr -contains 'Reg|HKLM:\SOFTWARE\Policies\BraveSoftware\Brave|BackgroundModeEnabled') 'Brave arka plan modu yok'
+# Guc ayari okuyucu: bu bilgisayarda min islemci AC degeri okunabilmeli (sayi)
+Dogrula ((Oku-GucAyari '54533251-82be-4824-96c1-47b60b740d00' '893dee8e-2bef-41e0-89c6-b55d0929964c') -is [int]) 'min işlemci durumu okunamadı'
+
 'TAMAM'

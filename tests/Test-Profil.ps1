@@ -15,8 +15,8 @@ Dogrula ((Oge-Anahtari @{ Tur = 'Ozel'; Kimlik = 'K'; Etiket = 'E' }) -eq 'Ozel|
 $ozeller = @($Gruplar | ForEach-Object { $_.Ogeler } | Where-Object { $_.Tur -eq 'Ozel' })
 Dogrula (-not ($ozeller | Where-Object { -not $_.Kimlik })) "kimliği olmayan özel öğe: $(($ozeller | Where-Object { -not $_.Kimlik }).Etiket)"
 $kimlikler = @($ozeller | ForEach-Object { $_.Kimlik } | Select-Object -Unique)
-Dogrula ($kimlikler.Count -eq @($ozeller | Group-Object Etiket).Count) 'özel kimlikler tekil olmalı'
-Dogrula (-not ($kimlikler | Where-Object { $_ -notmatch '^[A-Za-z0-9]+$' })) 'kimlik yalnız ASCII harf/rakam olmalı'
+Dogrula ($kimlikler.Count -eq $ozeller.Count -and $kimlikler.Count -eq @($ozeller | ForEach-Object { $_.Etiket } | Select-Object -Unique).Count) 'özel kimlikler tekil olmalı'
+Dogrula (-not ($kimlikler | Where-Object { $_ -cnotmatch '^[A-Za-z0-9]+$' })) 'kimlik yalnız ASCII harf/rakam olmalı'
 $anahtarlar = foreach ($g in $Gruplar) { foreach ($o in $g.Ogeler) { "$($g.Id)#$(Oge-Anahtari $o)" } }
 Dogrula (@($anahtarlar).Count -eq @($anahtarlar | Select-Object -Unique).Count) 'grup+anahtar tekil değil'
 

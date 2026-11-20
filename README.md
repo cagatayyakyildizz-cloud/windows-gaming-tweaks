@@ -64,9 +64,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Profil.ps1
 | TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |
 | SSD haftalık TRIM (Otomatik Bakım kapalıysa TRIM hiç çalışmaz) | Otomatik Bakım kapalıysa ✅ |
 | Ek gizlilik ve güvenlik (WPBT, otomatik oynatma, Uzak Yardım, Copilot, konum, eşitleme...) | ✅ |
-| Tarayıcı gizliliği (Edge, Chrome, Brave politikaları) | ✅ |
+| Tarayıcı gizliliği (Edge, Chrome, Brave politikaları; arka plan modu kapalı) | ✅ |
 | Kullanım kolaylığı (menü gecikmesi, klasör türü keşfi, Yapışkan Tuşlar, Hızlı Başlangıç) | ✅ |
 | NTFS: son erişim zamanı ve 8.3 adları kapalı | ✅ |
+| Sistem tepkisi ve arka plan — ReviOS ayarları (Win32PrioritySeparation, ses kısma, Game Bar paneli, min. işlemci %100, disk uykusu, WerSvc/RemoteRegistry/Xbox servisleri) | ☐ |
 | Görünüm ve kişisel tercihler (saydamlık, gizli dosyalar, pano geçmişi) | ☐ |
 | İleri seviye (FSO, NetworkThrottlingIndex, DisablePagingExecutive) — ölçülmemiş | ☐ |
 | Ekran kartı MSI modu — desteklemeyen kartta açılış sorunu yapabilir | ☐ |

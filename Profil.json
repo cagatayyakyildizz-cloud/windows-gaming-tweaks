@@ -1,6 +1,6 @@
 ﻿{
     "Surum":  "1.1",
-    "Tarih":  "2026-11-21 01:32",
+    "Tarih":  "2026-11-21 01:42",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -578,6 +578,50 @@
                    {
                        "Grup":  "ntfs",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem|NtfsDisable8dot3NameCreation"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl|Win32PrioritySeparation"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Multimedia\\Audio|UserDuckingPreference"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\GameBar|UseNexusForGameBarEnabled"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\GameBar|ShowStartupPanel"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Ozel|MinIslemciDurumu"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Ozel|DiskUykusu"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Servis|WerSvc"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Servis|RemoteRegistry"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Servis|XblAuthManager"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Servis|XblGameSave"
+                   },
+                   {
+                       "Grup":  "sistemtepki",
+                       "Anahtar":  "Servis|XboxNetApiSvc"
                    },
                    {
                        "Grup":  "gorunum",

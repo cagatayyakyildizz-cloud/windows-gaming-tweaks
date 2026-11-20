@@ -379,6 +379,35 @@ $OzelPcie = @{
     }
 }
 
+# Aktif guc planinda bir ayarin AC degeri (genel okuyucu)
+function Oku-GucAyari([string]$Grup, [string]$Ayar) {
+    $cikti = @(powercfg /query SCHEME_CURRENT $Grup $Ayar 2>$null)
+    $ac = $cikti | Where-Object { $_ -match 'AC.*:\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1
+    if (-not $ac) { $ac = $cikti | Where-Object { $_ -match ':\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1 }
+    if ($ac -and $ac -match '0x([0-9a-fA-F]+)') { return [Convert]::ToInt32($Matches[1], 16) }
+    return $null
+}
+function Uygula-GucAyari([string]$Grup, [string]$Ayar, [int]$Hedef, $Yedek) {
+    $v = Oku-GucAyari $Grup $Ayar
+    if ($null -eq $v -or $v -eq $Hedef) { return $false }
+    $Yedek.Add(@{ Tur = 'GucAyari'; Grup = $Grup; Ayar = $Ayar; Deger = $v }) | Out-Null
+    powercfg /setacvalueindex SCHEME_CURRENT $Grup $Ayar $Hedef | Out-Null
+    powercfg /setactive SCHEME_CURRENT | Out-Null
+    return $true
+}
+$IslemciGrup = '54533251-82be-4824-96c1-47b60b740d00'; $MinIslemciAyar = '893dee8e-2bef-41e0-89c6-b55d0929964c'
+$DiskGrup = '0012ee47-9041-4b5d-9b77-535fba8b1442'; $DiskUykuAyar = '6738e2c4-e8a5-4a42-b16a-e040e769756e'
+$OzelMinIslemci = @{
+    Tur = 'Ozel'; Kimlik = 'MinIslemciDurumu'; Etiket = 'Minimum işlemci durumu %100 (AC)'
+    Kontrol = { $v = Oku-GucAyari $IslemciGrup $MinIslemciAyar; if ($null -eq $v) { return $null }; return ($v -eq 100) }
+    Uygula  = { param($Yedek) Uygula-GucAyari $IslemciGrup $MinIslemciAyar 100 $Yedek }
+}
+$OzelDiskUykusu = @{
+    Tur = 'Ozel'; Kimlik = 'DiskUykusu'; Etiket = 'Disk uyku süresi kapalı (AC)'
+    Kontrol = { $v = Oku-GucAyari $DiskGrup $DiskUykuAyar; if ($null -eq $v) { return $null }; return ($v -eq 0) }
+    Uygula  = { param($Yedek) Uygula-GucAyari $DiskGrup $DiskUykuAyar 0 $Yedek }
+}
+
 # Ekran karti MSI modu: yalnizca Display sinifindaki PCI aygitlari ve yalnizca surucu
 # MSI anahtarini olusturmussa (yani destekliyorsa). Depolama/USB denetleyicilerine dokunulmaz.
 function GpuMsi-Yollari {
@@ -644,7 +673,7 @@ $Gruplar = @(
        ) },
 
     @{ Id = 'tarayici'; Varsayilan = $true; Ad = 'Tarayıcı gizliliği (Edge, Chrome, Brave)'
-       Aciklama = 'Politika ile: Edge''in tanılama verisi, kişiselleştirme raporlama, öneriler, alışveriş asistanı, Rewards, koleksiyonlar, arka planda çalışma ve açılışta ön yükleme kapatılır. Chrome''un kullanım istatistikleri, geri bildirim ve genişletilmiş Güvenli Tarama raporlaması kapatılır. Brave''in Rewards, Wallet, VPN, Leo AI, haberler, Talk, Tor ve kullanım istatistikleri (Stats Ping, P3A) kapatılır. Standart Güvenli Tarama koruması açık kalır. Tarayıcı kurulu değilse politika yine yazılır, zararı yoktur.'
+       Aciklama = 'Politika ile: Edge''in tanılama verisi, kişiselleştirme raporlama, öneriler, alışveriş asistanı, Rewards, koleksiyonlar, arka planda çalışma ve açılışta ön yükleme kapatılır. Chrome''un kullanım istatistikleri, geri bildirim, genişletilmiş Güvenli Tarama raporlaması ve pencere kapanınca arka planda çalışması kapatılır (Brave için de). Brave''in Rewards, Wallet, VPN, Leo AI, haberler, Talk, Tor ve kullanım istatistikleri (Stats Ping, P3A) kapatılır. Standart Güvenli Tarama koruması açık kalır. Tarayıcı kurulu değilse politika yine yazılır, zararı yoktur.'
        Ogeler = @(
         (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'DiagnosticData' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'PersonalizationReportingEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'ShowRecommendationsEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HideFirstRunExperience' 1),
@@ -658,6 +687,7 @@ $Gruplar = @(
         (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'MetricsReportingEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'DeviceMetricsReportingEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'UserFeedbackAllowed' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ChromeCleanupReportingEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ChromeCleanupEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'SafeBrowsingExtendedReportingEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BackgroundModeEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BackgroundModeEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveRewardsDisabled' 1), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveWalletDisabled' 1),
         (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveVPNDisabled' 1), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveAIChatEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveStatsPingEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveNewsDisabled' 1),
@@ -682,6 +712,18 @@ $Gruplar = @(
        Ogeler = @(
         (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'NtfsDisableLastAccessUpdate' -2147483647),
         (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'NtfsDisable8dot3NameCreation' 1)
+       ) },
+
+    @{ Id = 'sistemtepki'; Varsayilan = $false; Ad = 'Sistem tepkisi ve arka plan (ReviOS ayarları)'
+       Aciklama = 'ReviOS''un kendiliğinden yaptığı ayarlar; ReviOS olmayan bilgisayara aynı kurulumu taşımak için: ön plandaki programa daha kısa ve öncelikli işlemci dilimi (Win32PrioritySeparation = 38), iletişim sırasında diğer seslerin kısılması kapalı, Game Bar açılış paneli ve kumanda tuşu kapalı, minimum işlemci durumu %100 ve disk uykusu kapalı (fişe takılıyken; laptopta pil tüketimini artırır), hata raporlama ve uzak kayıt defteri servisleri kapalı, Xbox servisleri kapalı (Xbox uygulaması / Game Pass kullanıyorsan uygulama).'
+       Ogeler = @(
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl' 'Win32PrioritySeparation' 38),
+        (Rk 'HKCU:\Software\Microsoft\Multimedia\Audio' 'UserDuckingPreference' 3),
+        (Rk 'HKCU:\Software\Microsoft\GameBar' 'UseNexusForGameBarEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\GameBar' 'ShowStartupPanel' 0),
+        $OzelMinIslemci, $OzelDiskUykusu,
+        (Sk 'WerSvc' 4), (Sk 'RemoteRegistry' 4),
+        (Sk 'XblAuthManager' 4), (Sk 'XblGameSave' 4), (Sk 'XboxNetApiSvc' 4)
        ) },
 
     @{ Id = 'gorunum'; Varsayilan = $false; Ad = 'Görünüm ve kişisel tercihler'
@@ -727,7 +769,7 @@ $Kategoriler = @(
     @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'tarayici', 'servis', 'gorev') }
     @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi') }
     @{ Ad = 'Ağ';                 Idler = @('ag', 'dns') }
-    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim') }
+    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki') }
     @{ Ad = 'İleri ve tercihler'; Idler = @('gorunum', 'ileri') }
 )
 
@@ -736,6 +778,7 @@ function Al-Rozet([string]$Id) {
         'gpumsi'  { return 'riskli' }
         'ileri'   { return 'ölçülmemiş' }
         'gorunum' { return 'tercih' }
+        'sistemtepki' { return 'tercih' }
         'dns'     { return 'tercih' }
         default   { return '' }
     }
@@ -958,6 +1001,7 @@ function GeriAl-Yedek($Dosya) {
                 'AgGucYonetimi' { Set-NetAdapterPowerManagement -Name $k.Kart -AllowComputerToTurnOffDevice Enabled -NoRestart -ErrorAction SilentlyContinue; $agYenile = $true }
                 'UsbAskiya'     { powercfg /setacvalueindex SCHEME_CURRENT $UsbGrup $UsbAyar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
                 'PcieAspm'      { powercfg /setacvalueindex SCHEME_CURRENT $PcieGrup $PcieAyar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
+                'GucAyari'      { powercfg /setacvalueindex SCHEME_CURRENT $k.Grup $k.Ayar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
                 'CihazGuc' {
                     if ($cihazHaritasi -and $cihazHaritasi.ContainsKey($k.Ornek)) {
                         $cihazHaritasi[$k.Ornek] | Set-CimInstance -Property @{ Enable = $true } -ErrorAction SilentlyContinue
