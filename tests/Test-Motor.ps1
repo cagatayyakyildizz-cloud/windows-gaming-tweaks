@@ -36,4 +36,16 @@ foreach ($x in $d) {
 $bos = @{ Id = 'bos'; Ad = 'Boş'; Ogeler = @(@{ Tur = 'Ozel'; Etiket = 'x'; Kontrol = { $null }; Uygula = {} }) }
 Dogrula ((Kontrol-Grup $bos).Toplam -eq 0) 'boş grup Toplam 0 olmalı'
 
+# Kontrol tek gecis olmali: Kontrol-HepsiDurum her ogeyi bir kez kontrol eder ve durumu dondurur
+$orjinal = ${function:Kontrol-Oge}
+$script:Sayac = 0
+function Kontrol-Oge($Oge) { $script:Sayac++; & $orjinal $Oge }
+$script:LogYazici = { param($m, $r) }
+$sonuc = @(Kontrol-HepsiDurum)
+$ogeSayisi = ($Gruplar | ForEach-Object { @($_.Ogeler).Count } | Measure-Object -Sum).Sum
+Dogrula ($script:Sayac -eq $ogeSayisi) "Kontrol-HepsiDurum $($script:Sayac) kontrol yaptı, $ogeSayisi bekleniyordu"
+Dogrula ($sonuc.Count -eq $Gruplar.Count) "Kontrol-HepsiDurum $($sonuc.Count) grup döndürdü"
+$script:LogYazici = $null
+Set-Item function:Kontrol-Oge $orjinal
+
 'TAMAM'

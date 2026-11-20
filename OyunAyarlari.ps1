@@ -763,19 +763,23 @@ function Al-Durum {
     return @($sonuc)
 }
 
-function Kontrol-Hepsi([switch]$DetayGoster) {
-    Sifirla-Onbellek
+# Durumu tek geciste kontrol eder, loga yazar ve Al-Durum sonucunu dondurur
+function Kontrol-HepsiDurum([switch]$DetayGoster) {
+    $tum = Al-Durum
     Yaz-Log '--- Mevcut durum ---' 'DeepSkyBlue'
-    foreach ($g in $Gruplar) {
-        $k = Kontrol-Grup $g
+    foreach ($k in $tum) {
         $renk = if ($k.Toplam -eq 0) { 'Gray' } elseif ($k.Tamam -eq $k.Toplam) { 'LightGreen' } elseif ($k.Tamam -eq 0) { 'Salmon' } else { 'Gold' }
         $durum = if ($k.Toplam -eq 0) { 'bu bilgisayarda uygulanacak bir şey yok' } else { "$($k.Tamam)/$($k.Toplam) uygulanmış" }
-        Yaz-Log ("  {0,-48} {1}" -f $g.Ad, $durum) $renk
-        if ($DetayGoster -and $k.Eksikler.Count -gt 0) {
-            foreach ($e in $k.Eksikler) { Yaz-Log "      [ ] $e" 'DarkGray' }
+        Yaz-Log ("  {0,-48} {1}" -f $k.Ad, $durum) $renk
+        if ($DetayGoster) {
+            foreach ($o in $k.Ogeler) { if (-not $o.Durum) { Yaz-Log "      [ ] $($o.Etiket)" 'DarkGray' } }
         }
     }
-    Sifirla-Onbellek
+    return $tum
+}
+
+function Kontrol-Hepsi([switch]$DetayGoster) {
+    [void](Kontrol-HepsiDurum -DetayGoster:$DetayGoster)
 }
 
 function Olustur-GeriYuklemeNoktasi {
@@ -1381,7 +1385,7 @@ $script:DurumuIsle = {
 }
 
 function Baslat-Kontrol([string]$OnKod = '') {
-    Calistir-ArkaPlan 'Mevcut durum kontrol ediliyor…' $false @{} "$OnKod`nKontrol-Hepsi`n`$ArkaPlanSonuc = Al-Durum" $script:DurumuIsle
+    Calistir-ArkaPlan 'Mevcut durum kontrol ediliyor…' $false @{} "$OnKod`n`$ArkaPlanSonuc = Kontrol-HepsiDurum" $script:DurumuIsle
 }
 
 # ---------------------------------------------------------------------
@@ -1408,8 +1412,7 @@ $BtnUygula.Add_Click({
     Calistir-ArkaPlan 'Seçilen ayarlar uygulanıyor…' $true @{ SecilenIdler = @($secilen | ForEach-Object { $_.Id }); Grn = [bool]$ChkGeriYukleme.IsChecked } @'
 $sec = @($Gruplar | Where-Object { $_.Id -in $SecilenIdler })
 Uygula-Gruplar $sec $Grn
-Kontrol-Hepsi
-$ArkaPlanSonuc = Al-Durum
+$ArkaPlanSonuc = Kontrol-HepsiDurum
 '@ $script:DurumuIsle
 })
 
@@ -1423,8 +1426,7 @@ $BtnGeriAl.Add_Click({
     $LogAlani.IsExpanded = $true
     Calistir-ArkaPlan 'Yedekten geri alınıyor…' $true @{ YedekDosyasi = $ac.FileName } @'
 GeriAl-Yedek $YedekDosyasi
-Kontrol-Hepsi
-$ArkaPlanSonuc = Al-Durum
+$ArkaPlanSonuc = Kontrol-HepsiDurum
 '@ $script:DurumuIsle
 })
 
@@ -1452,6 +1454,18 @@ Yaz-Log "Bilgisayar: $env:COMPUTERNAME   Windows: $os" 'Gray'
 '@
 })
 
-if (-not $ArayuzTesti) { [void]$pencere.ShowDialog() }
+# Pencereyi kullanilabilir ekran alanina sigdir ve ortala (kucuk/olcekli laptop ekranlari)
+function Sigdir-Pencere([Windows.Rect]$Alan) {
+    if ($pencere.Width -gt $Alan.Width)   { $pencere.Width  = $Alan.Width }
+    if ($pencere.Height -gt $Alan.Height) { $pencere.Height = $Alan.Height }
+    $pencere.WindowStartupLocation = 'Manual'
+    $pencere.Left = $Alan.Left + [Math]::Max(0, ($Alan.Width - $pencere.Width) / 2)
+    $pencere.Top  = $Alan.Top  + [Math]::Max(0, ($Alan.Height - $pencere.Height) / 2)
+}
+
+if (-not $ArayuzTesti) {
+    Sigdir-Pencere ([System.Windows.SystemParameters]::WorkArea)
+    [void]$pencere.ShowDialog()
+}
 
 } # if (-not $SadeceFonksiyonlar)

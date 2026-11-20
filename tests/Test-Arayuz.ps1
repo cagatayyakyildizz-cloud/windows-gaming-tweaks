@@ -62,6 +62,16 @@ foreach ($c in $kab.Children) {
 }
 $pencere.Close()
 
+# Varsayilan boyut kucuk ekrana sigmali (1366x768 %125 ~ 1093x582 kullanilabilir alan)
+$alan = New-Object Windows.Rect(0, 0, 1093, 582)
+Sigdir-Pencere $alan
+Dogrula ($pencere.Width -le 1093 -and $pencere.Height -le 582) "pencere sığmadı: $($pencere.Width)x$($pencere.Height)"
+Dogrula ($pencere.Left -ge 0 -and $pencere.Top -ge 0) "pencere ekran dışında: $($pencere.Left),$($pencere.Top)"
+Dogrula ($pencere.Width -ge $pencere.MinWidth -or $pencere.Width -eq 1093) 'genişlik alt sınır'
+$pencere.Width = 1180; $pencere.Height = 760
+Sigdir-Pencere (New-Object Windows.Rect(0, 0, 2560, 1400))
+Dogrula ($pencere.Width -eq 1180 -and $pencere.Height -eq 760) 'büyük ekranda boyut değişmemeli'
+
 # Arka plan calistirma: sonuc UI is parcaciginda Bitince'ye gelmeli, kilit acilmali
 $script:TestSonuc = $null
 Calistir-ArkaPlan 'test' $false @{} '$ArkaPlanSonuc = Al-Durum' { param($sonuc) $script:TestSonuc = $sonuc }
