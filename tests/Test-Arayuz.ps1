@@ -62,4 +62,21 @@ foreach ($c in $kab.Children) {
 }
 $pencere.Close()
 
+# Arka plan calistirma: sonuc UI is parcaciginda Bitince'ye gelmeli, kilit acilmali
+$script:TestSonuc = $null
+Calistir-ArkaPlan 'test' $false @{} '$ArkaPlanSonuc = Al-Durum' { param($sonuc) $script:TestSonuc = $sonuc }
+Dogrula (-not $BtnUygula.IsEnabled) 'çalışırken Uygula kilitli olmalı'
+Dogrula ($pencere.FindName('DurumMetni').Text -eq 'test') "durum metni: $($pencere.FindName('DurumMetni').Text)"
+Dogrula ($pencere.FindName('Ilerleme').Visibility -eq 'Visible') 'ilerleme çubuğu görünmeli'
+$sure = [Diagnostics.Stopwatch]::StartNew()
+$cerceve = New-Object Windows.Threading.DispatcherFrame
+$bekci = New-Object Windows.Threading.DispatcherTimer
+$bekci.Interval = [TimeSpan]::FromMilliseconds(100)
+$bekci.Add_Tick({ if ((-not $script:AktifIslem) -or $sure.Elapsed.TotalSeconds -gt 60) { $bekci.Stop(); $cerceve.Continue = $false } })
+$bekci.Start()
+[Windows.Threading.Dispatcher]::PushFrame($cerceve)
+Dogrula ($null -ne $script:TestSonuc) 'Bitince sonuç almadı'
+Dogrula (@($script:TestSonuc).Count -eq $Gruplar.Count) "arka plan sonucu $(@($script:TestSonuc).Count) grup"
+Dogrula ($BtnUygula.IsEnabled) 'iş bitince kilit açılmalı'
+
 'TAMAM'

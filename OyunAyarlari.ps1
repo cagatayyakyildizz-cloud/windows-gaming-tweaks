@@ -1303,6 +1303,155 @@ function Guncelle-Ozet {
 $KategoriListesi.SelectedIndex = 0
 Ciz-Kartlar 'Tümü'
 
+# ---------------------------------------------------------------------
+#  Arka plan calistirici (UI is parcacigini kilitlemeden calisir)
+# ---------------------------------------------------------------------
+$script:AktifIslem = $null
+$script:Kilitli = $false
+$script:Zamanlayici = New-Object Windows.Threading.DispatcherTimer
+$script:Zamanlayici.Interval = [TimeSpan]::FromMilliseconds(50)
+
+function Kilitle([bool]$k, [string]$Durum = 'Hazır.') {
+    $script:Kilitli = $k
+    foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme) { $b.IsEnabled = -not $k }
+    foreach ($c in $KartKabi.Children) { $c.FindName('KartAnahtar').IsEnabled = -not $k }
+    $Ilerleme.Visibility = if ($k) { 'Visible' } else { 'Collapsed' }
+    $DurumMetni.Text = $Durum
+}
+
+function Kuyrugu-Bosalt($Kuyruk) {
+    $oge = $null
+    while ($Kuyruk.TryDequeue([ref]$oge)) { Yaz-Log $oge.Metin $oge.Renk }
+}
+
+$script:Zamanlayici.Add_Tick({
+    $is = $script:AktifIslem
+    if (-not $is) { $script:Zamanlayici.Stop(); return }
+    Kuyrugu-Bosalt $is.Kuyruk
+    if (-not $is.Handle.IsCompleted) { return }
+    $script:Zamanlayici.Stop()
+    $sonuc = $null
+    try {
+        $null = $is.PS.EndInvoke($is.Handle)
+        foreach ($err in $is.PS.Streams.Error) { Yaz-Log "Hata: $($err.Exception.Message)" 'Salmon' }
+        $sonuc = $is.Runspace.SessionStateProxy.GetVariable('ArkaPlanSonuc')
+    } catch {
+        Yaz-Log "Beklenmeyen hata: $($_.Exception.Message)" 'Salmon'
+    } finally {
+        Kuyrugu-Bosalt $is.Kuyruk
+        try { $is.PS.Dispose() } catch {}
+        try { $is.Runspace.Close(); $is.Runspace.Dispose() } catch {}
+        $script:AktifIslem = $null
+        Kilitle $false 'Hazır.'
+    }
+    if ($is.Bitince) {
+        try { & $is.Bitince $sonuc } catch { Yaz-Log "Arayüz güncellenemedi: $($_.Exception.Message)" 'Salmon' }
+    }
+})
+
+# $Kod arka planda calisir; arayuze donecek sonucu $ArkaPlanSonuc degiskenine yazar.
+# $Bitince is bitince UI is parcaciginda bu sonucla cagrilir.
+function Calistir-ArkaPlan([string]$IsMetni, [bool]$KapatmaEngelle, [hashtable]$Parametreler, [string]$Kod, [scriptblock]$Bitince) {
+    if ($script:AktifIslem) { return }
+    Kilitle $true $IsMetni
+    $kuyruk = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
+    $rs = [RunspaceFactory]::CreateRunspace()
+    $rs.ApartmentState = 'STA'
+    $rs.Open()
+    $rs.SessionStateProxy.SetVariable('ArkaPlanLogKuyrugu', $kuyruk)
+    $rs.SessionStateProxy.SetVariable('ScriptYolu', $ScriptYolu)
+    foreach ($kv in $Parametreler.GetEnumerator()) { $rs.SessionStateProxy.SetVariable($kv.Key, $kv.Value) }
+    $ps = [powershell]::Create()
+    $ps.Runspace = $rs
+    [void]$ps.AddScript(". `$ScriptYolu -SadeceFonksiyonlar`n$Kod")
+    $handle = $ps.BeginInvoke()
+    $script:AktifIslem = @{ PS = $ps; Runspace = $rs; Handle = $handle; Kuyruk = $kuyruk; Kritik = $KapatmaEngelle; Bitince = $Bitince }
+    $script:Zamanlayici.Start()
+}
+
+# Kontrol sonucu gelince kartlari, ozeti ve ayrintiyi yenile
+$script:DurumuIsle = {
+    param($sonuc)
+    if (-not $sonuc) { return }
+    $script:SonDurum = @{}
+    foreach ($d in $sonuc) { $script:SonDurum[$d.Id] = $d }
+    Ciz-Kartlar ([string]$KategoriListesi.SelectedItem)
+    Guncelle-Ozet
+    if ($script:SeciliKart) { Goster-Ayrinti $script:SeciliKart }
+}
+
+function Baslat-Kontrol([string]$OnKod = '') {
+    Calistir-ArkaPlan 'Mevcut durum kontrol ediliyor…' $false @{} "$OnKod`nKontrol-Hepsi`n`$ArkaPlanSonuc = Al-Durum" $script:DurumuIsle
+}
+
+# ---------------------------------------------------------------------
+#  Olaylar
+# ---------------------------------------------------------------------
+$KategoriListesi.Add_SelectionChanged({ if ($KategoriListesi.SelectedItem) { Ciz-Kartlar ([string]$KategoriListesi.SelectedItem) } })
+
+function Ayarla-Secim([scriptblock]$Kural) {
+    foreach ($g in $Gruplar) { $script:Secili[$g.Id] = [bool](& $Kural $g) }
+    Ciz-Kartlar ([string]$KategoriListesi.SelectedItem)
+}
+$BtnVarsayilan.Add_Click({ Ayarla-Secim { param($g) $g.Varsayilan } })
+$BtnTumu.Add_Click({ Ayarla-Secim { param($g) $true } })
+$BtnTemizle.Add_Click({ Ayarla-Secim { param($g) $false } })
+
+$BtnKontrol.Add_Click({ Baslat-Kontrol })
+
+$BtnUygula.Add_Click({
+    $secilen = @($Gruplar | Where-Object { $script:Secili[$_.Id] })
+    if (-not $secilen) { [void][System.Windows.MessageBox]::Show($pencere, 'Hiçbir grup seçilmedi.', 'Oyun Ayarları'); return }
+    $metin = "Şu gruplar uygulanacak:`n`n- " + (($secilen | ForEach-Object { $_.Ad }) -join "`n- ") + "`n`nDevam edilsin mi?"
+    if ([System.Windows.MessageBox]::Show($pencere, $metin, 'Oyun Ayarları', 'YesNo', 'Question') -ne 'Yes') { return }
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'Seçilen ayarlar uygulanıyor…' $true @{ SecilenIdler = @($secilen | ForEach-Object { $_.Id }); Grn = [bool]$ChkGeriYukleme.IsChecked } @'
+$sec = @($Gruplar | Where-Object { $_.Id -in $SecilenIdler })
+Uygula-Gruplar $sec $Grn
+Kontrol-Hepsi
+$ArkaPlanSonuc = Al-Durum
+'@ $script:DurumuIsle
+})
+
+$BtnGeriAl.Add_Click({
+    $ac = New-Object Microsoft.Win32.OpenFileDialog
+    $ac.Title = 'Geri alınacak yedeği seç'; $ac.Filter = 'Yedek (*.json)|*.json'
+    $ac.InitialDirectory = $(if (Test-Path $YedekKlasoru) { $YedekKlasoru } else { $Kok })
+    if (-not $ac.ShowDialog($pencere)) { return }
+    $metin = "Bu yedekteki tüm değerler eski haline döndürülecek:`n$($ac.FileName)`n`nDevam edilsin mi?"
+    if ([System.Windows.MessageBox]::Show($pencere, $metin, 'Oyun Ayarları', 'YesNo', 'Warning') -ne 'Yes') { return }
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'Yedekten geri alınıyor…' $true @{ YedekDosyasi = $ac.FileName } @'
+GeriAl-Yedek $YedekDosyasi
+Kontrol-Hepsi
+$ArkaPlanSonuc = Al-Durum
+'@ $script:DurumuIsle
+})
+
+$pencere.Add_Closing({
+    param($s, $e)
+    $is = $script:AktifIslem
+    if (-not $is) { return }
+    if ($is.Kritik) {
+        [void][System.Windows.MessageBox]::Show($pencere, 'Uygulama veya geri alma işlemi devam ediyor. Yedeğin bozulmaması için bitmesini bekle.', 'Oyun Ayarları', 'OK', 'Warning')
+        $e.Cancel = $true
+        return
+    }
+    $script:Zamanlayici.Stop()
+    try { $is.PS.Stop(); $is.PS.Dispose() } catch {}
+    try { $is.Runspace.Close(); $is.Runspace.Dispose() } catch {}
+    $script:AktifIslem = $null
+})
+
+$pencere.Add_ContentRendered({
+    $pencere.Topmost = $true; $pencere.Activate(); $pencere.Topmost = $false
+    if ($ArayuzTesti) { return }
+    Baslat-Kontrol @'
+$os = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
+Yaz-Log "Bilgisayar: $env:COMPUTERNAME   Windows: $os" 'Gray'
+'@
+})
+
 if (-not $ArayuzTesti) { [void]$pencere.ShowDialog() }
 
 } # if (-not $SadeceFonksiyonlar)
