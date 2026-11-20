@@ -25,6 +25,8 @@ Varsayilan olarak isaretli OLMAYAN gruplar
 - DNS: Cloudflare         -> sirket/okul aginda sorun cikarabilir.
 - Windows Update surucu   -> sonrasinda suruculeri elle guncellemen gerekir.
 - TCP Auto-Tuning kapali  -> ping'e iyi, tek baglantili indirmeleri yavaslatabilir.
+- SSD haftalik TRIM       -> sadece Otomatik Bakim KAPALI olan bilgisayarlarda
+                             otomatik isaretli gelir (orada Windows TRIM yapmaz).
 
 Bilerek EKLENMEYENLER
 ---------------------
@@ -40,3 +42,5 @@ Notlar
 - Windows 24 saatte bir geri yukleme noktasi olusturur; daha yeni bir nokta
   varsa yenisi atlanir. Kendi yedek dosyamiz her durumda alinir.
 - Yedekler klasorunu silme; geri alma bu dosyalarla yapilir.
+- Komut satirindan sadece durumu (ve eksik ayarlari) gormek icin:
+  powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol -Detay

@@ -18,6 +18,7 @@ Komut satırından sadece kontrol etmek için:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol
+powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol -Detay
 ```
 
 ## Gruplar
@@ -34,6 +35,7 @@ powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol
 | DNS: Cloudflare 1.1.1.1 | ☐ |
 | Windows Update sürücü değiştirmesin | ☐ |
 | TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |
+| SSD haftalık TRIM (Otomatik Bakım kapalıysa TRIM hiç çalışmaz) | Otomatik Bakım kapalıysa ✅ |
 
 ## Bilerek eklenmeyenler
 

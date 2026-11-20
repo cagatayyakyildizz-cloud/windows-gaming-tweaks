@@ -1,17 +1,36 @@
 ﻿# =====================================================================
-#  Oyun & Gizlilik Ayarlari  -  tek tikla uygula / kontrol et / geri al
+#  Oyun & Gizlilik Ayarlari (v1.1) - tek tikla uygula / kontrol et / geri al
 #  Baslat.cmd ile acilir (yonetici olarak). Windows 10 / 11.
 #  Her "Uygula" oncesi degisecek her degerin eski hali Yedekler\ klasorune
 #  JSON olarak kaydedilir; "Geri Al" bu yedekten birebir geri yukler.
 # =====================================================================
-param([switch]$SadeceKontrol)
+param(
+    [switch]$SadeceKontrol,
+    [switch]$Detay,
+    [switch]$SadeceFonksiyonlar
+)
 
 $ErrorActionPreference = 'Continue'
+$script:Surum = '1.1'
 $Kok = Split-Path -Parent $MyInvocation.MyCommand.Path
 $YedekKlasoru = Join-Path $Kok 'Yedekler'
 
 # ---------------------------------------------------------------------
-#  Yardimcilar
+#  Win32 API (tek seferlik kayit)
+# ---------------------------------------------------------------------
+if (-not ('OyunAyarlari.Win32' -as [type])) {
+    Add-Type -Namespace OyunAyarlari -Name Win32 -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
+[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(uint uiAction, uint uiParam, int[] pvParam, uint fWinIni);
+'@
+}
+
+# ---------------------------------------------------------------------
+#  Yardimcilar ve Onbellek
 # ---------------------------------------------------------------------
 function Test-Yonetici {
     $p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -19,16 +38,66 @@ function Test-Yonetici {
 }
 
 $script:LogKutusu = $null
+
 function Yaz-Log([string]$Metin, [string]$Renk = 'Gainsboro') {
-    if ($script:LogKutusu) {
+    if ($null -ne $global:ArkaPlanLogKuyrugu) {
+        $global:ArkaPlanLogKuyrugu.Enqueue(@{ Metin = $Metin; Renk = $Renk })
+    } elseif ($null -ne $script:LogKutusu) {
         $script:LogKutusu.SelectionStart = $script:LogKutusu.TextLength
         $script:LogKutusu.SelectionColor = [Drawing.Color]::FromName($Renk)
         $script:LogKutusu.AppendText($Metin + "`r`n")
         $script:LogKutusu.ScrollToCaret()
-        [Windows.Forms.Application]::DoEvents()
     } else {
         Write-Host $Metin
     }
+}
+
+$script:GorevOnbellek = $null
+$script:OzellikOnbellek = $null
+
+function Sifirla-Onbellek {
+    $script:GorevOnbellek = $null
+    $script:OzellikOnbellek = $null
+}
+
+function Al-Gorevler {
+    if ($null -eq $script:GorevOnbellek) {
+        $script:GorevOnbellek = @(Get-ScheduledTask -ErrorAction SilentlyContinue)
+    }
+    return $script:GorevOnbellek
+}
+
+function Al-OzellikDurumu($Ad) {
+    if ($null -eq $script:OzellikOnbellek) {
+        $script:OzellikOnbellek = @{}
+        foreach ($f in @(Get-CimInstance -ClassName Win32_OptionalFeature -ErrorAction SilentlyContinue)) {
+            if ($f.Name) { $script:OzellikOnbellek[$f.Name] = [int]$f.InstallState }
+        }
+    }
+    if ($script:OzellikOnbellek.Count -gt 0) {
+        if ($script:OzellikOnbellek.ContainsKey($Ad)) { return $script:OzellikOnbellek[$Ad] }
+        return $null
+    }
+    # CIM bos donerse DISM fallback
+    $opt = Get-WindowsOptionalFeature -Online -FeatureName $Ad -ErrorAction SilentlyContinue
+    if (-not $opt) { return $null }
+    if ($opt.State -eq 'Enabled') { return 1 }
+    return 2
+}
+
+function Uygula-FareHemen {
+    try {
+        $m = Get-ItemProperty 'HKCU:\Control Panel\Mouse' -ErrorAction SilentlyContinue
+        if ($m) {
+            $arr = [int[]]@(
+                [int]($(if ($null -ne $m.MouseThreshold1) { $m.MouseThreshold1 } else { 0 })),
+                [int]($(if ($null -ne $m.MouseThreshold2) { $m.MouseThreshold2 } else { 0 })),
+                [int]($(if ($null -ne $m.MouseSpeed)      { $m.MouseSpeed }      else { 0 }))
+            )
+            # SPI_SETMOUSE = 0x0004, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE = 0x03
+            [void][OyunAyarlari.Win32]::SystemParametersInfo(0x0004, 0, $arr, 0x03)
+        }
+    } catch {}
 }
 
 function Oku-Reg($Yol, $Ad) {
@@ -39,6 +108,12 @@ function Oku-Reg($Yol, $Ad) {
     return @{ Vardi = $false }
 }
 
+function Esit-Reg($Once, $Oge) {
+    if (-not $Once.Vardi) { return $false }
+    if ($Once.Tip -ne $Oge.Tip) { return $false }
+    return ("$($Once.Deger)" -eq "$($Oge.Deger)")
+}
+
 function Yaz-Reg($Yol, $Ad, $Tip, $Deger) {
     if (-not (Test-Path -LiteralPath $Yol)) { New-Item -Path $Yol -Force | Out-Null }
     New-ItemProperty -LiteralPath $Yol -Name $Ad -PropertyType $Tip -Value $Deger -Force | Out-Null
@@ -47,7 +122,7 @@ function Yaz-Reg($Yol, $Ad, $Tip, $Deger) {
 # Kayit defteri ogesini uygula, eski halini yedek listesine ekle
 function Uygula-Reg($Oge, $Yedek) {
     $once = Oku-Reg $Oge.Yol $Oge.Ad
-    if ($once.Vardi -and "$($once.Deger)" -eq "$($Oge.Deger)") { return $false }
+    if (Esit-Reg $once $Oge) { return $false }
     $Yedek.Add(@{ Tur = 'Reg'; Yol = $Oge.Yol; Ad = $Oge.Ad; Vardi = $once.Vardi; Tip = $once.Tip; Deger = $once.Deger }) | Out-Null
     Yaz-Reg $Oge.Yol $Oge.Ad $Oge.Tip $Oge.Deger
     return $true
@@ -58,18 +133,24 @@ function Servis-Yolu($Ad) { "HKLM:\SYSTEM\CurrentControlSet\Services\$Ad" }
 function Uygula-Servis($Oge, $Yedek) {
     $yol = Servis-Yolu $Oge.Ad
     if (-not (Test-Path $yol)) { return $false }
-    $start = (Get-ItemProperty $yol -ErrorAction SilentlyContinue).Start
+    $prop = Get-ItemProperty $yol -ErrorAction SilentlyContinue
+    $start = $prop.Start
     if ($start -eq $Oge.Start) { return $false }
-    $gecikmeli = (Get-ItemProperty $yol -ErrorAction SilentlyContinue).DelayedAutostart
-    $Yedek.Add(@{ Tur = 'Servis'; Ad = $Oge.Ad; Start = $start; DelayedAutostart = $gecikmeli }) | Out-Null
+    $svc = Get-Service -Name $Oge.Ad -ErrorAction SilentlyContinue
+    $calisiyordu = [bool]($svc -and $svc.Status -eq 'Running')
+    $Yedek.Add(@{ Tur = 'Servis'; Ad = $Oge.Ad; Start = $start; DelayedAutostart = $prop.DelayedAutostart; Calisiyordu = $calisiyordu }) | Out-Null
     Set-ItemProperty $yol -Name Start -Value $Oge.Start -Type DWord
     if ($Oge.Start -eq 4) { Stop-Service -Name $Oge.Ad -Force -ErrorAction SilentlyContinue }
     return $true
 }
 
 function Bul-Gorev($Oge) {
-    if ($Oge.Yol) { Get-ScheduledTask -TaskPath $Oge.Yol -TaskName $Oge.Ad -ErrorAction SilentlyContinue }
-    else { Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like $Oge.Ad } }
+    $tum = Al-Gorevler
+    if ($Oge.Yol) {
+        $tum | Where-Object { $_.TaskPath -eq $Oge.Yol -and $_.TaskName -eq $Oge.Ad }
+    } else {
+        $tum | Where-Object { $_.TaskName -like $Oge.Ad }
+    }
 }
 
 function Uygula-Gorev($Oge, $Yedek) {
@@ -84,11 +165,22 @@ function Uygula-Gorev($Oge, $Yedek) {
 }
 
 function Uygula-Ozellik($Oge, $Yedek) {
-    $f = Get-WindowsOptionalFeature -Online -FeatureName $Oge.Ad -ErrorAction SilentlyContinue
-    if (-not $f -or $f.State -ne 'Enabled') { return $false }
+    $st = Al-OzellikDurumu $Oge.Ad
+    if ($st -ne 1) { return $false }
     $Yedek.Add(@{ Tur = 'Ozellik'; Ad = $Oge.Ad }) | Out-Null
     Disable-WindowsOptionalFeature -Online -FeatureName $Oge.Ad -NoRestart -ErrorAction SilentlyContinue | Out-Null
     return $true
+}
+
+function Oge-Etiketi($Oge) {
+    if ($Oge.Etiket) { return $Oge.Etiket }
+    switch ($Oge.Tur) {
+        'Reg'     { return "Reg: $($Oge.Ad)" }
+        'Servis'  { return "Servis: $($Oge.Ad)" }
+        'Gorev'   { return "Görev: $($Oge.Ad)" }
+        'Ozellik' { return "Özellik: $($Oge.Ad)" }
+        'Ozel'    { return "Özel ayar" }
+    }
 }
 
 # Tek bir ogenin hedef durumda olup olmadigi ($true / $false / $null = bu bilgisayarda yok)
@@ -96,12 +188,12 @@ function Kontrol-Oge($Oge) {
     switch ($Oge.Tur) {
         'Reg' {
             $o = Oku-Reg $Oge.Yol $Oge.Ad
-            return ($o.Vardi -and "$($o.Deger)" -eq "$($Oge.Deger)")
+            return (Esit-Reg $o $Oge)
         }
         'Servis' {
             $yol = Servis-Yolu $Oge.Ad
             if (-not (Test-Path $yol)) { return $null }
-            return ((Get-ItemProperty $yol).Start -eq $Oge.Start)
+            return ((Get-ItemProperty $yol -ErrorAction SilentlyContinue).Start -eq $Oge.Start)
         }
         'Gorev' {
             $g = @(Bul-Gorev $Oge)
@@ -109,9 +201,9 @@ function Kontrol-Oge($Oge) {
             return (-not ($g | Where-Object State -ne 'Disabled'))
         }
         'Ozellik' {
-            $f = Get-WindowsOptionalFeature -Online -FeatureName $Oge.Ad -ErrorAction SilentlyContinue
-            if (-not $f) { return $null }
-            return ($f.State -ne 'Enabled')
+            $st = Al-OzellikDurumu $Oge.Ad
+            if ($null -eq $st -or $st -eq 3) { return $null }
+            return ($st -eq 2)
         }
         'Ozel' { return (& $Oge.Kontrol) }
     }
@@ -136,52 +228,105 @@ function Ok($Ad) { @{ Tur = 'Ozellik'; Ad = $Ad } }
 # ---------------------------------------------------------------------
 #  Ozel ogeler (donanima gore degisen ayarlar)
 # ---------------------------------------------------------------------
-$AgGucDeseni = 'Energy[- ]Efficient Ethernet|Green Ethernet|Advanced EEE|Power Saving Mode|PCI Express Link Power Saving|System Idle Power Saver|Ultra Low Power Mode|Gigabit Lite'
-$KapaliDeseni = '^(Off|Disabled|Kapal.|Devre D..i)$'
+$AgGucAnahtarlari = @(
+    '*EEE', 'EEE', 'EEELinkAdvertisement', 'AdvancedEEE',
+    'EnableGreenEthernet', 'GreenEthernet', 'PowerSavingMode',
+    'EnableK1', 'SipsEnabled', 'ULPMode', 'GigaLite'
+)
+$AgGucDeseni = 'Energy[- ]Efficient Ethernet|Enerji Tasarruflu Ethernet|Green Ethernet|Ye.il Ethernet|Advanced EEE|Power Saving Mode|G.. Tasarrufu Modu|PCI Express Link Power Saving|System Idle Power Saver|Ultra Low Power Mode|Gigabit Lite'
+$KapaliDeseni = '^(Off|Disabled|Kapal[ıi]|Devre\s*D[ıi][şs][ıi])$'
 
 function AgGuc-Hedefler {
     foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
-        foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match $AgGucDeseni })) {
-            $kapali = $p.ValidDisplayValues | Where-Object { $_ -match $KapaliDeseni } | Select-Object -First 1
-            if ($kapali) { [pscustomobject]@{ Kart = $a.Name; Ozellik = $p; Kapali = $kapali } }
+        foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue | Where-Object {
+            ($_.RegistryKeyword -in $AgGucAnahtarlari) -or ($_.DisplayName -match $AgGucDeseni)
+        })) {
+            $kapaliDisplay = $p.ValidDisplayValues | Where-Object { $_ -match $KapaliDeseni } | Select-Object -First 1
+            $kapaliReg = if (@($p.ValidRegistryValues) -contains '0') { '0' } else { $null }
+            if ($kapaliDisplay -or $kapaliReg) {
+                $mevcutReg = @($p.RegistryValue) | Select-Object -First 1
+                $zatenKapali = if ($null -ne $kapaliReg -and $null -ne $mevcutReg) {
+                    "$mevcutReg" -eq "$kapaliReg"
+                } elseif ($kapaliDisplay -and $p.DisplayValue) {
+                    $p.DisplayValue -eq $kapaliDisplay
+                } else { $false }
+                [pscustomobject]@{
+                    Kart          = $a.Name
+                    Ozellik       = $p
+                    KapaliDisplay = $kapaliDisplay
+                    KapaliReg     = $kapaliReg
+                    MevcutReg     = $mevcutReg
+                    ZatenKapali   = $zatenKapali
+                }
+            }
+        }
+    }
+}
+
+function AgGucYonetimi-Hedefler {
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
+        $pm = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction SilentlyContinue
+        if ($pm -and $pm.AllowComputerToTurnOffDevice -in 'Enabled', 'Disabled') {
+            [pscustomobject]@{ Kart = $a.Name; Acik = ($pm.AllowComputerToTurnOffDevice -eq 'Enabled') }
         }
     }
 }
 
 $OzelAgGuc = @{
-    Tur = 'Ozel'
-    Kontrol = { $h = @(AgGuc-Hedefler); if (-not $h) { return $null }; return (-not ($h | Where-Object { $_.Ozellik.DisplayValue -ne $_.Kapali })) }
+    Tur = 'Ozel'; Etiket = 'Ağ kartı güç tasarrufu (EEE / güç yönetimi)'
+    Kontrol = {
+        $h = @(AgGuc-Hedefler)
+        $pm = @(AgGucYonetimi-Hedefler)
+        if (-not $h -and -not $pm) { return $null }
+        $acikOzellik = @($h | Where-Object { -not $_.ZatenKapali })
+        $acikPm = @($pm | Where-Object { $_.Acik })
+        return ($acikOzellik.Count -eq 0 -and $acikPm.Count -eq 0)
+    }
     Uygula = {
         param($Yedek)
         $degisti = $false
         foreach ($h in @(AgGuc-Hedefler)) {
-            if ($h.Ozellik.DisplayValue -eq $h.Kapali) { continue }
-            $Yedek.Add(@{ Tur = 'AgOzellik'; Kart = $h.Kart; Anahtar = $h.Ozellik.RegistryKeyword; Deger = $h.Ozellik.DisplayValue }) | Out-Null
-            Set-NetAdapterAdvancedProperty -Name $h.Kart -RegistryKeyword $h.Ozellik.RegistryKeyword -DisplayValue $h.Kapali -NoRestart -ErrorAction SilentlyContinue
-            Yaz-Log "    $($h.Kart): $($h.Ozellik.DisplayName) -> $($h.Kapali)" 'Gray'
+            if ($h.ZatenKapali) { continue }
+            $Yedek.Add(@{
+                Tur      = 'AgOzellik'
+                Kart     = $h.Kart
+                Anahtar  = $h.Ozellik.RegistryKeyword
+                Deger    = $h.Ozellik.DisplayValue
+                RegDeger = $h.MevcutReg
+            }) | Out-Null
+            if ($null -ne $h.KapaliReg) {
+                Set-NetAdapterAdvancedProperty -Name $h.Kart -RegistryKeyword $h.Ozellik.RegistryKeyword -RegistryValue $h.KapaliReg -NoRestart -ErrorAction SilentlyContinue
+                $goster = if ($h.KapaliDisplay) { $h.KapaliDisplay } else { $h.KapaliReg }
+            } else {
+                Set-NetAdapterAdvancedProperty -Name $h.Kart -RegistryKeyword $h.Ozellik.RegistryKeyword -DisplayValue $h.KapaliDisplay -NoRestart -ErrorAction SilentlyContinue
+                $goster = $h.KapaliDisplay
+            }
+            Yaz-Log "    $($h.Kart): $($h.Ozellik.DisplayName) -> $goster" 'Gray'
             $degisti = $true
         }
-        foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
-            $pm = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction SilentlyContinue
-            if ($pm -and $pm.AllowComputerToTurnOffDevice -eq 'Enabled') {
-                $Yedek.Add(@{ Tur = 'AgGucYonetimi'; Kart = $a.Name }) | Out-Null
-                Set-NetAdapterPowerManagement -Name $a.Name -AllowComputerToTurnOffDevice Disabled -NoRestart -ErrorAction SilentlyContinue
-                $degisti = $true
-            }
+        foreach ($p in @(AgGucYonetimi-Hedefler | Where-Object { $_.Acik })) {
+            $Yedek.Add(@{ Tur = 'AgGucYonetimi'; Kart = $p.Kart }) | Out-Null
+            Set-NetAdapterPowerManagement -Name $p.Kart -AllowComputerToTurnOffDevice Disabled -NoRestart -ErrorAction SilentlyContinue
+            Yaz-Log "    $($p.Kart): Güç tasarrufu kapatma -> Disabled" 'Gray'
+            $degisti = $true
         }
-        if ($degisti) { Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Restart-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue }
+        if ($degisti) { Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up' | Restart-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue }
         return $degisti
     }
 }
 
 function NetBIOS-Arabirimleri { Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue }
 $OzelNetBIOS = @{
-    Tur = 'Ozel'
-    Kontrol = { -not (NetBIOS-Arabirimleri | Where-Object { (Get-ItemProperty $_.PSPath).NetbiosOptions -ne 2 }) }
+    Tur = 'Ozel'; Etiket = 'NetBIOS over TCP/IP kapalı'
+    Kontrol = {
+        $ifler = @(NetBIOS-Arabirimleri)
+        if (-not $ifler) { return $null }
+        return (-not ($ifler | Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).NetbiosOptions -ne 2 }))
+    }
     Uygula = {
         param($Yedek)
         $d = $false
-        foreach ($i in NetBIOS-Arabirimleri) {
+        foreach ($i in @(NetBIOS-Arabirimleri)) {
             $yol = $i.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::', 'Registry::'
             if (Uygula-Reg (Rk $yol 'NetbiosOptions' 2) $Yedek) { $d = $true }
         }
@@ -191,11 +336,15 @@ $OzelNetBIOS = @{
 
 $UsbGrup = '2a737441-1930-4402-8d77-b2bebba308a3'; $UsbAyar = '48e6b7a6-50f5-4782-a5d4-53bb8f07e226'
 function Oku-UsbAskiya {
-    $s = powercfg /query SCHEME_CURRENT $UsbGrup $UsbAyar 2>$null | Select-String 'Current AC Power Setting Index'
-    if ($s) { [Convert]::ToInt32(($s.Line -replace '.*:\s*', ''), 16) } else { $null }
+    # Dil bagimsiz okuma: AC degeri her Windows dilinde ilk 0x... hex satiridir
+    $cikti = @(powercfg /query SCHEME_CURRENT $UsbGrup $UsbAyar 2>$null)
+    $ac = $cikti | Where-Object { $_ -match 'AC.*:\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1
+    if (-not $ac) { $ac = $cikti | Where-Object { $_ -match ':\s*0x([0-9a-fA-F]+)' } | Select-Object -First 1 }
+    if ($ac -and $ac -match '0x([0-9a-fA-F]+)') { return [Convert]::ToInt32($Matches[1], 16) }
+    return $null
 }
 $OzelUsb = @{
-    Tur = 'Ozel'
+    Tur = 'Ozel'; Etiket = 'USB seçmeli askıya alma (AC) kapalı'
     Kontrol = { $v = Oku-UsbAskiya; if ($null -eq $v) { return $null }; return ($v -eq 0) }
     Uygula = {
         param($Yedek)
@@ -216,7 +365,7 @@ function GirisCihazi-Hedefler {
         Where-Object { $idler.ContainsKey(($_.InstanceName -replace '_\d+$', '').ToUpper()) }
 }
 $OzelGirisCihazi = @{
-    Tur = 'Ozel'
+    Tur = 'Ozel'; Etiket = 'Fare/klavye/USB aygıt güç kapatma kapalı'
     Kontrol = { $h = @(GirisCihazi-Hedefler); if (-not $h) { return $null }; return (-not ($h | Where-Object Enable)) }
     Uygula = {
         param($Yedek)
@@ -231,11 +380,16 @@ $OzelGirisCihazi = @{
 }
 
 $OzelBellekSikistirma = @{
-    Tur = 'Ozel'
-    Kontrol = { (Get-MMAgent -ErrorAction SilentlyContinue).MemoryCompression -eq $true }
+    Tur = 'Ozel'; Etiket = 'Bellek sıkıştırma (MemoryCompression) açık'
+    Kontrol = {
+        $mm = Get-MMAgent -ErrorAction SilentlyContinue
+        if (-not $mm) { return $null }
+        return ($mm.MemoryCompression -eq $true)
+    }
     Uygula = {
         param($Yedek)
-        if ((Get-MMAgent).MemoryCompression) { return $false }
+        $mm = Get-MMAgent -ErrorAction SilentlyContinue
+        if (-not $mm -or $mm.MemoryCompression) { return $false }
         $Yedek.Add(@{ Tur = 'BellekSikistirma'; Deger = $false }) | Out-Null
         Enable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue
         return $true
@@ -245,7 +399,7 @@ $OzelBellekSikistirma = @{
 function DNS-Kartlari { Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up' }
 $CloudflareDNS = @('1.1.1.1', '1.0.0.1')
 $OzelDNS = @{
-    Tur = 'Ozel'
+    Tur = 'Ozel'; Etiket = 'DNS: Cloudflare (1.1.1.1 / 1.0.0.1)'
     Kontrol = { $k = @(DNS-Kartlari); if (-not $k) { return $null }; -not ($k | Where-Object { ((Get-DnsClientServerAddress -InterfaceIndex $_.ifIndex -AddressFamily IPv4).ServerAddresses -join ',') -ne ($CloudflareDNS -join ',') }) }
     Uygula = {
         param($Yedek)
@@ -263,16 +417,54 @@ $OzelDNS = @{
     }
 }
 
-function Oku-AutoTuning { ((netsh int tcp show global | Select-String 'Auto-Tuning') -replace '.*:\s*', '').Trim() }
+function Oku-AutoTuning {
+    $tcp = Get-NetTCPSetting -SettingName Internet -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($tcp -and $tcp.AutoTuningLevelLocal) { return $tcp.AutoTuningLevelLocal.ToString().ToLowerInvariant() }
+    $satir = netsh int tcp show global 2>$null | Select-String 'Auto-Tuning|Otomatik Ayarlama' | Select-Object -First 1
+    if ($satir) { return (($satir.Line -replace '.*:\s*', '').Trim().ToLowerInvariant()) }
+    return $null
+}
 $OzelAutoTuning = @{
-    Tur = 'Ozel'
-    Kontrol = { (Oku-AutoTuning) -eq 'disabled' }
+    Tur = 'Ozel'; Etiket = 'TCP Auto-Tuning kapalı'
+    Kontrol = { $v = Oku-AutoTuning; if (-not $v) { return $null }; return ($v -eq 'disabled') }
     Uygula = {
         param($Yedek)
         $v = Oku-AutoTuning
-        if ($v -eq 'disabled') { return $false }
+        if (-not $v -or $v -eq 'disabled') { return $false }
         $Yedek.Add(@{ Tur = 'AutoTuning'; Deger = $v }) | Out-Null
         netsh int tcp set global autotuninglevel=disabled | Out-Null
+        return $true
+    }
+}
+
+# Otomatik Bakim kapaliyken Windows'un kendi TRIM gorevi (ScheduledDefrag) hic calismaz.
+# Bu gorev Otomatik Bakim'i acmadan sadece TRIM yapar.
+$TrimGorevAdi = 'SSD Haftalik TRIM'
+function Test-OtomatikBakimKapali {
+    (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance' -Name MaintenanceDisabled -ErrorAction SilentlyContinue).MaintenanceDisabled -eq 1
+}
+$OzelTrim = @{
+    Tur = 'Ozel'; Etiket = "Haftalık TRIM görevi ($TrimGorevAdi)"
+    Kontrol = {
+        $g = Get-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -ErrorAction SilentlyContinue
+        return ([bool]$g -and $g.State -ne 'Disabled')
+    }
+    Uygula = {
+        param($Yedek)
+        $g = Get-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -ErrorAction SilentlyContinue
+        if ($g -and $g.State -ne 'Disabled') { return $false }
+        if ($g) {
+            $Yedek.Add(@{ Tur = 'TrimGorevi'; Durum = 'Kapaliydi' }) | Out-Null
+            $g | Enable-ScheduledTask | Out-Null
+        } else {
+            $Yedek.Add(@{ Tur = 'TrimGorevi'; Durum = 'Yoktu' }) | Out-Null
+            $a = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\defrag.exe" -Argument '/C /L'
+            $t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Wednesday -At '18:00'
+            $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+            $p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest
+            Register-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -Action $a -Trigger $t -Settings $s -Principal $p -Description "Tum SSD'lere haftada bir TRIM gonderir (OyunAyarlari)" | Out-Null
+        }
+        Start-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -ErrorAction SilentlyContinue
         return $true
     }
 }
@@ -315,7 +507,7 @@ $Gruplar = @(
        ) },
 
     @{ Id = 'oyun'; Varsayilan = $true; Ad = 'Oyun ayarları'
-       Aciklama = 'Oyun Modu açık, arka planda oyun kaydı (Game DVR) kapalı, donanım hızlandırmalı GPU zamanlaması (HAGS) açık, fare ivmesi kapalı, multimedya zamanlayıcısında oyunlara biraz daha CPU payı. Fare ivmesi oturumu kapatıp açınca geçerli olur, HAGS yeniden başlatma ister.'
+       Aciklama = 'Oyun Modu açık, arka planda oyun kaydı (Game DVR) kapalı, donanım hızlandırmalı GPU zamanlaması (HAGS) açık, fare ivmesi kapalı, multimedya zamanlayıcısında oyunlara biraz daha CPU payı. Fare ivmesi anında geçerli olur, HAGS yeniden başlatma ister.'
        Ogeler = @(
         (Rk 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled' 1), (Rk 'HKCU:\Software\Microsoft\GameBar' 'AllowAutoGameMode' 1),
         (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled' 0), (Rk "$CU\GameDVR" 'AppCaptureEnabled' 0), (Rk "$P\GameDVR" 'AllowGameDVR' 0),
@@ -375,30 +567,40 @@ $Gruplar = @(
 
     @{ Id = 'tcp'; Varsayilan = $false; Ad = 'Düşük gecikme: TCP Auto-Tuning kapalı'
        Aciklama = 'Yükleme yaparken ping artışını azaltır (bizim ölçümde +21 ms yerine +7 ms). Ama tek bağlantılı indirmeleri (tarayıcıdan dosya, yurt dışı sunucular) yavaşlatabilir. Steam gibi çok bağlantılı indirmeler etkilenmez.'
-       Ogeler = @( $OzelAutoTuning ) }
+       Ogeler = @( $OzelAutoTuning ) },
+
+    @{ Id = 'trim'; Varsayilan = (Test-OtomatikBakimKapali); Ad = 'SSD haftalık TRIM'
+       Aciklama = 'Windows SSD''ye TRIM komutunu Otomatik Bakım sırasında gönderir. Otomatik Bakım kapalıysa (ReviOS, PC-Tuning vb. kapatır) TRIM hiç çalışmaz ve dolu SSD''ler zamanla yavaşlar. Bu grup, Otomatik Bakım''ı açmadan her çarşamba 18:00''de sadece TRIM yapan bir görev oluşturur ve hemen bir kez çalıştırır. Bilgisayar o saatte kapalıysa açılınca çalışır. Otomatik Bakım kapalı bilgisayarlarda varsayılan olarak işaretli gelir.'
+       Ogeler = @( $OzelTrim ) }
 )
 
 # ---------------------------------------------------------------------
 #  Kontrol / Uygula / Geri Al
 # ---------------------------------------------------------------------
 function Kontrol-Grup($Grup) {
-    $tamam = 0; $toplam = 0
+    $tamam = 0; $toplam = 0; $eksikler = New-Object System.Collections.ArrayList
     foreach ($o in $Grup.Ogeler) {
         $s = Kontrol-Oge $o
         if ($null -eq $s) { continue }
-        $toplam++; if ($s) { $tamam++ }
+        $toplam++
+        if ($s) { $tamam++ } else { [void]$eksikler.Add((Oge-Etiketi $o)) }
     }
-    return @{ Tamam = $tamam; Toplam = $toplam }
+    return @{ Tamam = $tamam; Toplam = $toplam; Eksikler = @($eksikler.ToArray()) }
 }
 
-function Kontrol-Hepsi {
+function Kontrol-Hepsi([switch]$DetayGoster) {
+    Sifirla-Onbellek
     Yaz-Log '--- Mevcut durum ---' 'DeepSkyBlue'
     foreach ($g in $Gruplar) {
         $k = Kontrol-Grup $g
         $renk = if ($k.Toplam -eq 0) { 'Gray' } elseif ($k.Tamam -eq $k.Toplam) { 'LightGreen' } elseif ($k.Tamam -eq 0) { 'Salmon' } else { 'Gold' }
         $durum = if ($k.Toplam -eq 0) { 'bu bilgisayarda uygulanacak bir şey yok' } else { "$($k.Tamam)/$($k.Toplam) uygulanmış" }
         Yaz-Log ("  {0,-48} {1}" -f $g.Ad, $durum) $renk
+        if ($DetayGoster -and $k.Eksikler.Count -gt 0) {
+            foreach ($e in $k.Eksikler) { Yaz-Log "      [ ] $e" 'DarkGray' }
+        }
     }
+    Sifirla-Onbellek
 }
 
 function Olustur-GeriYuklemeNoktasi {
@@ -412,30 +614,65 @@ function Olustur-GeriYuklemeNoktasi {
 }
 
 function Uygula-Gruplar($Secilen, [bool]$GeriYuklemeNoktasi) {
+    Sifirla-Onbellek
     if ($GeriYuklemeNoktasi) { Olustur-GeriYuklemeNoktasi }
     $yedek = New-Object System.Collections.ArrayList
+    $fareDegisti = $false
     foreach ($g in $Secilen) {
         Yaz-Log "> $($g.Ad)" 'DeepSkyBlue'
         $sayi = 0
         foreach ($o in $g.Ogeler) {
-            try { if (Uygula-Oge $o $yedek) { $sayi++ } }
-            catch { Yaz-Log "    Hata: $($_.Exception.Message)" 'Salmon' }
+            try {
+                if (Uygula-Oge $o $yedek) {
+                    $sayi++
+                    if ($o.Tur -eq 'Reg' -and $o.Yol -eq 'HKCU:\Control Panel\Mouse') { $fareDegisti = $true }
+                }
+            } catch { Yaz-Log "    Hata: $($_.Exception.Message)" 'Salmon' }
         }
         Yaz-Log ("    {0} değişiklik" -f $sayi) $(if ($sayi) { 'LightGreen' } else { 'Gray' })
     }
+    if ($fareDegisti) { Uygula-FareHemen }
+    Sifirla-Onbellek
     if ($yedek.Count -eq 0) { Yaz-Log 'Değişecek bir şey yoktu, yedek dosyası oluşturulmadı.' 'Gray'; return }
     if (-not (Test-Path $YedekKlasoru)) { New-Item $YedekKlasoru -ItemType Directory | Out-Null }
     $dosya = Join-Path $YedekKlasoru ("yedek-{0}-{1}.json" -f $env:COMPUTERNAME, (Get-Date -Format 'yyyyMMdd-HHmmss'))
-    $yedek | ConvertTo-Json -Depth 6 | Set-Content -Path $dosya -Encoding UTF8
+    $paket = [ordered]@{
+        Surum      = $script:Surum
+        Tarih      = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+        Bilgisayar = $env:COMPUTERNAME
+        Windows    = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
+        Gruplar    = @($Secilen | ForEach-Object { $_.Ad })
+        Kayitlar   = @($yedek.ToArray())
+    }
+    $paket | ConvertTo-Json -Depth 6 | Set-Content -Path $dosya -Encoding UTF8
     Yaz-Log "Yedek kaydedildi: $dosya" 'LightGreen'
     Yaz-Log 'Bazı ayarların tam geçerli olması için bilgisayarı yeniden başlat.' 'Gold'
 }
 
 function GeriAl-Yedek($Dosya) {
-    $kayitlar = @(Get-Content $Dosya -Raw -Encoding UTF8 | ConvertFrom-Json)
+    $ham = Get-Content $Dosya -Raw -Encoding UTF8 | ConvertFrom-Json
+    # Hem v1.1 (metadata + Kayitlar) hem v1.0 (duz dizi) formatini destekle
+    if ($ham -and ($ham.PSObject.Properties.Name -contains 'Kayitlar')) {
+        $kayitlar = @($ham.Kayitlar)
+        $ozet = if ($ham.Tarih) { " ($($ham.Tarih))" } else { '' }
+    } else {
+        $kayitlar = @($ham)
+        $ozet = ''
+    }
     [array]::Reverse($kayitlar)
-    Yaz-Log "Geri alınıyor: $(Split-Path $Dosya -Leaf) ($($kayitlar.Count) kayıt)" 'DeepSkyBlue'
+    Yaz-Log "Geri alınıyor: $(Split-Path $Dosya -Leaf)$ozet ($($kayitlar.Count) kayıt)" 'DeepSkyBlue'
+
+    # CihazGuc kaydi varsa WMI sorgusunu dongu disinda tek seferde yap
+    $cihazHaritasi = $null
+    if ($kayitlar | Where-Object { $_.Tur -eq 'CihazGuc' } | Select-Object -First 1) {
+        $cihazHaritasi = @{}
+        foreach ($c in @(Get-CimInstance -Namespace root\wmi -ClassName MSPower_DeviceEnable -ErrorAction SilentlyContinue)) {
+            $cihazHaritasi[$c.InstanceName] = $c
+        }
+    }
+
     $agYenile = $false
+    $fareDegisti = $false
     foreach ($k in $kayitlar) {
         try {
             switch ($k.Tur) {
@@ -446,18 +683,31 @@ function GeriAl-Yedek($Dosya) {
                         if ($k.Tip -eq 'MultiString') { $deger = [string[]]$k.Deger }
                         Yaz-Reg $k.Yol $k.Ad $k.Tip $deger
                     } else { Remove-ItemProperty -LiteralPath $k.Yol -Name $k.Ad -ErrorAction SilentlyContinue }
+                    if ($k.Yol -eq 'HKCU:\Control Panel\Mouse') { $fareDegisti = $true }
                 }
                 'Servis' {
                     $yol = Servis-Yolu $k.Ad
                     Set-ItemProperty $yol -Name Start -Value $k.Start -Type DWord
                     if ($null -ne $k.DelayedAutostart) { Set-ItemProperty $yol -Name DelayedAutostart -Value $k.DelayedAutostart -Type DWord }
+                    if ($k.Calisiyordu -eq $true) { Start-Service -Name $k.Ad -ErrorAction SilentlyContinue }
                 }
-                'Gorev'      { Enable-ScheduledTask -TaskPath $k.Yol -TaskName $k.Ad -ErrorAction SilentlyContinue | Out-Null }
-                'Ozellik'    { Enable-WindowsOptionalFeature -Online -FeatureName $k.Ad -All -NoRestart -ErrorAction SilentlyContinue | Out-Null }
-                'AgOzellik'  { Set-NetAdapterAdvancedProperty -Name $k.Kart -RegistryKeyword $k.Anahtar -DisplayValue $k.Deger -NoRestart -ErrorAction SilentlyContinue; $agYenile = $true }
+                'Gorev'   { Enable-ScheduledTask -TaskPath $k.Yol -TaskName $k.Ad -ErrorAction SilentlyContinue | Out-Null }
+                'Ozellik' { Enable-WindowsOptionalFeature -Online -FeatureName $k.Ad -All -NoRestart -ErrorAction SilentlyContinue | Out-Null }
+                'AgOzellik' {
+                    if ($k.PSObject.Properties.Name -contains 'RegDeger' -and $null -ne $k.RegDeger) {
+                        Set-NetAdapterAdvancedProperty -Name $k.Kart -RegistryKeyword $k.Anahtar -RegistryValue $k.RegDeger -NoRestart -ErrorAction SilentlyContinue
+                    } else {
+                        Set-NetAdapterAdvancedProperty -Name $k.Kart -RegistryKeyword $k.Anahtar -DisplayValue $k.Deger -NoRestart -ErrorAction SilentlyContinue
+                    }
+                    $agYenile = $true
+                }
                 'AgGucYonetimi' { Set-NetAdapterPowerManagement -Name $k.Kart -AllowComputerToTurnOffDevice Enabled -NoRestart -ErrorAction SilentlyContinue; $agYenile = $true }
-                'UsbAskiya'  { powercfg /setacvalueindex SCHEME_CURRENT $UsbGrup $UsbAyar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
-                'CihazGuc'   { Get-CimInstance -Namespace root\wmi -ClassName MSPower_DeviceEnable | Where-Object InstanceName -eq $k.Ornek | Set-CimInstance -Property @{ Enable = $true } -ErrorAction SilentlyContinue }
+                'UsbAskiya'     { powercfg /setacvalueindex SCHEME_CURRENT $UsbGrup $UsbAyar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
+                'CihazGuc' {
+                    if ($cihazHaritasi -and $cihazHaritasi.ContainsKey($k.Ornek)) {
+                        $cihazHaritasi[$k.Ornek] | Set-CimInstance -Property @{ Enable = $true } -ErrorAction SilentlyContinue
+                    }
+                }
                 'BellekSikistirma' { Disable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue }
                 'DNS' {
                     $kart = Get-NetAdapter -Name $k.Kart -ErrorAction SilentlyContinue
@@ -466,100 +716,297 @@ function GeriAl-Yedek($Dosya) {
                         else { Set-DnsClientServerAddress -InterfaceIndex $kart.ifIndex -ResetServerAddresses }
                     }
                 }
-                'AutoTuning' { netsh int tcp set global autotuninglevel=$($k.Deger) | Out-Null }
+                'AutoTuning' {
+                    $hedef = if ([string]::IsNullOrWhiteSpace($k.Deger)) { 'normal' } else { $k.Deger.ToLowerInvariant() }
+                    netsh int tcp set global autotuninglevel=$hedef | Out-Null
+                }
+                'TrimGorevi' {
+                    if ($k.Durum -eq 'Kapaliydi') { Disable-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -ErrorAction SilentlyContinue | Out-Null }
+                    else { Unregister-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -Confirm:$false -ErrorAction SilentlyContinue }
+                }
             }
         } catch { Yaz-Log "    Hata ($($k.Tur) $($k.Ad)): $($_.Exception.Message)" 'Salmon' }
     }
-    if ($agYenile) { Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Restart-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue }
+    if ($fareDegisti) { Uygula-FareHemen }
+    if ($agYenile) { Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up' | Restart-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue }
     ipconfig /flushdns | Out-Null
     Yaz-Log 'Geri alma tamamlandı. Bilgisayarı yeniden başlat.' 'LightGreen'
 }
 
+# Arka plan Runspace tarafindan -SadeceFonksiyonlar ile dot-source edildiginde
+# asagidaki CLI/GUI bolumu atlanir (dot-source icinde return kullanilmaz).
+if (-not $SadeceFonksiyonlar) {
+
 # ---------------------------------------------------------------------
 #  Komut satiri modu (test icin): yalnizca durumu yazar, hicbir sey degistirmez
 # ---------------------------------------------------------------------
-if ($SadeceKontrol) { Kontrol-Hepsi; return }
+if ($SadeceKontrol) {
+    if (-not (Test-Yonetici)) {
+        Write-Host 'Not: Yönetici izni olmadan çalıştırıldı; bazı donanım/güç kontrolleri eksik görünebilir.' -ForegroundColor Yellow
+    }
+    Kontrol-Hepsi -DetayGoster:$Detay
+    return
+}
 
 # ---------------------------------------------------------------------
-#  Arayuz
+#  Arayuz (Yuksek DPI destekli, donmayan arka plan calistirmali WinForms)
 # ---------------------------------------------------------------------
+try {
+    # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4); eski Windows'ta SetProcessDPIAware fallback
+    if (-not [OyunAyarlari.Win32]::SetProcessDpiAwarenessContext([IntPtr](-4))) {
+        [void][OyunAyarlari.Win32]::SetProcessDPIAware()
+    }
+} catch {
+    try { [void][OyunAyarlari.Win32]::SetProcessDPIAware() } catch {}
+}
+
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
-
-# Arkadaki PowerShell konsolunu gizle; pencereyi her durumda gorunur yap
-# (gizli baslatilan bir islemde Windows ilk pencereyi de gizli acar)
-Add-Type -Namespace OyunAyarlari -Name Pencere -MemberDefinition @'
-[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
-[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-'@
-[void][OyunAyarlari.Pencere]::ShowWindow([OyunAyarlari.Pencere]::GetConsoleWindow(), 0)
 
 if (-not (Test-Yonetici)) {
     [Windows.Forms.MessageBox]::Show('Bu araç yönetici olarak çalışmalı. Lütfen Baslat.cmd ile aç.', 'Oyun Ayarları', 'OK', 'Warning') | Out-Null
     return
 }
 
-$koyu = [Drawing.Color]::FromArgb(32, 32, 36); $panel = [Drawing.Color]::FromArgb(44, 44, 50); $yazi = [Drawing.Color]::Gainsboro
+# Arkadaki PowerShell konsolunu gizle; pencereyi her durumda gorunur yap
+[void][OyunAyarlari.Win32]::ShowWindow([OyunAyarlari.Win32]::GetConsoleWindow(), 0)
+
+$ScriptYolu = $MyInvocation.MyCommand.Path
+
+$koyu  = [Drawing.Color]::FromArgb(32, 32, 36)
+$panel = [Drawing.Color]::FromArgb(44, 44, 50)
+$koyu2 = [Drawing.Color]::FromArgb(20, 20, 24)
+$yazi  = [Drawing.Color]::Gainsboro
+$soluk = [Drawing.Color]::FromArgb(170, 170, 180)
 $yazitipi = New-Object Drawing.Font('Segoe UI', 10)
+$kalinTip = New-Object Drawing.Font('Segoe UI', 10, [Drawing.FontStyle]::Bold)
+$kucukTip = New-Object Drawing.Font('Segoe UI', 8.5)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'Oyun ve Gizlilik Ayarları'
-$form.Size = New-Object Drawing.Size(980, 680); $form.MinimumSize = $form.Size
-$form.StartPosition = 'CenterScreen'; $form.BackColor = $koyu; $form.ForeColor = $yazi; $form.Font = $yazitipi
+$form.Text = "Oyun ve Gizlilik Ayarları  v$($script:Surum)"
+$form.AutoScaleMode = 'Dpi'
+$form.Size = New-Object Drawing.Size(1020, 700)
+$form.MinimumSize = New-Object Drawing.Size(820, 560)
+$form.StartPosition = 'CenterScreen'
+$form.BackColor = $koyu; $form.ForeColor = $yazi; $form.Font = $yazitipi
+
+# Ana yerlesim tablosu (pencere boyutlandirildiginda her alan esner)
+$ana = New-Object Windows.Forms.TableLayoutPanel
+$ana.Dock = 'Fill'; $ana.Padding = New-Object Windows.Forms.Padding(14, 10, 14, 10)
+$ana.ColumnCount = 1; $ana.RowCount = 6
+[void]$ana.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
+[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))       # 0: baslik
+[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('Percent', 56)))   # 1: liste + aciklama
+[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))       # 2: geri yukleme kutusu
+[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))       # 3: butonlar
+[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('Percent', 44)))   # 4: log
+[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))       # 5: durum cubugu
+$form.Controls.Add($ana)
 
 $baslik = New-Object Windows.Forms.Label
 $baslik.Text = 'Uygulanacak ayar gruplarını seç. Her uygulamadan önce mevcut değerler Yedekler klasörüne kaydedilir.'
-$baslik.Location = New-Object Drawing.Point(16, 12); $baslik.Size = New-Object Drawing.Size(940, 24)
-$form.Controls.Add($baslik)
+$baslik.AutoSize = $true; $baslik.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 8)
+$ana.Controls.Add($baslik, 0, 0)
+
+# Orta bolum: solda gruplar, sagda aciklama
+$bolucu = New-Object Windows.Forms.SplitContainer
+$bolucu.Dock = 'Fill'; $bolucu.SplitterWidth = 8; $bolucu.BackColor = $koyu
+$bolucu.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 6)
+$ana.Controls.Add($bolucu, 0, 1)
+
+# Sol panel: hizli secim butonlari + CheckedListBox
+$solPanel = New-Object Windows.Forms.TableLayoutPanel
+$solPanel.Dock = 'Fill'; $solPanel.ColumnCount = 1; $solPanel.RowCount = 2
+[void]$solPanel.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
+[void]$solPanel.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))
+[void]$solPanel.RowStyles.Add((New-Object Windows.Forms.RowStyle('Percent', 100)))
+$bolucu.Panel1.Controls.Add($solPanel)
+
+$hizliBar = New-Object Windows.Forms.FlowLayoutPanel
+$hizliBar.Dock = 'Fill'; $hizliBar.AutoSize = $true; $hizliBar.WrapContents = $false
+$hizliBar.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 4)
+$solPanel.Controls.Add($hizliBar, 0, 0)
+
+function Yeni-KucukButon($Metin) {
+    $b = New-Object Windows.Forms.Button
+    $b.Text = $Metin; $b.AutoSize = $true; $b.Font = $kucukTip
+    $b.FlatStyle = 'Flat'; $b.BackColor = [Drawing.Color]::FromArgb(58, 58, 66); $b.ForeColor = $yazi
+    $b.FlatAppearance.BorderSize = 0; $b.Padding = New-Object Windows.Forms.Padding(6, 2, 6, 2)
+    $b.Margin = New-Object Windows.Forms.Padding(0, 0, 6, 0)
+    $hizliBar.Controls.Add($b); return $b
+}
+$btnVarsayilan = Yeni-KucukButon 'Varsayılan'
+$btnTumu       = Yeni-KucukButon 'Tümünü Seç'
+$btnHicbiri    = Yeni-KucukButon 'Temizle'
 
 $liste = New-Object Windows.Forms.CheckedListBox
-$liste.Location = New-Object Drawing.Point(16, 44); $liste.Size = New-Object Drawing.Size(420, 300)
-$liste.BackColor = $panel; $liste.ForeColor = $yazi; $liste.BorderStyle = 'None'; $liste.CheckOnClick = $true
-foreach ($g in $Gruplar) { [void]$liste.Items.Add($g.Ad, $g.Varsayilan) }
-$form.Controls.Add($liste)
+$liste.Dock = 'Fill'; $liste.BackColor = $panel; $liste.ForeColor = $yazi
+$liste.BorderStyle = 'None'; $liste.CheckOnClick = $true; $liste.IntegralHeight = $false
+foreach ($g in $Gruplar) { [void]$liste.Items.Add("$($g.Ad) ($($g.Ogeler.Count))", $g.Varsayilan) }
+$solPanel.Controls.Add($liste, 0, 1)
+
+$btnVarsayilan.Add_Click({ for ($i = 0; $i -lt $Gruplar.Count; $i++) { $liste.SetItemChecked($i, $Gruplar[$i].Varsayilan) } })
+$btnTumu.Add_Click({ for ($i = 0; $i -lt $Gruplar.Count; $i++) { $liste.SetItemChecked($i, $true) } })
+$btnHicbiri.Add_Click({ for ($i = 0; $i -lt $Gruplar.Count; $i++) { $liste.SetItemChecked($i, $false) } })
+
+# Sag panel: secili grubun basligi + aciklamasi
+$sagKutu = New-Object Windows.Forms.Panel
+$sagKutu.Dock = 'Fill'; $sagKutu.BackColor = $panel; $sagKutu.Padding = New-Object Windows.Forms.Padding(12)
+$bolucu.Panel2.Controls.Add($sagKutu)
+
+$grupBaslik = New-Object Windows.Forms.Label
+$grupBaslik.Dock = 'Top'; $grupBaslik.AutoSize = $true; $grupBaslik.Font = $kalinTip
+$grupBaslik.ForeColor = [Drawing.Color]::DeepSkyBlue
+$grupBaslik.Padding = New-Object Windows.Forms.Padding(0, 0, 0, 8)
 
 $aciklama = New-Object Windows.Forms.TextBox
-$aciklama.Location = New-Object Drawing.Point(452, 44); $aciklama.Size = New-Object Drawing.Size(500, 300)
-$aciklama.Multiline = $true; $aciklama.ReadOnly = $true; $aciklama.BorderStyle = 'None'
+$aciklama.Dock = 'Fill'; $aciklama.Multiline = $true; $aciklama.ReadOnly = $true
+$aciklama.BorderStyle = 'None'; $aciklama.ScrollBars = 'Vertical'
 $aciklama.BackColor = $panel; $aciklama.ForeColor = $yazi
 $aciklama.Text = 'Bir grubun üzerine tıklayınca ne yaptığı burada görünür.'
-$form.Controls.Add($aciklama)
-$liste.Add_SelectedIndexChanged({ if ($liste.SelectedIndex -ge 0) { $aciklama.Text = $Gruplar[$liste.SelectedIndex].Aciklama } })
 
+$sagKutu.Controls.Add($aciklama)
+$sagKutu.Controls.Add($grupBaslik)
+
+$liste.Add_SelectedIndexChanged({
+    if ($liste.SelectedIndex -ge 0) {
+        $g = $Gruplar[$liste.SelectedIndex]
+        $etiket = if ($g.Varsayilan) { 'Varsayılan: Seçili' } else { 'Varsayılan: İsteğe bağlı' }
+        $grupBaslik.Text = "$($g.Ad)  •  $($g.Ogeler.Count) ayar"
+        $aciklama.Text = "$($g.Aciklama)`r`n`r`n[$etiket]"
+    }
+})
+
+# Geri yukleme noktasi secenegi
 $grn = New-Object Windows.Forms.CheckBox
-$grn.Text = 'Önce Windows geri yükleme noktası oluştur'; $grn.Checked = $true
-$grn.Location = New-Object Drawing.Point(16, 352); $grn.Size = New-Object Drawing.Size(420, 26)
-$form.Controls.Add($grn)
+$grn.Text = 'Önce Windows geri yükleme noktası oluştur'; $grn.Checked = $true; $grn.AutoSize = $true
+$grn.Margin = New-Object Windows.Forms.Padding(0, 2, 0, 8)
+$ana.Controls.Add($grn, 0, 2)
 
-function Yeni-Buton($Metin, $X, $Renk) {
+# Ana buton cubugu
+$butonBar = New-Object Windows.Forms.FlowLayoutPanel
+$butonBar.Dock = 'Fill'; $butonBar.AutoSize = $true; $butonBar.WrapContents = $true
+$butonBar.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 8)
+$ana.Controls.Add($butonBar, 0, 3)
+
+function Yeni-Buton($Metin, $Renk, $Genislik = 205) {
     $b = New-Object Windows.Forms.Button
-    $b.Text = $Metin; $b.Location = New-Object Drawing.Point($X, 386); $b.Size = New-Object Drawing.Size(220, 40)
+    $b.Text = $Metin; $b.Size = New-Object Drawing.Size($Genislik, 38)
     $b.FlatStyle = 'Flat'; $b.BackColor = $Renk; $b.ForeColor = [Drawing.Color]::White
-    $b.FlatAppearance.BorderSize = 0
-    $form.Controls.Add($b); return $b
+    $b.FlatAppearance.BorderSize = 0; $b.Margin = New-Object Windows.Forms.Padding(0, 0, 10, 4)
+    $butonBar.Controls.Add($b); return $b
 }
-$btnUygula = Yeni-Buton 'Seçilenleri Uygula' 16  ([Drawing.Color]::FromArgb(46, 125, 50))
-$btnKontrol = Yeni-Buton 'Durumu Kontrol Et' 248 ([Drawing.Color]::FromArgb(21, 101, 192))
-$btnGeriAl = Yeni-Buton 'Yedekten Geri Al'   480 ([Drawing.Color]::FromArgb(183, 28, 28))
+$btnUygula      = Yeni-Buton 'Seçilenleri Uygula' ([Drawing.Color]::FromArgb(46, 125, 50))
+$btnKontrol     = Yeni-Buton 'Durumu Kontrol Et'  ([Drawing.Color]::FromArgb(21, 101, 192))
+$btnGeriAl      = Yeni-Buton 'Yedekten Geri Al'   ([Drawing.Color]::FromArgb(183, 28, 28))
+$btnLogTemizle  = Yeni-Buton 'Logu Temizle'       ([Drawing.Color]::FromArgb(66, 66, 74)) 130
 
+# Log kutusu
 $log = New-Object Windows.Forms.RichTextBox
-$log.Location = New-Object Drawing.Point(16, 438); $log.Size = New-Object Drawing.Size(936, 186)
-$log.Anchor = 'Top,Bottom,Left,Right'; $log.ReadOnly = $true; $log.BorderStyle = 'None'
-$log.BackColor = [Drawing.Color]::FromArgb(20, 20, 24); $log.ForeColor = $yazi; $log.Font = New-Object Drawing.Font('Consolas', 9.5)
-$form.Controls.Add($log)
+$log.Dock = 'Fill'; $log.ReadOnly = $true; $log.BorderStyle = 'None'
+$log.BackColor = $koyu2; $log.ForeColor = $yazi; $log.Font = New-Object Drawing.Font('Consolas', 9.5)
+$log.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 6)
+$ana.Controls.Add($log, 0, 4)
 $script:LogKutusu = $log
 
-function Kilitle([bool]$k) { $btnUygula.Enabled = -not $k; $btnKontrol.Enabled = -not $k; $btnGeriAl.Enabled = -not $k; $form.Cursor = $(if ($k) { 'WaitCursor' } else { 'Default' }) }
+# Alt durum cubugu
+$durumBar = New-Object Windows.Forms.TableLayoutPanel
+$durumBar.Dock = 'Fill'; $durumBar.AutoSize = $true; $durumBar.ColumnCount = 2; $durumBar.RowCount = 1
+[void]$durumBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
+[void]$durumBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('AutoSize')))
+$ana.Controls.Add($durumBar, 0, 5)
 
-$btnKontrol.Add_Click({ Kilitle $true; Kontrol-Hepsi; Kilitle $false })
+$durumYazi = New-Object Windows.Forms.Label
+$durumYazi.Text = 'Hazır.'; $durumYazi.AutoSize = $true; $durumYazi.ForeColor = $soluk; $durumYazi.Font = $kucukTip
+$durumBar.Controls.Add($durumYazi, 0, 0)
+
+$ilerleme = New-Object Windows.Forms.ProgressBar
+$ilerleme.Style = 'Marquee'; $ilerleme.MarqueeAnimationSpeed = 28
+$ilerleme.Size = New-Object Drawing.Size(180, 14); $ilerleme.Visible = $false
+$durumBar.Controls.Add($ilerleme, 1, 0)
+
+# ---------------------------------------------------------------------
+#  Arka plan calistirici (UI thread'ini kilitlemeden calisir)
+# ---------------------------------------------------------------------
+$script:AktifIslem = $null
+$script:Zamanlayici = New-Object Windows.Forms.Timer
+$script:Zamanlayici.Interval = 50
+
+function Kilitle([bool]$k, [string]$Durum = 'Hazır.') {
+    $btnUygula.Enabled = -not $k; $btnKontrol.Enabled = -not $k; $btnGeriAl.Enabled = -not $k
+    $btnVarsayilan.Enabled = -not $k; $btnTumu.Enabled = -not $k; $btnHicbiri.Enabled = -not $k
+    $liste.Enabled = -not $k; $grn.Enabled = -not $k
+    $ilerleme.Visible = $k
+    $durumYazi.Text = $Durum
+}
+
+function Kuyrugu-Bosalt($Kuyruk) {
+    $oge = $null
+    while ($Kuyruk.TryDequeue([ref]$oge)) {
+        Yaz-Log $oge.Metin $oge.Renk
+    }
+}
+
+$script:Zamanlayici.Add_Tick({
+    $is = $script:AktifIslem
+    if (-not $is) { $script:Zamanlayici.Stop(); return }
+    Kuyrugu-Bosalt $is.Kuyruk
+    if ($is.Handle.IsCompleted) {
+        $script:Zamanlayici.Stop()
+        try {
+            $null = $is.PS.EndInvoke($is.Handle)
+            if ($is.PS.HadErrors) {
+                foreach ($err in $is.PS.Streams.Error) { Yaz-Log "Hata: $($err.Exception.Message)" 'Salmon' }
+            }
+        } catch {
+            Yaz-Log "Beklenmeyen hata: $($_.Exception.Message)" 'Salmon'
+        } finally {
+            Kuyrugu-Bosalt $is.Kuyruk
+            try { $is.PS.Dispose() } catch {}
+            try { $is.Runspace.Close(); $is.Runspace.Dispose() } catch {}
+            $script:AktifIslem = $null
+            Kilitle $false 'Hazır.'
+        }
+    }
+})
+
+function Calistir-ArkaPlan([string]$DurumMetni, [bool]$KapatmaEngelle, [hashtable]$Parametreler, [string]$Kod) {
+    if ($script:AktifIslem) { return }
+    Kilitle $true $DurumMetni
+    $kuyruk = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
+    $rs = [RunspaceFactory]::CreateRunspace()
+    $rs.ApartmentState = 'STA'
+    $rs.Open()
+    $rs.SessionStateProxy.SetVariable('ArkaPlanLogKuyrugu', $kuyruk)
+    $rs.SessionStateProxy.SetVariable('ScriptYolu', $ScriptYolu)
+    foreach ($kv in $Parametreler.GetEnumerator()) {
+        $rs.SessionStateProxy.SetVariable($kv.Key, $kv.Value)
+    }
+    $ps = [powershell]::Create()
+    $ps.Runspace = $rs
+    [void]$ps.AddScript(". `$ScriptYolu -SadeceFonksiyonlar`n$Kod")
+    $handle = $ps.BeginInvoke()
+    $script:AktifIslem = @{ PS = $ps; Runspace = $rs; Handle = $handle; Kuyruk = $kuyruk; Kritik = $KapatmaEngelle }
+    $script:Zamanlayici.Start()
+}
+
+$btnLogTemizle.Add_Click({ $log.Clear() })
+
+$btnKontrol.Add_Click({
+    Calistir-ArkaPlan 'Mevcut durum kontrol ediliyor...' $false @{} 'Kontrol-Hepsi'
+})
 
 $btnUygula.Add_Click({
-    $secilen = @(); foreach ($i in $liste.CheckedIndices) { $secilen += $Gruplar[$i] }
-    if (-not $secilen) { [Windows.Forms.MessageBox]::Show('Hiçbir grup seçilmedi.', 'Oyun Ayarları') | Out-Null; return }
-    $onay = [Windows.Forms.MessageBox]::Show(("Şu gruplar uygulanacak:`n`n- " + (($secilen | ForEach-Object { $_.Ad }) -join "`n- ") + "`n`nDevam edilsin mi?"), 'Oyun Ayarları', 'YesNo', 'Question')
+    $secilenIdler = @(); $secilenAdlar = @()
+    foreach ($i in $liste.CheckedIndices) { $secilenIdler += $Gruplar[$i].Id; $secilenAdlar += $Gruplar[$i].Ad }
+    if (-not $secilenIdler) { [Windows.Forms.MessageBox]::Show('Hiçbir grup seçilmedi.', 'Oyun Ayarları') | Out-Null; return }
+    $onay = [Windows.Forms.MessageBox]::Show(("Şu gruplar uygulanacak:`n`n- " + ($secilenAdlar -join "`n- ") + "`n`nDevam edilsin mi?"), 'Oyun Ayarları', 'YesNo', 'Question')
     if ($onay -ne 'Yes') { return }
-    Kilitle $true; Uygula-Gruplar $secilen $grn.Checked; Kontrol-Hepsi; Kilitle $false
+    Calistir-ArkaPlan 'Seçilen ayarlar uygulanıyor...' $true @{ SecilenIdler = $secilenIdler; Grn = $grn.Checked } @'
+$sec = @($Gruplar | Where-Object { $_.Id -in $SecilenIdler })
+Uygula-Gruplar $sec $Grn
+Kontrol-Hepsi
+'@
 })
 
 $btnGeriAl.Add_Click({
@@ -569,9 +1016,41 @@ $btnGeriAl.Add_Click({
     if ($ac.ShowDialog() -ne 'OK') { return }
     $onay = [Windows.Forms.MessageBox]::Show("Bu yedekteki tüm değerler eski haline döndürülecek:`n$($ac.FileName)`n`nDevam edilsin mi?", 'Oyun Ayarları', 'YesNo', 'Warning')
     if ($onay -ne 'Yes') { return }
-    Kilitle $true; GeriAl-Yedek $ac.FileName; Kontrol-Hepsi; Kilitle $false
+    Calistir-ArkaPlan 'Yedekten geri alınıyor...' $true @{ YedekDosyasi = $ac.FileName } @'
+GeriAl-Yedek $YedekDosyasi
+Kontrol-Hepsi
+'@
 })
 
-$form.Add_Shown({ [void][OyunAyarlari.Pencere]::ShowWindow($form.Handle, 5); [void][OyunAyarlari.Pencere]::SetForegroundWindow($form.Handle); $form.Activate() })
-$form.Add_Shown({ Yaz-Log "Bilgisayar: $env:COMPUTERNAME   Windows: $((Get-CimInstance Win32_OperatingSystem).Caption)" 'Gray'; Kontrol-Hepsi })
+$form.Add_FormClosing({
+    param($s, $e)
+    $is = $script:AktifIslem
+    if ($is) {
+        if ($is.Kritik) {
+            [Windows.Forms.MessageBox]::Show('Uygulama veya geri alma işlemi devam ediyor. Yedeğin bozulmaması için bitmesini bekle.', 'Oyun Ayarları', 'OK', 'Warning') | Out-Null
+            $e.Cancel = $true
+            return
+        }
+        $script:Zamanlayici.Stop()
+        try { $is.PS.Stop(); $is.PS.Dispose() } catch {}
+        try { $is.Runspace.Close(); $is.Runspace.Dispose() } catch {}
+        $script:AktifIslem = $null
+    }
+})
+
+$form.Add_Shown({
+    [void][OyunAyarlari.Win32]::ShowWindow($form.Handle, 5)
+    [void][OyunAyarlari.Win32]::SetForegroundWindow($form.Handle)
+    $form.Activate()
+    $bolucu.SplitterDistance = [int]($bolucu.Width * 0.45)
+    if ($liste.Items.Count -gt 0) { $liste.SelectedIndex = 0 }
+    Calistir-ArkaPlan 'Mevcut durum kontrol ediliyor...' $false @{} @'
+$os = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
+Yaz-Log "Bilgisayar: $env:COMPUTERNAME   Windows: $os" 'Gray'
+Kontrol-Hepsi
+'@
+})
+
 [void]$form.ShowDialog()
+
+} # if (-not $SadeceFonksiyonlar)
