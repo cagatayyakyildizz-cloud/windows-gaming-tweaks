@@ -62,6 +62,45 @@ foreach ($c in $kab.Children) {
 }
 $pencere.Close()
 
+# Benim ayarlarim sayfasi
+foreach ($a in 'ProfilGirisi','ProfilSayfasi','ProfilBilgi','ProfilDurum','ProfilGrupOzeti','BtnProfilUygula','BtnProfilYenile','SecimDugmeleri','AyrintiPaneli') {
+    Dogrula ($null -ne $pencere.FindName($a)) "$a bulunamadı"
+}
+function Gorunur($ad) { $pencere.FindName($ad).Visibility -eq 'Visible' }
+$ProfilDosyasi = Join-Path $env:TEMP 'oa-test-profil.json'
+Remove-Item $ProfilDosyasi -ErrorAction SilentlyContinue
+Goster-ProfilSayfasi
+Dogrula (Gorunur 'ProfilSayfasi') 'profil sayfası görünmeli'
+Dogrula (-not (Gorunur 'KartKaydirici') -and -not (Gorunur 'AyrintiPaneli')) 'kartlar ve ayrıntı gizlenmeli'
+Dogrula (-not (Gorunur 'BtnProfilUygula')) 'profil yokken uygula gizli olmalı'
+Dogrula ($pencere.FindName('BtnProfilYenile').Content -eq 'Bu bilgisayardan profil oluştur') "yenile metni: $($pencere.FindName('BtnProfilYenile').Content)"
+Dogrula ($pencere.FindName('ProfilBilgi').Text -eq 'Profil bulunamadı') "profil bilgisi: $($pencere.FindName('ProfilBilgi').Text)"
+Dogrula (-not (Gorunur 'SecimDugmeleri') -and -not (Gorunur 'BtnUygula')) 'seçim butonları gizlenmeli'
+Dogrula ((Gorunur 'BtnGeriAl') -and (Gorunur 'ChkGeriYukleme')) 'Geri al ve geri yükleme kutusu görünmeli'
+Set-Content $ProfilDosyasi '{bozuk' -Encoding UTF8
+Guncelle-ProfilSayfasi
+Dogrula ($pencere.FindName('ProfilBilgi').Text -eq 'Profil okunamadı') 'bozuk profil metni'
+
+$oyunGrubu = $Gruplar | Where-Object Id -eq 'oyun'
+Kaydet-Profil ([pscustomobject]@{ Surum = '1.1'; Tarih = '2026-11-21 10:00'; Bilgisayar = 'TEST-PC'; Ogeler = @(
+    [pscustomobject]@{ Grup = 'oyun'; Anahtar = (Oge-Anahtari $oyunGrubu.Ogeler[0]) },
+    [pscustomobject]@{ Grup = 'oyun'; Anahtar = (Oge-Anahtari $oyunGrubu.Ogeler[1]) }) }) $ProfilDosyasi
+Guncelle-ProfilSayfasi
+Dogrula (Gorunur 'BtnProfilUygula') 'profil varken uygula görünmeli'
+Dogrula ($pencere.FindName('ProfilBilgi').Text -like '*2 ayar*') "profil bilgisi: $($pencere.FindName('ProfilBilgi').Text)"
+Dogrula ($pencere.FindName('ProfilGrupOzeti').Text -like '*Oyun ayarları*2*') "grup özeti: $($pencere.FindName('ProfilGrupOzeti').Text)"
+Dogrula ($pencere.FindName('BtnProfilYenile').Content -eq 'Bu bilgisayardan profili yenile') 'yenile metni'
+
+Kaydet-Profil ([pscustomobject]@{ Surum = '1.1'; Tarih = 'x'; Bilgisayar = 'TEST-PC'; Ogeler = @() }) $ProfilDosyasi
+Guncelle-ProfilSayfasi
+$pencere.FindName('BtnProfilUygula').RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Button]::ClickEvent)))
+Dogrula ($null -eq $script:AktifIslem) 'boş profil iş başlatmamalı'
+Remove-Item $ProfilDosyasi
+
+Goster-Kartlar
+Dogrula (-not (Gorunur 'ProfilSayfasi')) 'profil sayfası gizlenmeli'
+Dogrula ((Gorunur 'SecimDugmeleri') -and (Gorunur 'BtnUygula') -and (Gorunur 'KartKaydirici')) 'kart görünümü geri gelmeli'
+
 # Varsayilan boyut kucuk ekrana sigmali (1366x768 %125 ~ 1093x582 kullanilabilir alan)
 $alan = New-Object Windows.Rect(0, 0, 1093, 582)
 Sigdir-Pencere $alan

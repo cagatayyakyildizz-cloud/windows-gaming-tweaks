@@ -749,7 +749,7 @@ function Al-Durum {
         foreach ($o in $g.Ogeler) {
             $s = Kontrol-Oge $o
             if ($null -eq $s) { continue }
-            [void]$ogeler.Add([pscustomobject]@{ Etiket = (Oge-Etiketi $o); Durum = [bool]$s })
+            [void]$ogeler.Add([pscustomobject]@{ Etiket = (Oge-Etiketi $o); Anahtar = (Oge-Anahtari $o); Durum = [bool]$s })
         }
         $dizi = @($ogeler.ToArray())
         [pscustomobject]@{
@@ -1166,6 +1166,16 @@ $ScriptYolu = $MyInvocation.MyCommand.Path
 
       <Border Grid.Column="0" Background="#1B1E24" BorderBrush="#262A32" BorderThickness="0,0,1,0" Padding="10,16">
         <DockPanel>
+          <ListBox x:Name="ProfilGirisi" DockPanel.Dock="Top" Background="Transparent" BorderThickness="0"
+                   ItemContainerStyle="{StaticResource MenuOgesi}" Margin="0,0,0,14"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBoxItem>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="★" Foreground="#FBBF24" Margin="0,0,8,0"/>
+                <TextBlock Text="Benim ayarlarım"/>
+              </StackPanel>
+            </ListBoxItem>
+          </ListBox>
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource BolumBasligi}" Text="KATEGORİLER"/>
           <ListBox x:Name="KategoriListesi" Background="Transparent" BorderThickness="0"
                    ItemContainerStyle="{StaticResource MenuOgesi}"
@@ -1178,7 +1188,28 @@ $ScriptYolu = $MyInvocation.MyCommand.Path
         <WrapPanel x:Name="KartKabi"/>
       </ScrollViewer>
 
-      <Border Grid.Column="2" Background="#1B1E24" BorderBrush="#262A32" BorderThickness="1,0,0,0" Padding="20,16">
+      <ScrollViewer x:Name="ProfilSayfasi" Grid.Column="1" Grid.ColumnSpan="2" Visibility="Collapsed"
+                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="36,28,24,20">
+        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+          <TextBlock Text="Benim ayarlarım" FontSize="24" FontWeight="SemiBold"/>
+          <TextBlock Foreground="#A8AFBA" TextWrapping="Wrap" Margin="0,6,0,20" LineHeight="19"
+                     Text="Kendi bilgisayarında uygulanmış her ayar tek tek bu profile kaydedilir. Başka bir bilgisayarda tek tuşla yalnız bunlar uygulanır; profilde olmayan ayarlara (ör. bilerek kapalı tuttukların) dokunulmaz. Uygulamadan önce yedek alınır, Geri al ile dönülebilir."/>
+          <Border Background="#21252D" BorderBrush="#2C313A" BorderThickness="1" CornerRadius="10" Padding="22,18">
+            <StackPanel>
+              <TextBlock x:Name="ProfilBilgi" FontSize="15" FontWeight="SemiBold"/>
+              <TextBlock x:Name="ProfilDurum" Foreground="#8B93A1" Margin="0,4,0,16"/>
+              <WrapPanel>
+                <Button x:Name="BtnProfilUygula" Style="{StaticResource BirincilDugme}" Padding="22,11" FontSize="14" Margin="0,0,10,6" Content="Benim ayarlarımı uygula"/>
+                <Button x:Name="BtnProfilYenile" Style="{StaticResource Dugme}" Padding="16,11" Margin="0,0,0,6" Content="Bu bilgisayardan profili yenile"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,24,0,8" Text="PROFİLDEKİ AYARLAR"/>
+          <TextBlock x:Name="ProfilGrupOzeti" Foreground="#C9CED6" LineHeight="22" TextWrapping="Wrap"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border x:Name="AyrintiPaneli" Grid.Column="2" Background="#1B1E24" BorderBrush="#262A32" BorderThickness="1,0,0,0" Padding="20,16">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top">
             <TextBlock x:Name="AyrintiBaslik" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Text="Bir kart seç"/>
@@ -1201,7 +1232,7 @@ $ScriptYolu = $MyInvocation.MyCommand.Path
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal">
+        <StackPanel x:Name="SecimDugmeleri" Orientation="Horizontal">
           <Button x:Name="BtnVarsayilan" Style="{StaticResource Dugme}" Content="Varsayılan"/>
           <Button x:Name="BtnTumu" Style="{StaticResource Dugme}" Content="Tümü"/>
           <Button x:Name="BtnTemizle" Style="{StaticResource Dugme}" Content="Temizle"/>
@@ -1236,7 +1267,8 @@ $pencere = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReade
 $pencere.Title = "Oyun ve Gizlilik Ayarları  v$($script:Surum)"
 foreach ($ad in 'AltBaslik','OzetMetni','BtnKontrol','KategoriListesi','KartKaydirici','KartKabi','AyrintiBaslik','AyrintiAciklama',
                 'AyrintiOgeler','BtnVarsayilan','BtnTumu','BtnTemizle','ChkGeriYukleme','BtnGeriAl','BtnUygula',
-                'LogAlani','LogKutusu','DurumMetni','Ilerleme') {
+                'LogAlani','LogKutusu','DurumMetni','Ilerleme','ProfilGirisi','ProfilSayfasi','ProfilBilgi','ProfilDurum',
+                'ProfilGrupOzeti','BtnProfilUygula','BtnProfilYenile','SecimDugmeleri','AyrintiPaneli') {
     Set-Variable -Name $ad -Value $pencere.FindName($ad)
 }
 $AltBaslik.Text = "Sürüm $($script:Surum) · her uygulamadan önce mevcut değerler Yedekler klasörüne kaydedilir"
@@ -1392,7 +1424,7 @@ $script:Zamanlayici.Interval = [TimeSpan]::FromMilliseconds(50)
 
 function Kilitle([bool]$k, [string]$Durum = 'Hazır.') {
     $script:Kilitli = $k
-    foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme) { $b.IsEnabled = -not $k }
+    foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme, $BtnProfilUygula, $BtnProfilYenile) { $b.IsEnabled = -not $k }
     foreach ($c in $KartKabi.Children) { $c.FindName('KartAnahtar').IsEnabled = -not $k }
     $Ilerleme.Visibility = if ($k) { 'Visible' } else { 'Collapsed' }
     $DurumMetni.Text = $Durum
@@ -1457,6 +1489,7 @@ $script:DurumuIsle = {
     Ciz-Kartlar ([string]$KategoriListesi.SelectedItem)
     Guncelle-Ozet
     if ($script:SeciliKart) { Goster-Ayrinti $script:SeciliKart }
+    Guncelle-ProfilSayfasi
 }
 
 function Baslat-Kontrol([string]$OnKod = '') {
@@ -1466,7 +1499,8 @@ function Baslat-Kontrol([string]$OnKod = '') {
 # ---------------------------------------------------------------------
 #  Olaylar
 # ---------------------------------------------------------------------
-$KategoriListesi.Add_SelectionChanged({ if ($KategoriListesi.SelectedItem) { Ciz-Kartlar ([string]$KategoriListesi.SelectedItem) } })
+$KategoriListesi.Add_SelectionChanged({ if ($KategoriListesi.SelectedItem) { Goster-Kartlar; Ciz-Kartlar ([string]$KategoriListesi.SelectedItem) } })
+$ProfilGirisi.Add_SelectionChanged({ if ($ProfilGirisi.SelectedIndex -ge 0) { Goster-ProfilSayfasi } })
 
 function Ayarla-Secim([scriptblock]$Kural) {
     foreach ($g in $Gruplar) { $script:Secili[$g.Id] = [bool](& $Kural $g) }
@@ -1501,6 +1535,95 @@ $BtnGeriAl.Add_Click({
     $LogAlani.IsExpanded = $true
     Calistir-ArkaPlan 'Yedekten geri alınıyor…' $true @{ YedekDosyasi = $ac.FileName } @'
 GeriAl-Yedek $YedekDosyasi
+$ArkaPlanSonuc = Kontrol-HepsiDurum
+'@ $script:DurumuIsle
+})
+
+# ---------------------------------------------------------------------
+#  Benim ayarlarim sayfasi
+# ---------------------------------------------------------------------
+function Uyar([string]$Metin) {
+    if ($ArayuzTesti) { Yaz-Log $Metin 'Gold'; return }
+    [void][System.Windows.MessageBox]::Show($pencere, $Metin, 'Oyun Ayarları', 'OK', 'Information')
+}
+
+function Goster-ProfilSayfasi {
+    if ($ProfilGirisi.SelectedIndex -ne 0) { $ProfilGirisi.SelectedIndex = 0 }
+    if ($KategoriListesi.SelectedIndex -ne -1) { $KategoriListesi.SelectedIndex = -1 }
+    $KartKaydirici.Visibility = 'Collapsed'; $AyrintiPaneli.Visibility = 'Collapsed'
+    $SecimDugmeleri.Visibility = 'Collapsed'; $BtnUygula.Visibility = 'Collapsed'
+    $ProfilSayfasi.Visibility = 'Visible'
+    Guncelle-ProfilSayfasi
+}
+
+function Goster-Kartlar {
+    if ($ProfilGirisi.SelectedIndex -ne -1) { $ProfilGirisi.SelectedIndex = -1 }
+    if ($KategoriListesi.SelectedIndex -lt 0) { $KategoriListesi.SelectedIndex = 0 }
+    $ProfilSayfasi.Visibility = 'Collapsed'
+    $KartKaydirici.Visibility = 'Visible'; $AyrintiPaneli.Visibility = 'Visible'
+    $SecimDugmeleri.Visibility = 'Visible'; $BtnUygula.Visibility = 'Visible'
+}
+
+function Guncelle-ProfilSayfasi {
+    $p = Oku-Profil $ProfilDosyasi
+    if ($null -eq $p) {
+        $ProfilBilgi.Text = if (Test-Path -LiteralPath $ProfilDosyasi) { 'Profil okunamadı' } else { 'Profil bulunamadı' }
+        $ProfilDurum.Text = 'Bu bilgisayardaki uygulanmış ayarlardan bir profil oluşturabilirsin.'
+        $ProfilGrupOzeti.Text = ''
+        $BtnProfilUygula.Visibility = 'Collapsed'
+        $BtnProfilYenile.Content = 'Bu bilgisayardan profil oluştur'
+        return
+    }
+    $ogeler = @($p.Ogeler)
+    $ProfilBilgi.Text = "$($p.Bilgisayar) · $($p.Tarih) · $($ogeler.Count) ayar"
+    $BtnProfilUygula.Visibility = 'Visible'
+    $BtnProfilYenile.Content = 'Bu bilgisayardan profili yenile'
+    # Grup ozeti: arac sirasina gore "Grup adi  N"
+    $sayilar = @{}
+    foreach ($e in $ogeler) { $sayilar[$e.Grup] = 1 + [int]$sayilar[$e.Grup] }
+    $satirlar = foreach ($g in $Gruplar) { if ($sayilar[$g.Id]) { "$($g.Ad)  ·  $($sayilar[$g.Id])" } }
+    $ProfilGrupOzeti.Text = if ($satirlar) { $satirlar -join "`n" } else { 'Profilde ayar yok.' }
+    # Bu bilgisayardaki durum: son kontrolden (madde anahtarlariyla) hesaplanir
+    if ($script:SonDurum.Count -eq 0) { $ProfilDurum.Text = 'Bu bilgisayarda: durum kontrol ediliyor…'; return }
+    $tamam = 0; $toplam = 0
+    foreach ($e in $ogeler) {
+        $d = $script:SonDurum[$e.Grup]
+        if (-not $d) { continue }
+        $o = @($d.Ogeler | Where-Object { $_.Anahtar -eq $e.Anahtar }) | Select-Object -First 1
+        if (-not $o) { continue }
+        $toplam++; if ($o.Durum) { $tamam++ }
+    }
+    $ProfilDurum.Text = if ($toplam -and $tamam -eq $toplam) { "Bu bilgisayarda: $tamam/$toplam uygulanmış · hepsi tamam" }
+                        else { "Bu bilgisayarda: $tamam/$toplam uygulanmış · $($toplam - $tamam) eksik" }
+}
+
+$BtnProfilUygula.Add_Click({
+    $p = Oku-Profil $ProfilDosyasi
+    if ($null -eq $p) { Uyar 'Profil bulunamadı.'; return }
+    $adet = @($p.Ogeler).Count
+    if ($adet -eq 0) { Uyar 'Profilde ayar yok.'; return }
+    $grupSayisi = @($p.Ogeler | ForEach-Object { $_.Grup } | Select-Object -Unique).Count
+    $metin = "Profildeki $adet ayar ($grupSayisi grup) bu bilgisayara uygulanacak.`nProfilde olmayan ayarlara dokunulmaz; önce yedek alınır.`n`nDevam edilsin mi?"
+    if ([System.Windows.MessageBox]::Show($pencere, $metin, 'Benim ayarlarım', 'YesNo', 'Question') -ne 'Yes') { return }
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'Benim ayarlarım uygulanıyor…' $true @{ ProfilYolu = $ProfilDosyasi; Grn = [bool]$ChkGeriYukleme.IsChecked } @'
+$pr = Oku-Profil $ProfilYolu
+$r = Profil-Gruplari $pr
+if ($r.Atlanan -gt 0) { Yaz-Log "Profildeki $($r.Atlanan) ayar bu sürümde bulunamadı, atlandı." 'Gold' }
+Uygula-Gruplar $r.Gruplar $Grn
+$ArkaPlanSonuc = Kontrol-HepsiDurum
+'@ $script:DurumuIsle
+})
+
+$BtnProfilYenile.Add_Click({
+    if (Test-Path -LiteralPath $ProfilDosyasi) {
+        $metin = "Mevcut profil, bu bilgisayarda şu an uygulanmış ayarlarla değiştirilecek.`n`nDevam edilsin mi?"
+        if ([System.Windows.MessageBox]::Show($pencere, $metin, 'Benim ayarlarım', 'YesNo', 'Question') -ne 'Yes') { return }
+    }
+    Calistir-ArkaPlan 'Profil oluşturuluyor…' $true @{ ProfilYolu = $ProfilDosyasi } @'
+$pr = Olustur-Profil
+Kaydet-Profil $pr $ProfilYolu
+Yaz-Log "Profil kaydedildi: $(@($pr.Ogeler).Count) ayar → $ProfilYolu" 'LightGreen'
 $ArkaPlanSonuc = Kontrol-HepsiDurum
 '@ $script:DurumuIsle
 })

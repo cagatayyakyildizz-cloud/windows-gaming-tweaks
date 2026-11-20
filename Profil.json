@@ -1,0 +1,631 @@
+﻿{
+    "Surum":  "1.1",
+    "Tarih":  "2026-11-21 01:25",
+    "Bilgisayar":  "DESKTOP-2POJ38I",
+    "Ogeler":  [
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection|AllowTelemetry"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection|DoNotShowFeedbackNotifications"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection|AllowDeviceNameInTelemetry"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection|LimitDiagnosticLogCollection"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection|LimitDumpCollection"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection|DisableOneSettingsDownloads"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection|AllowTelemetry"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\SQMClient\\Windows|CEIPEnable"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat|AITEnable"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat|DisableInventory"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat|DisableUAR"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Error Reporting|Disabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo|DisabledByGroupPolicy"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo|Enabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System|EnableActivityFeed"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System|PublishUserActivities"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System|UploadUserActivities"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent|DisableWindowsConsumerFeatures"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent|DisableSoftLanding"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\CloudContent|DisableTailoredExperiencesWithDiagnosticData"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|SilentInstalledAppsEnabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|SystemPaneSuggestionsEnabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|SoftLandingEnabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|SubscribedContent-338388Enabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|SubscribedContent-338389Enabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|SubscribedContent-353694Enabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|SubscribedContent-353696Enabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search|AllowCortana"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search|DisableWebSearch"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search|ConnectedSearchUseWeb"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search|BingSearchEnabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search|CortanaConsent"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\InputPersonalization|RestrictImplicitInkCollection"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\InputPersonalization|RestrictImplicitTextCollection"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore|HarvestContacts"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Personalization\\Settings|AcceptedPrivacyPolicy"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Input\\TIPC|Enabled"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Siuf\\Rules|NumberOfSIUFInPeriod"
+                   },
+                   {
+                       "Grup":  "gizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization|DODownloadMode"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\GameBar|AutoGameModeEnabled"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\GameBar|AllowAutoGameMode"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_Enabled"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR|AppCaptureEnabled"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR|AllowGameDVR"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers|HwSchMode"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKCU:\\Control Panel\\Mouse|MouseSpeed"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKCU:\\Control Panel\\Mouse|MouseThreshold1"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKCU:\\Control Panel\\Mouse|MouseThreshold2"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile|SystemResponsiveness"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games|GPU Priority"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games|Priority"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games|Scheduling Category"
+                   },
+                   {
+                       "Grup":  "oyun",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games|SFIO Priority"
+                   },
+                   {
+                       "Grup":  "servis",
+                       "Anahtar":  "Servis|DiagTrack"
+                   },
+                   {
+                       "Grup":  "servis",
+                       "Anahtar":  "Servis|dmwappushservice"
+                   },
+                   {
+                       "Grup":  "servis",
+                       "Anahtar":  "Servis|MapsBroker"
+                   },
+                   {
+                       "Grup":  "gorev",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Application Experience\\|MareBackup"
+                   },
+                   {
+                       "Grup":  "gorev",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Autochk\\|Proxy"
+                   },
+                   {
+                       "Grup":  "gorev",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\DiskDiagnostic\\|Microsoft-Windows-DiskDiagnosticDataCollector"
+                   },
+                   {
+                       "Grup":  "gorev",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Maps\\|MapsToastTask"
+                   },
+                   {
+                       "Grup":  "gorev",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Flighting\\OneSettings\\|RefreshCache"
+                   },
+                   {
+                       "Grup":  "gorev",
+                       "Anahtar":  "Gorev||RunPlatformExperienceHelper_*"
+                   },
+                   {
+                       "Grup":  "ag",
+                       "Anahtar":  "Ozel|NetBIOS over TCP/IP kapalı"
+                   },
+                   {
+                       "Grup":  "ag",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient|EnableMulticast"
+                   },
+                   {
+                       "Grup":  "ag",
+                       "Anahtar":  "Ozel|Ağ kartı güç tasarrufu (EEE / güç yönetimi)"
+                   },
+                   {
+                       "Grup":  "dns",
+                       "Anahtar":  "Ozel|DNS: Cloudflare (1.1.1.1 / 1.0.0.1)"
+                   },
+                   {
+                       "Grup":  "guc",
+                       "Anahtar":  "Ozel|USB seçmeli askıya alma (AC) kapalı"
+                   },
+                   {
+                       "Grup":  "guc",
+                       "Anahtar":  "Ozel|PCIe bağlantı durumu güç yönetimi (ASPM, AC) kapalı"
+                   },
+                   {
+                       "Grup":  "guc",
+                       "Anahtar":  "Ozel|Fare/klavye/USB aygıt güç kapatma kapalı"
+                   },
+                   {
+                       "Grup":  "guvenlik",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management|LargeSystemCache"
+                   },
+                   {
+                       "Grup":  "guvenlik",
+                       "Anahtar":  "Ozel|Bellek sıkıştırma (MemoryCompression) açık"
+                   },
+                   {
+                       "Grup":  "guvenlik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|StartupBoostEnabled"
+                   },
+                   {
+                       "Grup":  "guvenlik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|BackgroundModeEnabled"
+                   },
+                   {
+                       "Grup":  "guvenlik",
+                       "Anahtar":  "Ozellik|Internet-Explorer-Optional-amd64"
+                   },
+                   {
+                       "Grup":  "guvenlik",
+                       "Anahtar":  "Ozellik|WorkFolders-Client"
+                   },
+                   {
+                       "Grup":  "guvenlik",
+                       "Anahtar":  "Ozellik|MicrosoftWindowsPowerShellV2Root"
+                   },
+                   {
+                       "Grup":  "surucu",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate|ExcludeWUDriversInQualityUpdate"
+                   },
+                   {
+                       "Grup":  "surucu",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\DriverSearching|SearchOrderConfig"
+                   },
+                   {
+                       "Grup":  "trim",
+                       "Anahtar":  "Ozel|Haftalık TRIM görevi (SSD Haftalik TRIM)"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager|DisableWpbtExecution"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer|NoDriveTypeAutoRun"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers|DisableAutoplay"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance|fAllowToGetHelp"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System|DisableAutomaticRestartSignOn"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer|AllowOnlineTips"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKCU:\\SOFTWARE\\Microsoft\\input\\Settings|InsightsEnabled"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Device Metadata|PreventDeviceMetadataFromNetwork"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot|TurnOffWindowsCopilot"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot|TurnOffWindowsCopilot"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Feeds|EnableFeeds"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Feeds|ShellFeedsTaskbarViewMode"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|RotatingLockScreenEnabled"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|RotatingLockScreenOverlayEnabled"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|SubscribedContent-338393Enabled"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System|AllowCrossDeviceClipboard"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\SettingSync|DisableSettingSync"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\SettingSync|DisableSettingSyncUserOverride"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\FindMyDevice|AllowFindMyDevice"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\WindowsStore|DisableStoreSearchSuggestions"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location|Value"
+                   },
+                   {
+                       "Grup":  "ekgizlilik",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced|HideFileExt"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|DiagnosticData"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|PersonalizationReportingEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|ShowRecommendationsEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|HideFirstRunExperience"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|UserFeedbackAllowed"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|ConfigureDoNotTrack"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|AlternateErrorPagesEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|EdgeCollectionsEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|EdgeShoppingAssistantEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|MicrosoftEdgeInsiderPromotionEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|ShowMicrosoftRewards"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|WebWidgetAllowed"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|EdgeAssetDeliveryServiceEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|WalletDonationEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|DefaultBrowserSettingsCampaignEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|StartupBoostEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge|BackgroundModeEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|MetricsReportingEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|DeviceMetricsReportingEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|UserFeedbackAllowed"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|ChromeCleanupReportingEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|ChromeCleanupEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|SafeBrowsingExtendedReportingEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveRewardsDisabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveWalletDisabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveVPNDisabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveAIChatEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveStatsPingEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveNewsDisabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveTalkDisabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|TorDisabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|BraveP3AEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|UrlKeyedAnonymizedDataCollectionEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|SafeBrowsingExtendedReportingEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave|MetricsReportingEnabled"
+                   },
+                   {
+                       "Grup":  "kullanim",
+                       "Anahtar":  "Reg|HKCU:\\Control Panel\\Desktop|MenuShowDelay"
+                   },
+                   {
+                       "Grup":  "kullanim",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\Bags\\AllFolders\\Shell|FolderType"
+                   },
+                   {
+                       "Grup":  "kullanim",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer|MultipleInvokePromptMinimum"
+                   },
+                   {
+                       "Grup":  "kullanim",
+                       "Anahtar":  "Reg|HKCU:\\Control Panel\\Accessibility\\StickyKeys|Flags"
+                   },
+                   {
+                       "Grup":  "kullanim",
+                       "Anahtar":  "Reg|HKCU:\\Control Panel\\Accessibility\\Keyboard Response|Flags"
+                   },
+                   {
+                       "Grup":  "kullanim",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power|HiberbootEnabled"
+                   },
+                   {
+                       "Grup":  "ntfs",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem|NtfsDisableLastAccessUpdate"
+                   },
+                   {
+                       "Grup":  "ntfs",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem|NtfsDisable8dot3NameCreation"
+                   },
+                   {
+                       "Grup":  "gorunum",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize|EnableTransparency"
+                   },
+                   {
+                       "Grup":  "gorunum",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced|Hidden"
+                   },
+                   {
+                       "Grup":  "gorunum",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Clipboard|EnableClipboardHistory"
+                   },
+                   {
+                       "Grup":  "gorunum",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy|01"
+                   },
+                   {
+                       "Grup":  "ileri",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_FSEBehaviorMode"
+                   },
+                   {
+                       "Grup":  "ileri",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_HonorUserFSEBehaviorMode"
+                   },
+                   {
+                       "Grup":  "ileri",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_DXGIHonorFSEWindowsCompatible"
+                   },
+                   {
+                       "Grup":  "ileri",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_EFSEFeatureFlags"
+                   },
+                   {
+                       "Grup":  "ileri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile|NetworkThrottlingIndex"
+                   },
+                   {
+                       "Grup":  "ileri",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management|DisablePagingExecutive"
+                   },
+                   {
+                       "Grup":  "ileri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CurrentVersion\\PushNotifications|NoCloudApplicationNotification"
+                   },
+                   {
+                       "Grup":  "gpumsi",
+                       "Anahtar":  "Ozel|Ekran kartı MSI modu (MSISupported = 1)"
+                   }
+               ]
+}

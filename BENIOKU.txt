@@ -10,6 +10,16 @@ Kullanim
    icindeki her ayarin durumu (uygulanmis / eksik) yazar.
 4. "Secilenleri uygula" -> onayla -> bitince bilgisayari yeniden baslat.
 
+Benim ayarlarim (tek tus)
+-------------------------
+Sol menunun en ustundeki "Benim ayarlarim" sayfasi kendi kurulumunu baska
+bir bilgisayara tek tusla tasir.
+- "Bu bilgisayardan profili yenile": bu bilgisayarda uygulanmis her ayar tek
+  tek Profil.json dosyasina kaydedilir. Eksik olanlar (bilerek farkli
+  tuttuklarin, or. UAC kapali) profile girmez.
+- "Benim ayarlarimi uygula": yalniz profildeki ayarlar uygulanir, digerlerine
+  dokunulmaz. Once yedek alinir, Geri al ile donulebilir.
+
 Kartlardaki durum rengi: yesil = tamami uygulanmis, sari = eksik var,
 gri = bu bilgisayarda yok. Ust seritte genel yuzde ve eksik sayisi yazar.
 

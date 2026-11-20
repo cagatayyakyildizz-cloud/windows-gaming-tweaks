@@ -8,6 +8,14 @@ Windows 10/11 için oyun, gizlilik ve gecikme ayarlarını tek tıkla uygulayan,
 2. `Baslat.cmd` dosyasına çift tıkla, yönetici izni penceresinde **Evet** de.
 3. Uygulanacak grupların kartındaki anahtarı aç → **Seçilenleri uygula** → bilgisayarı yeniden başlat.
 
+### Benim ayarlarım (tek tuş)
+
+Sol menünün en üstündeki **★ Benim ayarlarım** sayfası, kendi kurulumunu başka bir bilgisayara tek tuşla taşır.
+
+- **Bu bilgisayardan profili yenile:** Bu bilgisayarda uygulanmış (✓) her ayar tek tek `Profil.json` dosyasına kaydedilir. Eksik (○) olanlar, yani bilerek farklı tuttukların (ör. UAC kapalı, TCP Auto-Tuning açık), profile girmez.
+- **Benim ayarlarımı uygula:** Yalnız profildeki ayarlar uygulanır; profilde olmayanlara dokunulmaz. Önce geri yükleme noktası ve `Yedekler/` yedeği alınır, **Geri al** ile dönülebilir.
+- Profili değiştirdikten sonra başka bilgisayarda kullanmak için `Profil.json`'u depoya gönder (veya klasörle birlikte kopyala).
+
 ### Pencere
 
 - **Solda kategoriler:** Tümü, Gizlilik, Oyun ve gecikme, Ağ, Sistem, İleri ve tercihler.
@@ -37,6 +45,7 @@ Testler (hiçbir ayarı değiştirmez):
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Motor.ps1
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-Arayuz.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Profil.ps1
 ```
 
 ## Gruplar
