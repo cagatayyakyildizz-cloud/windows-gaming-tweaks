@@ -1,6 +1,6 @@
 ﻿{
     "Surum":  "1.1",
-    "Tarih":  "2026-11-21 01:25",
+    "Tarih":  "2026-11-21 01:32",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -253,7 +253,7 @@
                    },
                    {
                        "Grup":  "ag",
-                       "Anahtar":  "Ozel|NetBIOS over TCP/IP kapalı"
+                       "Anahtar":  "Ozel|NetBIOS"
                    },
                    {
                        "Grup":  "ag",
@@ -261,23 +261,23 @@
                    },
                    {
                        "Grup":  "ag",
-                       "Anahtar":  "Ozel|Ağ kartı güç tasarrufu (EEE / güç yönetimi)"
+                       "Anahtar":  "Ozel|AgKartiGuc"
                    },
                    {
                        "Grup":  "dns",
-                       "Anahtar":  "Ozel|DNS: Cloudflare (1.1.1.1 / 1.0.0.1)"
+                       "Anahtar":  "Ozel|DnsCloudflare"
                    },
                    {
                        "Grup":  "guc",
-                       "Anahtar":  "Ozel|USB seçmeli askıya alma (AC) kapalı"
+                       "Anahtar":  "Ozel|UsbAskiya"
                    },
                    {
                        "Grup":  "guc",
-                       "Anahtar":  "Ozel|PCIe bağlantı durumu güç yönetimi (ASPM, AC) kapalı"
+                       "Anahtar":  "Ozel|PcieAspm"
                    },
                    {
                        "Grup":  "guc",
-                       "Anahtar":  "Ozel|Fare/klavye/USB aygıt güç kapatma kapalı"
+                       "Anahtar":  "Ozel|GirisCihaziGuc"
                    },
                    {
                        "Grup":  "guvenlik",
@@ -285,7 +285,7 @@
                    },
                    {
                        "Grup":  "guvenlik",
-                       "Anahtar":  "Ozel|Bellek sıkıştırma (MemoryCompression) açık"
+                       "Anahtar":  "Ozel|BellekSikistirma"
                    },
                    {
                        "Grup":  "guvenlik",
@@ -317,7 +317,7 @@
                    },
                    {
                        "Grup":  "trim",
-                       "Anahtar":  "Ozel|Haftalık TRIM görevi (SSD Haftalik TRIM)"
+                       "Anahtar":  "Ozel|TrimGorevi"
                    },
                    {
                        "Grup":  "ekgizlilik",
@@ -625,7 +625,7 @@
                    },
                    {
                        "Grup":  "gpumsi",
-                       "Anahtar":  "Ozel|Ekran kartı MSI modu (MSISupported = 1)"
+                       "Anahtar":  "Ozel|GpuMsi"
                    }
                ]
 }

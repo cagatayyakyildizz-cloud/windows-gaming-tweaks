@@ -11,7 +11,12 @@ Dogrula ((Oge-Anahtari (Rk 'HKCU:\X' 'Y' 1)) -eq 'Reg|HKCU:\X|Y') 'Reg anahtarı
 Dogrula ((Oge-Anahtari (Sk 'DiagTrack' 4)) -eq 'Servis|DiagTrack') 'Servis anahtarı'
 Dogrula ((Oge-Anahtari (Gk 'A' '\B\')) -eq 'Gorev|\B\|A') 'Görev anahtarı'
 Dogrula ((Oge-Anahtari (Ok 'F')) -eq 'Ozellik|F') 'Özellik anahtarı'
-Dogrula ((Oge-Anahtari @{ Tur = 'Ozel'; Etiket = 'E' }) -eq 'Ozel|E') 'Özel anahtarı'
+Dogrula ((Oge-Anahtari @{ Tur = 'Ozel'; Kimlik = 'K'; Etiket = 'E' }) -eq 'Ozel|K') 'Özel anahtarı etikete değil kimliğe bağlı olmalı'
+$ozeller = @($Gruplar | ForEach-Object { $_.Ogeler } | Where-Object { $_.Tur -eq 'Ozel' })
+Dogrula (-not ($ozeller | Where-Object { -not $_.Kimlik })) "kimliği olmayan özel öğe: $(($ozeller | Where-Object { -not $_.Kimlik }).Etiket)"
+$kimlikler = @($ozeller | ForEach-Object { $_.Kimlik } | Select-Object -Unique)
+Dogrula ($kimlikler.Count -eq @($ozeller | Group-Object Etiket).Count) 'özel kimlikler tekil olmalı'
+Dogrula (-not ($kimlikler | Where-Object { $_ -notmatch '^[A-Za-z0-9]+$' })) 'kimlik yalnız ASCII harf/rakam olmalı'
 $anahtarlar = foreach ($g in $Gruplar) { foreach ($o in $g.Ogeler) { "$($g.Id)#$(Oge-Anahtari $o)" } }
 Dogrula (@($anahtarlar).Count -eq @($anahtarlar | Select-Object -Unique).Count) 'grup+anahtar tekil değil'
 

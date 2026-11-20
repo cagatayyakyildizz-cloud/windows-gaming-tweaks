@@ -272,7 +272,7 @@ function AgGucYonetimi-Hedefler {
 }
 
 $OzelAgGuc = @{
-    Tur = 'Ozel'; Etiket = 'Ağ kartı güç tasarrufu (EEE / güç yönetimi)'
+    Tur = 'Ozel'; Kimlik = 'AgKartiGuc'; Etiket = 'Ağ kartı güç tasarrufu (EEE / güç yönetimi)'
     Kontrol = {
         $h = @(AgGuc-Hedefler)
         $pm = @(AgGucYonetimi-Hedefler)
@@ -316,7 +316,7 @@ $OzelAgGuc = @{
 
 function NetBIOS-Arabirimleri { Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue }
 $OzelNetBIOS = @{
-    Tur = 'Ozel'; Etiket = 'NetBIOS over TCP/IP kapalı'
+    Tur = 'Ozel'; Kimlik = 'NetBIOS'; Etiket = 'NetBIOS over TCP/IP kapalı'
     Kontrol = {
         $ifler = @(NetBIOS-Arabirimleri)
         if (-not $ifler) { return $null }
@@ -343,7 +343,7 @@ function Oku-UsbAskiya {
     return $null
 }
 $OzelUsb = @{
-    Tur = 'Ozel'; Etiket = 'USB seçmeli askıya alma (AC) kapalı'
+    Tur = 'Ozel'; Kimlik = 'UsbAskiya'; Etiket = 'USB seçmeli askıya alma (AC) kapalı'
     Kontrol = { $v = Oku-UsbAskiya; if ($null -eq $v) { return $null }; return ($v -eq 0) }
     Uygula = {
         param($Yedek)
@@ -366,7 +366,7 @@ function Oku-PcieAspm {
     return $null
 }
 $OzelPcie = @{
-    Tur = 'Ozel'; Etiket = 'PCIe bağlantı durumu güç yönetimi (ASPM, AC) kapalı'
+    Tur = 'Ozel'; Kimlik = 'PcieAspm'; Etiket = 'PCIe bağlantı durumu güç yönetimi (ASPM, AC) kapalı'
     Kontrol = { $v = Oku-PcieAspm; if ($null -eq $v) { return $null }; return ($v -eq 0) }
     Uygula = {
         param($Yedek)
@@ -388,7 +388,7 @@ function GpuMsi-Yollari {
     }
 }
 $OzelGpuMsi = @{
-    Tur = 'Ozel'; Etiket = 'Ekran kartı MSI modu (MSISupported = 1)'
+    Tur = 'Ozel'; Kimlik = 'GpuMsi'; Etiket = 'Ekran kartı MSI modu (MSISupported = 1)'
     Kontrol = {
         $y = @(GpuMsi-Yollari); if (-not $y) { return $null }
         return (-not ($y | Where-Object { (Get-ItemProperty -LiteralPath $_.Yol -ErrorAction SilentlyContinue).MSISupported -ne 1 }))
@@ -411,7 +411,7 @@ function GirisCihazi-Hedefler {
         Where-Object { $idler.ContainsKey(($_.InstanceName -replace '_\d+$', '').ToUpper()) }
 }
 $OzelGirisCihazi = @{
-    Tur = 'Ozel'; Etiket = 'Fare/klavye/USB aygıt güç kapatma kapalı'
+    Tur = 'Ozel'; Kimlik = 'GirisCihaziGuc'; Etiket = 'Fare/klavye/USB aygıt güç kapatma kapalı'
     Kontrol = { $h = @(GirisCihazi-Hedefler); if (-not $h) { return $null }; return (-not ($h | Where-Object Enable)) }
     Uygula = {
         param($Yedek)
@@ -426,7 +426,7 @@ $OzelGirisCihazi = @{
 }
 
 $OzelBellekSikistirma = @{
-    Tur = 'Ozel'; Etiket = 'Bellek sıkıştırma (MemoryCompression) açık'
+    Tur = 'Ozel'; Kimlik = 'BellekSikistirma'; Etiket = 'Bellek sıkıştırma (MemoryCompression) açık'
     Kontrol = {
         $mm = Get-MMAgent -ErrorAction SilentlyContinue
         if (-not $mm) { return $null }
@@ -445,7 +445,7 @@ $OzelBellekSikistirma = @{
 function DNS-Kartlari { Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up' }
 $CloudflareDNS = @('1.1.1.1', '1.0.0.1')
 $OzelDNS = @{
-    Tur = 'Ozel'; Etiket = 'DNS: Cloudflare (1.1.1.1 / 1.0.0.1)'
+    Tur = 'Ozel'; Kimlik = 'DnsCloudflare'; Etiket = 'DNS: Cloudflare (1.1.1.1 / 1.0.0.1)'
     Kontrol = { $k = @(DNS-Kartlari); if (-not $k) { return $null }; -not ($k | Where-Object { ((Get-DnsClientServerAddress -InterfaceIndex $_.ifIndex -AddressFamily IPv4).ServerAddresses -join ',') -ne ($CloudflareDNS -join ',') }) }
     Uygula = {
         param($Yedek)
@@ -471,7 +471,7 @@ function Oku-AutoTuning {
     return $null
 }
 $OzelAutoTuning = @{
-    Tur = 'Ozel'; Etiket = 'TCP Auto-Tuning kapalı'
+    Tur = 'Ozel'; Kimlik = 'AutoTuning'; Etiket = 'TCP Auto-Tuning kapalı'
     Kontrol = { $v = Oku-AutoTuning; if (-not $v) { return $null }; return ($v -eq 'disabled') }
     Uygula = {
         param($Yedek)
@@ -490,7 +490,7 @@ function Test-OtomatikBakimKapali {
     (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance' -Name MaintenanceDisabled -ErrorAction SilentlyContinue).MaintenanceDisabled -eq 1
 }
 $OzelTrim = @{
-    Tur = 'Ozel'; Etiket = "Haftalık TRIM görevi ($TrimGorevAdi)"
+    Tur = 'Ozel'; Kimlik = 'TrimGorevi'; Etiket = "Haftalık TRIM görevi ($TrimGorevAdi)"
     Kontrol = {
         $g = Get-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -ErrorAction SilentlyContinue
         return ([bool]$g -and $g.State -ne 'Disabled')
@@ -789,7 +789,7 @@ function Oge-Anahtari($Oge) {
         'Servis'  { return "Servis|$($Oge.Ad)" }
         'Gorev'   { return "Gorev|$($Oge.Yol)|$($Oge.Ad)" }
         'Ozellik' { return "Ozellik|$($Oge.Ad)" }
-        'Ozel'    { return "Ozel|$($Oge.Etiket)" }
+        'Ozel'    { if ($Oge.Kimlik) { return "Ozel|$($Oge.Kimlik)" }; return "Ozel|$($Oge.Etiket)" }
     }
 }
 
