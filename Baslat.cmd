@@ -5,4 +5,4 @@ if %errorlevel% neq 0 (
     powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
     exit /b
 )
-start "" powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "%~dp0Oyun
+start "" powershell -NoProfile -ExecutionPolicy Bypass -STA -File "%~dp0OyunAyarlari.ps1"

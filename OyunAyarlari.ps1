@@ -486,6 +486,15 @@ if ($SadeceKontrol) { Kontrol-Hepsi; return }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
+# Arkadaki PowerShell konsolunu gizle; pencereyi her durumda gorunur yap
+# (gizli baslatilan bir islemde Windows ilk pencereyi de gizli acar)
+Add-Type -Namespace OyunAyarlari -Name Pencere -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+'@
+[void][OyunAyarlari.Pencere]::ShowWindow([OyunAyarlari.Pencere]::GetConsoleWindow(), 0)
+
 if (-not (Test-Yonetici)) {
     [Windows.Forms.MessageBox]::Show('Bu araç yönetici olarak çalışmalı. Lütfen Baslat.cmd ile aç.', 'Oyun Ayarları', 'OK', 'Warning') | Out-Null
     return
@@ -563,5 +572,6 @@ $btnGeriAl.Add_Click({
     Kilitle $true; GeriAl-Yedek $ac.FileName; Kontrol-Hepsi; Kilitle $false
 })
 
+$form.Add_Shown({ [void][OyunAyarlari.Pencere]::ShowWindow($form.Handle, 5); [void][OyunAyarlari.Pencere]::SetForegroundWindow($form.Handle); $form.Activate() })
 $form.Add_Shown({ Yaz-Log "Bilgisayar: $env:COMPUTERNAME   Windows: $((Get-CimInstance Win32_OperatingSystem).Caption)" 'Gray'; Kontrol-Hepsi })
 [void]$form.ShowDialog()
