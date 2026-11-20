@@ -1,0 +1,42 @@
+OYUN VE GIZLILIK AYARLARI
+=========================
+
+Kullanim
+--------
+1. Bu klasoru (OyunAyarlari) diger bilgisayara kopyala (USB bellek, bulut vb.).
+2. Baslat.cmd dosyasina cift tikla. Yonetici izni penceresinde "Evet" de.
+3. Acilan pencerede uygulanacak gruplari isaretle. Bir grubun uzerine
+   tiklayinca ne yaptigi sagda yazar.
+4. "Secilenleri Uygula" -> onayla -> bitince bilgisayari yeniden baslat.
+
+Butonlar
+--------
+- Secilenleri Uygula : Isaretli gruplari uygular. Once Windows geri yukleme
+                       noktasi olusturur (kutu isaretliyse) ve degisecek her
+                       degerin eski halini Yedekler klasorune kaydeder.
+- Durumu Kontrol Et  : Hicbir sey degistirmez. Her grubun o bilgisayarda ne
+                       kadarinin zaten uygulanmis oldugunu gosterir.
+- Yedekten Geri Al   : Sectigin yedek dosyasindaki tum degerleri eski haline
+                       dondurur. Her bilgisayarin yedegi kendi adiyla kaydedilir
+                       (yedek-BILGISAYARADI-tarih.json).
+
+Varsayilan olarak isaretli OLMAYAN gruplar
+------------------------------------------
+- DNS: Cloudflare         -> sirket/okul aginda sorun cikarabilir.
+- Windows Update surucu   -> sonrasinda suruculeri elle guncellemen gerekir.
+- TCP Auto-Tuning kapali  -> ping'e iyi, tek baglantili indirmeleri yavaslatabilir.
+
+Bilerek EKLENMEYENLER
+---------------------
+Bu aracta Defender'i, Windows Update'i, Spectre/Meltdown korumalarini, VBS'yi
+kapatan veya timer/HPET/bcdedit gibi etkisi kanitlanmamis ayarlar YOKTUR.
+Ag karti ayarlarindan sadece guc tasarrufu kapatilir; buffer, interrupt
+moderation gibi karta ozel ayarlar degistirilmez.
+
+Notlar
+------
+- Kullanici ayarlari (fare, oyun modu, oneriler vb.) uygulamayi calistiran
+  kullanici hesabina yazilir. Baska bir kullanici icin o hesapta tekrar calistir.
+- Windows 24 saatte bir geri yukleme noktasi olusturur; daha yeni bir nokta
+  varsa yenisi atlanir. Kendi yedek dosyamiz her durumda alinir.
+- Yedekler klasorunu silme; geri alma bu dosyalarla yapilir.
