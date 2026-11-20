@@ -1,6 +1,6 @@
 ﻿{
-    "Surum":  "1.1",
-    "Tarih":  "2026-11-21 01:42",
+    "Surum":  "2.0",
+    "Tarih":  "2026-11-21 02:14",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -570,6 +570,246 @@
                    {
                        "Grup":  "ntfs",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem|NtfsDisable8dot3NameCreation"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\AutoLogger-Diagtrack-Listener|Start"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\SQMLogger|Start"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI|DisableAIDataAnalysis"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI|DisableAIDataAnalysis"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting|Disabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\HandwritingErrorReports|PreventHandwritingErrorReports"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\TabletPC|PreventHandwritingDataSharing"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\InputPersonalization|AllowInputPersonalization"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search|EnableDynamicContentInWSB"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search|AllowSearchToUseLocation"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings|IsDeviceSearchHistoryEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings|IsMSACloudSearchEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings|IsAADCloudSearchEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced|Start_IrisRecommendations"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced|Start_AccountNotifications"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced|ShowSyncProviderNotifications"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement|ScoobeSystemSettingEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy|TailoredExperiencesWithDiagnosticDataEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors|DisableLocation"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors|DisableLocationScripting"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\MediaPlayer\\Preferences|UsageTracking"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent|DisableCloudOptimizedContent"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent|DisableConsumerAccountStateContent"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\CloudContent|ConfigureWindowsSpotlight"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\CloudContent|DisableThirdPartySuggestions"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\CloudContent|DisableWindowsSpotlightFeatures"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\CloudContent|DisableWindowsSpotlightWindowsWelcomeExperience"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\CloudContent|DisableWindowsSpotlightOnActionCenter"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Windows\\CloudContent|DisableWindowsSpotlightOnSettings"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|ContentDeliveryAllowed"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|PreInstalledAppsEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|PreInstalledAppsEverEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|OemPreInstalledAppsEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager|FeatureManagementEnabled"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Messaging|AllowMessageSync"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PreviewBuilds|AllowBuildPreview"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\PreviewBuilds|EnableConfigFlighting"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat|DisablePCA"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\CurrentVersion\\Software Protection Platform|NoGenTicket"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Application Experience\\|StartupAppTask"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Application Experience\\|PcaPatchDbTask"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\PI\\|Sqm-Tasks"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\NetTrace\\|GatherNetworkInfo"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Power Efficiency Diagnostics\\|AnalyzeSystem"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Maps\\|MapsUpdateTask"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\CloudExperienceHost\\|CreateObjectTask"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Shell\\|FamilySafetyMonitor"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Device Information\\|Device"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\Device Information\\|Device User"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Windows\\DiskFootprint\\|Diagnostics"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Servis|diagnosticshub.standardcollector.service"
+                   },
+                   {
+                       "Grup":  "derintelemetri",
+                       "Anahtar":  "Servis|wisvc"
+                   },
+                   {
+                       "Grup":  "tanilama",
+                       "Anahtar":  "Servis|DPS"
+                   },
+                   {
+                       "Grup":  "tanilama",
+                       "Anahtar":  "Servis|WdiServiceHost"
+                   },
+                   {
+                       "Grup":  "tanilama",
+                       "Anahtar":  "Servis|WdiSystemHost"
+                   },
+                   {
+                       "Grup":  "tanilama",
+                       "Anahtar":  "Servis|PcaSvc"
+                   },
+                   {
+                       "Grup":  "tanilama",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors|DisableSensors"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common|qmenable"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\Feedback|Enabled"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\Feedback|IncludeEmail"
                    },
                    {
                        "Grup":  "sistemtepki",

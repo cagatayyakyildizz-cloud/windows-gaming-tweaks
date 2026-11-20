@@ -71,4 +71,64 @@ Dogrula ($tr -contains 'Reg|HKLM:\SOFTWARE\Policies\BraveSoftware\Brave|Backgrou
 # Guc ayari okuyucu: bu bilgisayarda min islemci AC degeri okunabilmeli (sayi)
 Dogrula ((Oku-GucAyari '54533251-82be-4824-96c1-47b60b740d00' '893dee8e-2bef-41e0-89c6-b55d0929964c') -is [int]) 'min işlemci durumu okunamadı'
 
+# Telemetri gruplari (Gemini + arastirma)
+function Grup-Anahtarlari($Id) { @(($Gruplar | Where-Object Id -eq $Id).Ogeler | ForEach-Object { Oge-Anahtari $_ }) }
+$beklenenGruplar = @{ derintelemetri = $true; tanilama = $false; donanimtelemetri = $true; uygulamatelemetri = $true }
+foreach ($id in $beklenenGruplar.Keys) {
+    $g = $Gruplar | Where-Object Id -eq $id
+    Dogrula ($null -ne $g) "$id grubu yok"
+    Dogrula ([bool]$g.Varsayilan -eq $beklenenGruplar[$id]) "$id varsayılanı yanlış"
+    Dogrula ((($Kategoriler | Where-Object Ad -eq 'Gizlilik').Idler) -contains $id) "$id Gizlilik kategorisinde değil"
+}
+Dogrula ((Al-Rozet 'tanilama') -eq 'tercih') 'tanilama rozeti tercih olmalı'
+$derin = Grup-Anahtarlari 'derintelemetri'
+foreach ($b in 'Reg|HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\DiagLog|Start',
+               'Reg|HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\SQMLogger|Start',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI|AllowRecallEnablement',
+               'Reg|HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting|DontSendAdditionalData',
+               'Reg|HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy|HasAcceptedPrivacyPolicy',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search|EnableDynamicContentInWSB',
+               'Reg|HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement|ScoobeSystemSettingEnabled',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors|DisableLocation',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\WMDRM|DisableOnline',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy|LetAppsGetDiagnosticInfo',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy|LetAppsAccessLocation',
+               'Gorev|\Microsoft\Windows\Diagnosis\|Scheduled',
+               'Gorev|\Microsoft\Windows\CloudExperienceHost\|CreateObjectTask',
+               'Gorev|\Microsoft\Windows\Shell\|FamilySafetyMonitor',
+               'Gorev|\Microsoft\Windows\Device Information\|Device',
+               'Gorev|\Microsoft\Windows\SettingSync\|BackgroundUploadTask',
+               'Gorev|\Microsoft\Windows\PushToInstall\|Registration',
+               'Gorev|\Microsoft\Windows\WDI\|ResolutionHost',
+               'Servis|diagnosticshub.standardcollector.service', 'Servis|wisvc', 'Servis|RetailDemo',
+               'Reg|HKCU:\Software\Policies\Microsoft\Windows\CloudContent|ConfigureWindowsSpotlight',
+               'Reg|HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager|ContentDeliveryAllowed',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\Messaging|AllowMessageSync',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\System|EnableFontProviders',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Software Protection Platform|NoGenTicket',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat|DisablePCA') {
+    Dogrula ($derin -contains $b) "derintelemetri içinde yok: $b"
+}
+$tani = Grup-Anahtarlari 'tanilama'
+foreach ($b in 'Servis|DPS', 'Servis|WdiServiceHost', 'Servis|WdiSystemHost', 'Servis|PcaSvc', 'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors|DisableSensors') {
+    Dogrula ($tani -contains $b) "tanilama içinde yok: $b"
+}
+$don = Grup-Anahtarlari 'donanimtelemetri'
+foreach ($b in 'Ozel|AmdKullanimVerisi', 'Servis|IntelSURService', 'Servis|IntelAnalyticsService') { Dogrula ($don -contains $b) "donanimtelemetri içinde yok: $b" }
+$amd = ($Gruplar | Where-Object Id -eq 'donanimtelemetri').Ogeler | Where-Object { $_.Kimlik -eq 'AmdKullanimVerisi' }
+if (-not (Test-Path 'HKLM:\SOFTWARE\AMD\CN')) { Dogrula ($null -eq (Kontrol-Oge $amd)) 'AMD yokken AMD öğesi "bu bilgisayarda yok" olmalı' }
+$uyg = Grup-Anahtarlari 'uygulamatelemetri'
+foreach ($b in 'Reg|HKCU:\Software\Policies\Microsoft\Office\16.0\Common\ClientTelemetry|SendTelemetry',
+               'Reg|HKCU:\Software\Policies\Microsoft\Office\16.0\Common|qmenable',
+               'Reg|HKCU:\Software\Policies\Microsoft\Office\16.0\Common\Feedback|Enabled',
+               'Gorev|\Microsoft\Office\|Office Background Push Maintenance') { Dogrula ($uyg -contains $b) "uygulamatelemetri içinde yok: $b" }
+# Kullanicinin hariç tuttuklari hiçbir grupta olmamali
+$hepsi = foreach ($g in $Gruplar) { foreach ($o in $g.Ogeler) { Oge-Anahtari $o } }
+foreach ($yasak in 'DisableDiagnosticDataViewer', 'AllowCommercialDataPipeline', 'AllowUpdateComplianceProcessing', 'MaxTelemetryAllowed',
+                   'NVIDIA', 'NvTelemetry', 'KernelCeipTask', 'BthSQM', 'Uploader', 'DmClient', 'QueueReporting', 'Mozilla',
+                   'TELEMETRY_OPTOUT', 'DO_NOT_TRACK', 'VisualStudio', 'SpynetReporting', 'SubmitSamplesConsent',
+                   'FamilySafetyRefreshTask', 'Servis|lfsvc', 'LetAppsAccessMicrophone', 'LetAppsAccessCamera') {
+    Dogrula (-not ($hepsi | Where-Object { $_ -like "*$yasak*" })) "hariç tutulan ayar eklenmiş: $yasak"
+}
+
 'TAMAM'

@@ -65,6 +65,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Profil.ps1
 | SSD haftalık TRIM (Otomatik Bakım kapalıysa TRIM hiç çalışmaz) | Otomatik Bakım kapalıysa ✅ |
 | Ek gizlilik ve güvenlik (WPBT, otomatik oynatma, Uzak Yardım, Copilot, konum, eşitleme...) | ✅ |
 | Tarayıcı gizliliği (Edge, Chrome, Brave politikaları; arka plan modu kapalı) | ✅ |
+| Derin Windows telemetrisi (AutoLogger, Win11 AI/Recall, hata raporlama, arama içeriği, Spotlight, AppPrivacy — mikrofon/kamera hariç, tanılama görev ve servisleri) | ✅ |
+| Office telemetrisi (telemetri, CEIP, geri bildirim politikaları, telemetri görevleri) | ✅ |
+| Donanım sürücüsü telemetrisi (AMD kullanım verisi, Intel SUR/Analytics — yalnız o donanım varsa) | ✅ |
+| Tanılama servisleri ve sensörler (DPS, Wdi, PcaSvc, sensörler) — sorun gidericiler çalışmaz | ☐ |
 | Kullanım kolaylığı (menü gecikmesi, klasör türü keşfi, Yapışkan Tuşlar, Hızlı Başlangıç) | ✅ |
 | NTFS: son erişim zamanı ve 8.3 adları kapalı | ✅ |
 | Sistem tepkisi ve arka plan — ReviOS ayarları (Win32PrioritySeparation, ses kısma, Game Bar paneli, min. işlemci %100, disk uykusu, WerSvc/RemoteRegistry/Xbox servisleri) | ☐ |

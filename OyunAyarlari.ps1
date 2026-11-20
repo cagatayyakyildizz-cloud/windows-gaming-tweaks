@@ -539,6 +539,21 @@ $P  = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows'
 $CU = 'HKCU:\Software\Microsoft\Windows\CurrentVersion'
 $CDM = "$CU\ContentDeliveryManager"
 
+# AMD kullanim verisi: yalnizca AMD yazilimi kuruluysa (AMD\CN anahtari varsa) uygulanir
+$AmdCnYolu = 'HKLM:\SOFTWARE\AMD\CN'
+$OzelAmdKullanim = @{
+    Tur = 'Ozel'; Kimlik = 'AmdKullanimVerisi'; Etiket = 'AMD kullanım verisi toplama kapalı (CollectAMDUsage)'
+    Kontrol = {
+        if (-not (Test-Path $AmdCnYolu)) { return $null }
+        return (Esit-Reg (Oku-Reg $AmdCnYolu 'CollectAMDUsage') (Rk $AmdCnYolu 'CollectAMDUsage' 0))
+    }
+    Uygula = {
+        param($Yedek)
+        if (-not (Test-Path $AmdCnYolu)) { return $false }
+        return (Uygula-Reg (Rk $AmdCnYolu 'CollectAMDUsage' 0) $Yedek)
+    }
+}
+
 $Gruplar = @(
     @{ Id = 'gizlilik'; Varsayilan = $true; Ad = 'Gizlilik ve telemetri'
        Aciklama = 'Telemetri en düşük seviye, reklam kimliği, etkinlik geçmişi, önerilen/otomatik yüklenen uygulamalar, Bing/Cortana araması, yazma ve mürekkep verisi, geri bildirim istekleri, hata raporlama ve güncellemelerin P2P paylaşımı kapatılır. Windows Update, Defender ve Store etkilenmez.'
@@ -701,6 +716,121 @@ $Gruplar = @(
         (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'NtfsDisable8dot3NameCreation' 1)
        ) },
 
+    @{ Id = 'derintelemetri'; Varsayilan = $true; Ad = 'Derin Windows telemetrisi'
+       Aciklama = 'DiagTrack kapalıyken bile çalışan izleme oturumları (AutoLogger: DiagLog, SQMLogger, DiagTrack dinleyicileri) kapatılır. Windows 11 yapay zekâ / Recall / Click to Do, hata raporlama ek ayarları, el yazısı veri paylaşımı, çevrimiçi konuşma tanıma, yazma kişiselleştirmesi, arama kutusundaki günlük içerik ve bulut araması, Başlat önerileri ve hesap bildirimleri, "kurulumu tamamla" ekranı, konum politikası, Windows Media DRM çevrimiçi erişimi, Media Player kullanım takibi, Spotlight ve önerilen içerik, mağazanın sessizce uygulama kurması, mesaj eşitleme, çevrimiçi yazı tipi indirme, çevrimdışı harita indirme, Insider / deneme yapılandırması, program uyumluluk izleme ve KMS doğrulama verisi kapatılır. Uygulamaların tanılama bilgisi, hesap, arama geçmişi, kişiler, mesajlar, görevler ve konuma erişimi engellenir (mikrofon ve kamera açık kalır). Telemetri / tanılama görevleri ve servisleri (Diagnostics Hub, Insider, Mağaza demo) kapatılır.'
+       Ogeler = @(
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\AutoLogger-Diagtrack-Listener' 'Start' 0),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\Diagtrack-Listener' 'Start' 0),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\DiagLog' 'Start' 0),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\SQMLogger' 'Start' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'AllowRecallEnablement' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableClickToDo' 1),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis' 1),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting' 'Disabled' 1),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting' 'DontSendAdditionalData' 1),
+        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting' 'LoggingDisabled' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports' 'PreventHandwritingErrorReports' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\TabletPC' 'PreventHandwritingDataSharing' 1),
+        (Rk 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' 'HasAcceptedPrivacyPolicy' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\InputPersonalization' 'AllowInputPersonalization' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'EnableDynamicContentInWSB' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'AllowSearchToUseLocation' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings' 'IsDynamicSearchBoxEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings' 'IsDeviceSearchHistoryEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings' 'IsMSACloudSearchEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings' 'IsAADCloudSearchEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_IrisRecommendations' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_AccountNotifications' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowSyncProviderNotifications' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' 'ScoobeSystemSettingEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors' 'DisableLocation' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors' 'DisableLocationScripting' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\WMDRM' 'DisableOnline' 1),
+        (Rk 'HKCU:\Software\Microsoft\MediaPlayer\Preferences' 'UsageTracking' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsGetDiagnosticInfo' 2),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsAccessAccountInfo' 2),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsAccessCallHistory' 2),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsAccessContacts' 2),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsAccessMessaging' 2),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsAccessTasks' 2),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsAccessLocation' 2),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableCloudOptimizedContent' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableConsumerAccountStateContent' 1),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Windows\CloudContent' 'ConfigureWindowsSpotlight' 2),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Windows\CloudContent' 'DisableThirdPartySuggestions' 1),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsSpotlightFeatures' 1),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsSpotlightWindowsWelcomeExperience' 1),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsSpotlightOnActionCenter' 1),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsSpotlightOnSettings' 1),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'ContentDeliveryAllowed' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'PreInstalledAppsEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'PreInstalledAppsEverEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'OemPreInstalledAppsEnabled' 0),
+        (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'FeatureManagementEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Messaging' 'AllowMessageSync' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableFontProviders' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Maps' 'AutoDownloadAndUpdateMapData' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Maps' 'AllowUntriggeredNetworkTrafficOnSettingsPage' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds' 'AllowBuildPreview' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds' 'EnableConfigFlighting' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat' 'DisablePCA' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Software Protection Platform' 'NoGenTicket' 1),
+        (Gk 'StartupAppTask' '\Microsoft\Windows\Application Experience\'),
+        (Gk 'PcaPatchDbTask' '\Microsoft\Windows\Application Experience\'),
+        (Gk 'SdbinstMergeDbTask' '\Microsoft\Windows\Application Experience\'),
+        (Gk 'Sqm-Tasks' '\Microsoft\Windows\PI\'),
+        (Gk 'GatherNetworkInfo' '\Microsoft\Windows\NetTrace\'),
+        (Gk 'AnalyzeSystem' '\Microsoft\Windows\Power Efficiency Diagnostics\'),
+        (Gk 'MapsUpdateTask' '\Microsoft\Windows\Maps\'),
+        (Gk 'CreateObjectTask' '\Microsoft\Windows\CloudExperienceHost\'),
+        (Gk 'RecommendedTroubleshootingScanner' '\Microsoft\Windows\Diagnosis\'),
+        (Gk 'Scheduled' '\Microsoft\Windows\Diagnosis\'),
+        (Gk 'FamilySafetyMonitor' '\Microsoft\Windows\Shell\'),
+        (Gk 'Device' '\Microsoft\Windows\Device Information\'),
+        (Gk 'Device User' '\Microsoft\Windows\Device Information\'),
+        (Gk 'Diagnostics' '\Microsoft\Windows\DiskFootprint\'),
+        (Gk 'BackgroundUploadTask' '\Microsoft\Windows\SettingSync\'),
+        (Gk 'NetworkStateChangeTask' '\Microsoft\Windows\SettingSync\'),
+        (Gk 'LoginCheck' '\Microsoft\Windows\PushToInstall\'),
+        (Gk 'Registration' '\Microsoft\Windows\PushToInstall\'),
+        (Gk 'Notifications' '\Microsoft\Windows\Location\'),
+        (Gk 'WindowsActionDialog' '\Microsoft\Windows\Location\'),
+        (Gk 'SpeechModelDownloadTask' '\Microsoft\Windows\Speech\'),
+        (Gk 'ResolutionHost' '\Microsoft\Windows\WDI\'),
+        (Sk 'diagnosticshub.standardcollector.service' 4), (Sk 'wisvc' 4), (Sk 'RetailDemo' 4)
+       ) },
+
+    @{ Id = 'tanilama'; Varsayilan = $false; Ad = 'Tanılama servisleri ve sensörler (yan etkili)'
+       Aciklama = 'Tanılama ilkesi servisleri (DPS, WdiServiceHost, WdiSystemHost) ve Program Uyumluluk Yardımcısı (PcaSvc) kapatılır, sensörler politika ile kapatılır. Yan etkileri: Windows''un yerleşik sorun gidericileri (ör. Ağ Sorun Gidericisi) çalışmaz, çok eski bazı oyunların uyumluluk katmanı etkilenebilir, laptop / tablette ekran döndürme ve ortam ışığı sensörü kapanır.'
+       Ogeler = @(
+        (Sk 'DPS' 4), (Sk 'WdiServiceHost' 4), (Sk 'WdiSystemHost' 4), (Sk 'PcaSvc' 4),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors' 'DisableSensors' 1)
+       ) },
+
+    @{ Id = 'donanimtelemetri'; Varsayilan = $true; Ad = 'Donanım sürücüsü telemetrisi (AMD, Intel)'
+       Aciklama = 'AMD yazılımı kuruluysa AMD kullanım verisi toplama kapatılır. Intel kullanım raporu ve analiz servisleri (IntelSURService, IntelAnalyticsService) ve Intel telemetri görevleri kapatılır. Bu donanım / yazılım yoksa hiçbir şey yapılmaz. Sürücülere, FreeSync''e veya kontrol panellerine dokunulmaz.'
+       Ogeler = @(
+        $OzelAmdKullanim,
+        (Sk 'IntelSURService' 4), (Sk 'IntelAnalyticsService' 4),
+        (Gk '*Intel*Telemetry*'), (Gk '*IntelSUR*')
+       ) },
+
+    @{ Id = 'uygulamatelemetri'; Varsayilan = $true; Ad = 'Office telemetrisi'
+       Aciklama = 'Microsoft Office (2016 / 2019 / 2021 / 365) için telemetri, müşteri deneyimi programı, müşteri verisi gönderimi ve geri bildirim (e-posta / ekran görüntüsü ekleme dahil) politika ile kapatılır; Office telemetri aracısı ve arka plan gönderme bakım görevleri kapatılır. Office güncelleme görevlerine dokunulmaz. Office kurulu değilse politika yine yazılır, zararı yoktur.'
+       Ogeler = @(
+        (Rk 'HKCU:\Software\Policies\Microsoft\Office\16.0\Common\ClientTelemetry' 'SendTelemetry' 3),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Office\16.0\Common\ClientTelemetry' 'DisableTelemetry' 1),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Office\16.0\Common' 'qmenable' 0),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Office\16.0\Common' 'sendcustomerdata' 0),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Office\16.0\Common\Feedback' 'Enabled' 0),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Office\16.0\Common\Feedback' 'IncludeEmail' 0),
+        (Rk 'HKCU:\Software\Policies\Microsoft\Office\16.0\Common\Feedback' 'IncludeScreenshot' 0),
+        (Gk 'OfficeTelemetryAgentLogOn*'), (Gk 'OfficeTelemetryAgentFallBack*'),
+        (Gk 'Office Background Push Maintenance' '\Microsoft\Office\')
+       ) },
+
     @{ Id = 'sistemtepki'; Varsayilan = $false; Ad = 'Sistem tepkisi ve arka plan (ReviOS ayarları)'
        Aciklama = 'ReviOS''un kendiliğinden yaptığı ayarlar; ReviOS olmayan bilgisayara aynı kurulumu taşımak için: ön plandaki programa daha kısa ve öncelikli işlemci dilimi (Win32PrioritySeparation = 38), iletişim sırasında diğer seslerin kısılması kapalı, Game Bar açılış paneli ve kumanda tuşu kapalı, minimum işlemci durumu %100 ve disk uykusu kapalı (fişe takılıyken; laptopta pil tüketimini artırır), hata raporlama ve uzak kayıt defteri servisleri kapalı, Xbox servisleri kapalı (Xbox uygulaması / Game Pass kullanıyorsan uygulama).'
        Ogeler = @(
@@ -753,7 +883,7 @@ function Kontrol-Grup($Grup) {
 
 # Arayuz icin kategoriler ve rozetler (siralari sabit)
 $Kategoriler = @(
-    @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'tarayici', 'servis', 'gorev') }
+    @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'derintelemetri', 'tarayici', 'uygulamatelemetri', 'donanimtelemetri', 'servis', 'gorev', 'tanilama') }
     @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi') }
     @{ Ad = 'Ağ';                 Idler = @('ag', 'dns') }
     @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki') }
@@ -766,6 +896,7 @@ function Al-Rozet([string]$Id) {
         'ileri'   { return 'ölçülmemiş' }
         'gorunum' { return 'tercih' }
         'sistemtepki' { return 'tercih' }
+        'tanilama' { return 'tercih' }
         'dns'     { return 'tercih' }
         default   { return '' }
     }
