@@ -7,7 +7,8 @@
 param(
     [switch]$SadeceKontrol,
     [switch]$Detay,
-    [switch]$SadeceFonksiyonlar
+    [switch]$SadeceFonksiyonlar,
+    [switch]$ArayuzTesti
 )
 
 $ErrorActionPreference = 'Continue'
@@ -37,16 +38,14 @@ function Test-Yonetici {
     $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-$script:LogKutusu = $null
+# Arayuz acikken log satirlarini pencereye yazan betik blogu (arayuz bolumu atar)
+$script:LogYazici = $null
 
 function Yaz-Log([string]$Metin, [string]$Renk = 'Gainsboro') {
     if ($null -ne $global:ArkaPlanLogKuyrugu) {
         $global:ArkaPlanLogKuyrugu.Enqueue(@{ Metin = $Metin; Renk = $Renk })
-    } elseif ($null -ne $script:LogKutusu) {
-        $script:LogKutusu.SelectionStart = $script:LogKutusu.TextLength
-        $script:LogKutusu.SelectionColor = [Drawing.Color]::FromName($Renk)
-        $script:LogKutusu.AppendText($Metin + "`r`n")
-        $script:LogKutusu.ScrollToCaret()
+    } elseif ($null -ne $script:LogYazici) {
+        & $script:LogYazici $Metin $Renk
     } else {
         Write-Host $Metin
     }
@@ -926,7 +925,7 @@ if ($SadeceKontrol) {
 }
 
 # ---------------------------------------------------------------------
-#  Arayuz (Yuksek DPI destekli, donmayan arka plan calistirmali WinForms)
+#  Arayuz (WPF): kenar menu + kartlar + ayrinti paneli
 # ---------------------------------------------------------------------
 try {
     # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4); eski Windows'ta SetProcessDPIAware fallback
@@ -937,297 +936,373 @@ try {
     try { [void][OyunAyarlari.Win32]::SetProcessDPIAware() } catch {}
 }
 
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-[Windows.Forms.Application]::EnableVisualStyles()
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
-if (-not (Test-Yonetici)) {
-    [Windows.Forms.MessageBox]::Show('Bu araç yönetici olarak çalışmalı. Lütfen Baslat.cmd ile aç.', 'Oyun Ayarları', 'OK', 'Warning') | Out-Null
+if (-not $ArayuzTesti -and -not (Test-Yonetici)) {
+    [void][System.Windows.MessageBox]::Show('Bu araç yönetici olarak çalışmalı. Lütfen Baslat.cmd ile aç.', 'Oyun Ayarları', 'OK', 'Warning')
     return
 }
 
-# Arkadaki PowerShell konsolunu gizle; pencereyi her durumda gorunur yap
-[void][OyunAyarlari.Win32]::ShowWindow([OyunAyarlari.Win32]::GetConsoleWindow(), 0)
+# Arkadaki PowerShell konsolunu gizle
+if (-not $ArayuzTesti) { [void][OyunAyarlari.Win32]::ShowWindow([OyunAyarlari.Win32]::GetConsoleWindow(), 0) }
 
 $ScriptYolu = $MyInvocation.MyCommand.Path
 
-$koyu  = [Drawing.Color]::FromArgb(32, 32, 36)
-$panel = [Drawing.Color]::FromArgb(44, 44, 50)
-$koyu2 = [Drawing.Color]::FromArgb(20, 20, 24)
-$yazi  = [Drawing.Color]::Gainsboro
-$soluk = [Drawing.Color]::FromArgb(170, 170, 180)
-$yazitipi = New-Object Drawing.Font('Segoe UI', 10)
-$kalinTip = New-Object Drawing.Font('Segoe UI', 10, [Drawing.FontStyle]::Bold)
-$kucukTip = New-Object Drawing.Font('Segoe UI', 8.5)
+[xml]$PencereXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Oyun ve Gizlilik Ayarları" Width="1180" Height="760" MinWidth="880" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Background="#16181D" Foreground="#E6E8EB"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources>
+    <Style x:Key="Dugme" TargetType="Button">
+      <Setter Property="Background" Value="#262B34"/>
+      <Setter Property="Foreground" Value="#E6E8EB"/>
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Kutu" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Kutu" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Kutu" Property="Opacity" Value="0.7"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Kutu" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="BirincilDugme" TargetType="Button" BasedOn="{StaticResource Dugme}">
+      <Setter Property="Background" Value="#2F7D4F"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0"/>
+    </Style>
+    <Style x:Key="Anahtar" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Yol" Width="38" Height="20" CornerRadius="10" Background="#3A404B">
+              <Ellipse x:Name="Top" Width="14" Height="14" Fill="#C9CED6" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Yol" Property="Background" Value="#3B82F6"/>
+                <Setter TargetName="Top" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="Top" Property="Margin" Value="0,0,3,0"/>
+                <Setter TargetName="Top" Property="Fill" Value="#FFFFFF"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Yol" Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="MenuOgesi" TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="#B8BEC8"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Kutu" Background="Transparent" CornerRadius="6" Padding="12,9" Margin="0,1">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Kutu" Property="Background" Value="#1F232B"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Kutu" Property="Background" Value="#262C38"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="BolumBasligi" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#6B7380"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="12,0,0,8"/>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="8"/>
+      <Setter Property="MinWidth" Value="8"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb>
+                <Thumb>
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb"><Border Background="#3A404B" CornerRadius="4" Margin="1,2"/></ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
 
-$form = New-Object Windows.Forms.Form
-$form.Text = "Oyun ve Gizlilik Ayarları  v$($script:Surum)"
-$form.AutoScaleMode = 'Dpi'
-$form.Size = New-Object Drawing.Size(1020, 700)
-$form.MinimumSize = New-Object Drawing.Size(820, 560)
-$form.StartPosition = 'CenterScreen'
-$form.BackColor = $koyu; $form.ForeColor = $yazi; $form.Font = $yazitipi
+  <Grid Background="#16181D">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
 
-# Ana yerlesim tablosu (pencere boyutlandirildiginda her alan esner)
-$ana = New-Object Windows.Forms.TableLayoutPanel
-$ana.Dock = 'Fill'; $ana.Padding = New-Object Windows.Forms.Padding(14, 10, 14, 10)
-$ana.ColumnCount = 1; $ana.RowCount = 6
-[void]$ana.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
-[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))       # 0: baslik
-[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('Percent', 56)))   # 1: liste + aciklama
-[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))       # 2: geri yukleme kutusu
-[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))       # 3: butonlar
-[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('Percent', 44)))   # 4: log
-[void]$ana.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))       # 5: durum cubugu
-$form.Controls.Add($ana)
+    <!-- Ust serit -->
+    <Border Grid.Row="0" Background="#1B1E24" BorderBrush="#262A32" BorderThickness="0,0,0,1" Padding="22,14">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="Oyun ve Gizlilik Ayarları" FontSize="18" FontWeight="SemiBold"/>
+          <TextBlock x:Name="AltBaslik" Foreground="#8B93A1" FontSize="12" Margin="0,2,0,0"/>
+        </StackPanel>
+        <TextBlock x:Name="OzetMetni" Grid.Column="1" VerticalAlignment="Center" FontSize="14" Margin="0,0,18,0" Text="Durum kontrol ediliyor…"/>
+        <Button x:Name="BtnKontrol" Grid.Column="2" Style="{StaticResource Dugme}" Margin="0" Content="Kontrol et"/>
+      </Grid>
+    </Border>
 
-$baslik = New-Object Windows.Forms.Label
-$baslik.Text = 'Uygulanacak ayar gruplarını seç. Her uygulamadan önce mevcut değerler Yedekler klasörüne kaydedilir.'
-$baslik.AutoSize = $true; $baslik.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 8)
-$ana.Controls.Add($baslik, 0, 0)
+    <!-- Orta: menu, kartlar, ayrinti -->
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="190"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="320"/>
+      </Grid.ColumnDefinitions>
 
-# Orta bolum: solda gruplar, sagda aciklama
-$bolucu = New-Object Windows.Forms.SplitContainer
-$bolucu.Dock = 'Fill'; $bolucu.SplitterWidth = 8; $bolucu.BackColor = $koyu
-$bolucu.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 6)
-$ana.Controls.Add($bolucu, 0, 1)
+      <Border Grid.Column="0" Background="#1B1E24" BorderBrush="#262A32" BorderThickness="0,0,1,0" Padding="10,16">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource BolumBasligi}" Text="KATEGORİLER"/>
+          <ListBox x:Name="KategoriListesi" Background="Transparent" BorderThickness="0"
+                   ItemContainerStyle="{StaticResource MenuOgesi}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+        </DockPanel>
+      </Border>
 
-# Sol panel: hizli secim butonlari + CheckedListBox
-$solPanel = New-Object Windows.Forms.TableLayoutPanel
-$solPanel.Dock = 'Fill'; $solPanel.ColumnCount = 1; $solPanel.RowCount = 2
-[void]$solPanel.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
-[void]$solPanel.RowStyles.Add((New-Object Windows.Forms.RowStyle('AutoSize')))
-[void]$solPanel.RowStyles.Add((New-Object Windows.Forms.RowStyle('Percent', 100)))
-$bolucu.Panel1.Controls.Add($solPanel)
+      <ScrollViewer x:Name="KartKaydirici" Grid.Column="1" HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto" Padding="18,16,6,4">
+        <WrapPanel x:Name="KartKabi"/>
+      </ScrollViewer>
 
-$hizliBar = New-Object Windows.Forms.FlowLayoutPanel
-$hizliBar.Dock = 'Fill'; $hizliBar.AutoSize = $true; $hizliBar.WrapContents = $false
-$hizliBar.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 4)
-$solPanel.Controls.Add($hizliBar, 0, 0)
+      <Border Grid.Column="2" Background="#1B1E24" BorderBrush="#262A32" BorderThickness="1,0,0,0" Padding="20,16">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock x:Name="AyrintiBaslik" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Text="Bir kart seç"/>
+            <TextBlock x:Name="AyrintiAciklama" Foreground="#A8AFBA" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,14" LineHeight="18"
+                       Text="Bir karta tıklayınca grubun ne yaptığı ve içindeki ayarların durumu burada görünür."/>
+            <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,0,0,8" Text="AYARLAR"/>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="AyrintiOgeler"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
 
-function Yeni-KucukButon($Metin) {
-    $b = New-Object Windows.Forms.Button
-    $b.Text = $Metin; $b.AutoSize = $true; $b.Font = $kucukTip
-    $b.FlatStyle = 'Flat'; $b.BackColor = [Drawing.Color]::FromArgb(58, 58, 66); $b.ForeColor = $yazi
-    $b.FlatAppearance.BorderSize = 0; $b.Padding = New-Object Windows.Forms.Padding(6, 2, 6, 2)
-    $b.Margin = New-Object Windows.Forms.Padding(0, 0, 6, 0)
-    $hizliBar.Controls.Add($b); return $b
+    <!-- Alt arac cubugu -->
+    <Border Grid.Row="2" Background="#1B1E24" BorderBrush="#262A32" BorderThickness="0,1,0,0" Padding="22,12">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="BtnVarsayilan" Style="{StaticResource Dugme}" Content="Varsayılan"/>
+          <Button x:Name="BtnTumu" Style="{StaticResource Dugme}" Content="Tümü"/>
+          <Button x:Name="BtnTemizle" Style="{StaticResource Dugme}" Content="Temizle"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <CheckBox x:Name="ChkGeriYukleme" IsChecked="True" VerticalAlignment="Center" Foreground="#B8BEC8" Margin="0,0,18,0"
+                    Content="Önce geri yükleme noktası oluştur"/>
+          <Button x:Name="BtnGeriAl" Style="{StaticResource Dugme}" Content="Geri al"/>
+          <Button x:Name="BtnUygula" Style="{StaticResource BirincilDugme}" Content="Seçilenleri uygula"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Kayit ve ilerleme -->
+    <Grid Grid.Row="3" Background="#121418">
+      <Expander x:Name="LogAlani" Header="Kayıt" IsExpanded="False" Foreground="#B8BEC8" Margin="22,6,22,6">
+        <RichTextBox x:Name="LogKutusu" Height="170" IsReadOnly="True" Background="#0D0F12" Foreground="Gainsboro"
+                     BorderThickness="0" FontFamily="Consolas" FontSize="12" Margin="0,6,0,2" Padding="6"
+                     VerticalScrollBarVisibility="Auto"/>
+      </Expander>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,9,22,0">
+        <TextBlock x:Name="DurumMetni" Foreground="#8B93A1" FontSize="12" Margin="0,0,10,0" Text="Hazır."/>
+        <ProgressBar x:Name="Ilerleme" Width="160" Height="4" IsIndeterminate="True" Visibility="Collapsed"
+                     Foreground="#3B82F6" Background="#262B34" BorderThickness="0" VerticalAlignment="Center"/>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>
+'@
+
+$pencere = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $PencereXaml))
+$pencere.Title = "Oyun ve Gizlilik Ayarları  v$($script:Surum)"
+foreach ($ad in 'AltBaslik','OzetMetni','BtnKontrol','KategoriListesi','KartKaydirici','KartKabi','AyrintiBaslik','AyrintiAciklama',
+                'AyrintiOgeler','BtnVarsayilan','BtnTumu','BtnTemizle','ChkGeriYukleme','BtnGeriAl','BtnUygula',
+                'LogAlani','LogKutusu','DurumMetni','Ilerleme') {
+    Set-Variable -Name $ad -Value $pencere.FindName($ad)
 }
-$btnVarsayilan = Yeni-KucukButon 'Varsayılan'
-$btnTumu       = Yeni-KucukButon 'Tümünü Seç'
-$btnHicbiri    = Yeni-KucukButon 'Temizle'
-
-$liste = New-Object Windows.Forms.CheckedListBox
-$liste.Dock = 'Fill'; $liste.BackColor = $panel; $liste.ForeColor = $yazi
-$liste.BorderStyle = 'None'; $liste.CheckOnClick = $true; $liste.IntegralHeight = $false
-foreach ($g in $Gruplar) { [void]$liste.Items.Add("$($g.Ad) ($($g.Ogeler.Count))", $g.Varsayilan) }
-$solPanel.Controls.Add($liste, 0, 1)
-
-$btnVarsayilan.Add_Click({ for ($i = 0; $i -lt $Gruplar.Count; $i++) { $liste.SetItemChecked($i, $Gruplar[$i].Varsayilan) } })
-$btnTumu.Add_Click({ for ($i = 0; $i -lt $Gruplar.Count; $i++) { $liste.SetItemChecked($i, $true) } })
-$btnHicbiri.Add_Click({ for ($i = 0; $i -lt $Gruplar.Count; $i++) { $liste.SetItemChecked($i, $false) } })
-
-# Sag panel: secili grubun basligi + aciklamasi
-$sagKutu = New-Object Windows.Forms.Panel
-$sagKutu.Dock = 'Fill'; $sagKutu.BackColor = $panel; $sagKutu.Padding = New-Object Windows.Forms.Padding(12)
-$bolucu.Panel2.Controls.Add($sagKutu)
-
-$grupBaslik = New-Object Windows.Forms.Label
-$grupBaslik.Dock = 'Top'; $grupBaslik.AutoSize = $true; $grupBaslik.Font = $kalinTip
-$grupBaslik.ForeColor = [Drawing.Color]::DeepSkyBlue
-$grupBaslik.Padding = New-Object Windows.Forms.Padding(0, 0, 0, 8)
-
-$aciklama = New-Object Windows.Forms.TextBox
-$aciklama.Dock = 'Fill'; $aciklama.Multiline = $true; $aciklama.ReadOnly = $true
-$aciklama.BorderStyle = 'None'; $aciklama.ScrollBars = 'Vertical'
-$aciklama.BackColor = $panel; $aciklama.ForeColor = $yazi
-$aciklama.Text = 'Bir grubun üzerine tıklayınca ne yaptığı burada görünür.'
-
-$sagKutu.Controls.Add($aciklama)
-$sagKutu.Controls.Add($grupBaslik)
-
-$liste.Add_SelectedIndexChanged({
-    if ($liste.SelectedIndex -ge 0) {
-        $g = $Gruplar[$liste.SelectedIndex]
-        $etiket = if ($g.Varsayilan) { 'Varsayılan: Seçili' } else { 'Varsayılan: İsteğe bağlı' }
-        $grupBaslik.Text = "$($g.Ad)  •  $($g.Ogeler.Count) ayar"
-        $aciklama.Text = "$($g.Aciklama)`r`n`r`n[$etiket]"
-    }
-})
-
-# Geri yukleme noktasi secenegi
-$grn = New-Object Windows.Forms.CheckBox
-$grn.Text = 'Önce Windows geri yükleme noktası oluştur'; $grn.Checked = $true; $grn.AutoSize = $true
-$grn.Margin = New-Object Windows.Forms.Padding(0, 2, 0, 8)
-$ana.Controls.Add($grn, 0, 2)
-
-# Ana buton cubugu
-$butonBar = New-Object Windows.Forms.FlowLayoutPanel
-$butonBar.Dock = 'Fill'; $butonBar.AutoSize = $true; $butonBar.WrapContents = $true
-$butonBar.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 8)
-$ana.Controls.Add($butonBar, 0, 3)
-
-function Yeni-Buton($Metin, $Renk, $Genislik = 205) {
-    $b = New-Object Windows.Forms.Button
-    $b.Text = $Metin; $b.Size = New-Object Drawing.Size($Genislik, 38)
-    $b.FlatStyle = 'Flat'; $b.BackColor = $Renk; $b.ForeColor = [Drawing.Color]::White
-    $b.FlatAppearance.BorderSize = 0; $b.Margin = New-Object Windows.Forms.Padding(0, 0, 10, 4)
-    $butonBar.Controls.Add($b); return $b
-}
-$btnUygula      = Yeni-Buton 'Seçilenleri Uygula' ([Drawing.Color]::FromArgb(46, 125, 50))
-$btnKontrol     = Yeni-Buton 'Durumu Kontrol Et'  ([Drawing.Color]::FromArgb(21, 101, 192))
-$btnGeriAl      = Yeni-Buton 'Yedekten Geri Al'   ([Drawing.Color]::FromArgb(183, 28, 28))
-$btnLogTemizle  = Yeni-Buton 'Logu Temizle'       ([Drawing.Color]::FromArgb(66, 66, 74)) 130
-
-# Log kutusu
-$log = New-Object Windows.Forms.RichTextBox
-$log.Dock = 'Fill'; $log.ReadOnly = $true; $log.BorderStyle = 'None'
-$log.BackColor = $koyu2; $log.ForeColor = $yazi; $log.Font = New-Object Drawing.Font('Consolas', 9.5)
-$log.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 6)
-$ana.Controls.Add($log, 0, 4)
-$script:LogKutusu = $log
-
-# Alt durum cubugu
-$durumBar = New-Object Windows.Forms.TableLayoutPanel
-$durumBar.Dock = 'Fill'; $durumBar.AutoSize = $true; $durumBar.ColumnCount = 2; $durumBar.RowCount = 1
-[void]$durumBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('Percent', 100)))
-[void]$durumBar.ColumnStyles.Add((New-Object Windows.Forms.ColumnStyle('AutoSize')))
-$ana.Controls.Add($durumBar, 0, 5)
-
-$durumYazi = New-Object Windows.Forms.Label
-$durumYazi.Text = 'Hazır.'; $durumYazi.AutoSize = $true; $durumYazi.ForeColor = $soluk; $durumYazi.Font = $kucukTip
-$durumBar.Controls.Add($durumYazi, 0, 0)
-
-$ilerleme = New-Object Windows.Forms.ProgressBar
-$ilerleme.Style = 'Marquee'; $ilerleme.MarqueeAnimationSpeed = 28
-$ilerleme.Size = New-Object Drawing.Size(180, 14); $ilerleme.Visible = $false
-$durumBar.Controls.Add($ilerleme, 1, 0)
+$AltBaslik.Text = "Sürüm $($script:Surum) · her uygulamadan önce mevcut değerler Yedekler klasörüne kaydedilir"
 
 # ---------------------------------------------------------------------
-#  Arka plan calistirici (UI thread'ini kilitlemeden calisir)
+#  Durum, cizim ve log
 # ---------------------------------------------------------------------
-$script:AktifIslem = $null
-$script:Zamanlayici = New-Object Windows.Forms.Timer
-$script:Zamanlayici.Interval = 50
+$script:Firca = New-Object Windows.Media.BrushConverter
+$script:Secili = @{}
+foreach ($g in $Gruplar) { $script:Secili[$g.Id] = [bool]$g.Varsayilan }
+$script:SonDurum = @{}
+$script:SeciliKart = $null
+$script:GrupHaritasi = @{}
+foreach ($g in $Gruplar) { $script:GrupHaritasi[$g.Id] = $g }
 
-function Kilitle([bool]$k, [string]$Durum = 'Hazır.') {
-    $btnUygula.Enabled = -not $k; $btnKontrol.Enabled = -not $k; $btnGeriAl.Enabled = -not $k
-    $btnVarsayilan.Enabled = -not $k; $btnTumu.Enabled = -not $k; $btnHicbiri.Enabled = -not $k
-    $liste.Enabled = -not $k; $grn.Enabled = -not $k
-    $ilerleme.Visible = $k
-    $durumYazi.Text = $Durum
+$Renkler = @{ Yesil = '#4ADE80'; Sari = '#FBBF24'; Gri = '#8B93A1'; Vurgu = '#3B82F6'; Kart = '#21252D'; KartKenar = '#2C313A' }
+
+$LogKutusu.Document.Blocks.Clear()
+$script:LogParagraf = New-Object Windows.Documents.Paragraph
+$script:LogParagraf.Margin = New-Object Windows.Thickness(0)
+$LogKutusu.Document.Blocks.Add($script:LogParagraf)
+$LogKutusu.Document.PagePadding = New-Object Windows.Thickness(0)
+$script:LogYazici = {
+    param($Metin, $RenkAdi)
+    $run = New-Object Windows.Documents.Run($Metin)
+    try { $run.Foreground = $script:Firca.ConvertFromString($RenkAdi) } catch {}
+    $script:LogParagraf.Inlines.Add($run)
+    $script:LogParagraf.Inlines.Add((New-Object Windows.Documents.LineBreak))
+    $LogKutusu.ScrollToEnd()
 }
 
-function Kuyrugu-Bosalt($Kuyruk) {
-    $oge = $null
-    while ($Kuyruk.TryDequeue([ref]$oge)) {
-        Yaz-Log $oge.Metin $oge.Renk
+[void]$KategoriListesi.Items.Add('Tümü')
+foreach ($kat in $Kategoriler) { [void]$KategoriListesi.Items.Add($kat.Ad) }
+
+function Kac([string]$s) { [Security.SecurityElement]::Escape($s) }
+
+function Kisa-Ozet([string]$Aciklama) {
+    $ilk = ($Aciklama -split '(?<=\.)\s', 2)[0].Trim()
+    if ($ilk.Length -gt 70) { $ilk = $ilk.Substring(0, 69).TrimEnd() + '…' }
+    return $ilk
+}
+
+function Kart-DurumBilgisi([string]$Id) {
+    $d = $script:SonDurum[$Id]
+    if ($null -eq $d)          { return @{ Metin = 'Kontrol edilmedi';     Renk = $Renkler.Gri } }
+    if ($d.Toplam -eq 0)       { return @{ Metin = 'bu bilgisayarda yok';  Renk = $Renkler.Gri } }
+    if ($d.Tamam -eq $d.Toplam){ return @{ Metin = "$($d.Tamam)/$($d.Toplam) uygulanmış"; Renk = $Renkler.Yesil } }
+    return @{ Metin = "$($d.Tamam)/$($d.Toplam) uygulanmış"; Renk = $Renkler.Sari }
+}
+
+$RozetRenkleri = @{
+    'riskli'     = @{ Yazi = '#F87171'; Zemin = '#3A1F24' }
+    'ölçülmemiş' = @{ Yazi = '#FBBF24'; Zemin = '#3A3220' }
+    'tercih'     = @{ Yazi = '#9DB0D0'; Zemin = '#262C38' }
+}
+
+function Yeni-Kart($Grup) {
+    $db = Kart-DurumBilgisi $Grup.Id
+    $rozet = Al-Rozet $Grup.Id
+    $rozetXaml = ''
+    if ($rozet) {
+        $rr = $RozetRenkleri[$rozet]
+        $rozetXaml = "<Border Background='$($rr.Zemin)' CornerRadius='4' Padding='6,1' Margin='10,0,0,0' VerticalAlignment='Center'><TextBlock Text='$(Kac $rozet)' Foreground='$($rr.Yazi)' FontSize='11'/></Border>"
+    }
+    $kenar = if ($script:SeciliKart -eq $Grup.Id) { $Renkler.Vurgu } else { $Renkler.KartKenar }
+    $xaml = @"
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="290" Margin="0,0,12,12" Padding="16,14"
+        CornerRadius="10" Background="$($Renkler.Kart)" BorderBrush="$kenar" BorderThickness="1" Cursor="Hand">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock Text="$(Kac $Grup.Ad)" FontSize="14" FontWeight="SemiBold" Foreground="#E6E8EB" TextWrapping="Wrap" Margin="0,0,10,0"/>
+    <CheckBox Name="KartAnahtar" Grid.Column="1"/>
+    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="$(Kac (Kisa-Ozet $Grup.Aciklama))" Foreground="#8B93A1" FontSize="12"
+               TextTrimming="CharacterEllipsis" Margin="0,6,0,10"/>
+    <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal">
+      <Ellipse Width="8" Height="8" Fill="$($db.Renk)" VerticalAlignment="Center" Margin="0,0,7,0"/>
+      <TextBlock Name="KartDurum" Text="$(Kac $db.Metin)" Foreground="$($db.Renk)" FontSize="12" VerticalAlignment="Center"/>
+      $rozetXaml
+    </StackPanel>
+  </Grid>
+</Border>
+"@
+    $kart = [Windows.Markup.XamlReader]::Parse($xaml)
+    $kart.Tag = $Grup.Id
+    $anahtar = $kart.FindName('KartAnahtar')
+    $anahtar.Style = $pencere.Resources['Anahtar']
+    $anahtar.Tag = $Grup.Id
+    $anahtar.IsChecked = [bool]$script:Secili[$Grup.Id]
+    $anahtar.ToolTip = 'Uygulanacaklara ekle / çıkar'
+    $anahtar.Add_Click({ $script:Secili[$this.Tag] = [bool]$this.IsChecked })
+    $kart.Add_MouseLeftButtonUp({ Goster-Ayrinti $this.Tag })
+    return $kart
+}
+
+function Ciz-Kartlar([string]$KategoriAdi) {
+    $KartKabi.Children.Clear()
+    $idler = if ($KategoriAdi -eq 'Tümü' -or -not $KategoriAdi) { @($Kategoriler | ForEach-Object { $_.Idler }) }
+             else { @(($Kategoriler | Where-Object { $_.Ad -eq $KategoriAdi }).Idler) }
+    foreach ($id in $idler) {
+        if ($script:GrupHaritasi.ContainsKey($id)) { [void]$KartKabi.Children.Add((Yeni-Kart $script:GrupHaritasi[$id])) }
     }
 }
 
-$script:Zamanlayici.Add_Tick({
-    $is = $script:AktifIslem
-    if (-not $is) { $script:Zamanlayici.Stop(); return }
-    Kuyrugu-Bosalt $is.Kuyruk
-    if ($is.Handle.IsCompleted) {
-        $script:Zamanlayici.Stop()
-        try {
-            $null = $is.PS.EndInvoke($is.Handle)
-            if ($is.PS.HadErrors) {
-                foreach ($err in $is.PS.Streams.Error) { Yaz-Log "Hata: $($err.Exception.Message)" 'Salmon' }
-            }
-        } catch {
-            Yaz-Log "Beklenmeyen hata: $($_.Exception.Message)" 'Salmon'
-        } finally {
-            Kuyrugu-Bosalt $is.Kuyruk
-            try { $is.PS.Dispose() } catch {}
-            try { $is.Runspace.Close(); $is.Runspace.Dispose() } catch {}
-            $script:AktifIslem = $null
-            Kilitle $false 'Hazır.'
-        }
+function Goster-Ayrinti([string]$Id) {
+    $g = $script:GrupHaritasi[$Id]
+    if (-not $g) { return }
+    $script:SeciliKart = $Id
+    foreach ($c in $KartKabi.Children) {
+        $c.BorderBrush = $script:Firca.ConvertFromString($(if ($c.Tag -eq $Id) { $Renkler.Vurgu } else { $Renkler.KartKenar }))
     }
-})
-
-function Calistir-ArkaPlan([string]$DurumMetni, [bool]$KapatmaEngelle, [hashtable]$Parametreler, [string]$Kod) {
-    if ($script:AktifIslem) { return }
-    Kilitle $true $DurumMetni
-    $kuyruk = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
-    $rs = [RunspaceFactory]::CreateRunspace()
-    $rs.ApartmentState = 'STA'
-    $rs.Open()
-    $rs.SessionStateProxy.SetVariable('ArkaPlanLogKuyrugu', $kuyruk)
-    $rs.SessionStateProxy.SetVariable('ScriptYolu', $ScriptYolu)
-    foreach ($kv in $Parametreler.GetEnumerator()) {
-        $rs.SessionStateProxy.SetVariable($kv.Key, $kv.Value)
+    $AyrintiBaslik.Text = $g.Ad
+    $ek = if ($g.Varsayilan) { 'Varsayılan olarak seçili.' } else { 'İsteğe bağlı: varsayılan olarak seçili değil.' }
+    $AyrintiAciklama.Text = "$($g.Aciklama)`n`n$ek"
+    $AyrintiOgeler.Children.Clear()
+    $d = $script:SonDurum[$Id]
+    if ($null -eq $d -or $d.Toplam -eq 0) {
+        $t = New-Object Windows.Controls.TextBlock
+        $t.Text = if ($null -eq $d) { 'Kontrol edilmedi' } else { 'Bu bilgisayarda uygulanacak bir ayar yok.' }
+        $t.Foreground = $script:Firca.ConvertFromString($Renkler.Gri)
+        [void]$AyrintiOgeler.Children.Add($t)
+        return
     }
-    $ps = [powershell]::Create()
-    $ps.Runspace = $rs
-    [void]$ps.AddScript(". `$ScriptYolu -SadeceFonksiyonlar`n$Kod")
-    $handle = $ps.BeginInvoke()
-    $script:AktifIslem = @{ PS = $ps; Runspace = $rs; Handle = $handle; Kuyruk = $kuyruk; Kritik = $KapatmaEngelle }
-    $script:Zamanlayici.Start()
+    foreach ($o in $d.Ogeler) {
+        $t = New-Object Windows.Controls.TextBlock
+        $t.Text = $(if ($o.Durum) { '✓  ' } else { '○  ' }) + $o.Etiket
+        $t.TextWrapping = 'Wrap'; $t.FontSize = 12.5; $t.Margin = New-Object Windows.Thickness(0, 2, 0, 2)
+        $t.Foreground = $script:Firca.ConvertFromString($(if ($o.Durum) { '#C9F7D9' } else { $Renkler.Sari }))
+        [void]$AyrintiOgeler.Children.Add($t)
+    }
 }
 
-$btnLogTemizle.Add_Click({ $log.Clear() })
+function Guncelle-Ozet {
+    $gecerli = @($script:SonDurum.Values | Where-Object { $_.Toplam -gt 0 })
+    if ($script:SonDurum.Count -eq 0) { $OzetMetni.Text = 'Durum kontrol ediliyor…'; return }
+    $tamam = ($gecerli | Measure-Object Tamam -Sum).Sum
+    $toplam = ($gecerli | Measure-Object Toplam -Sum).Sum
+    if (-not $toplam) { $OzetMetni.Text = 'Uygulanacak ayar yok'; return }
+    $yuzde = [int][Math]::Round(100.0 * $tamam / $toplam)
+    $OzetMetni.Text = "%$yuzde uygulanmış · $($toplam - $tamam) eksik"
+}
 
-$btnKontrol.Add_Click({
-    Calistir-ArkaPlan 'Mevcut durum kontrol ediliyor...' $false @{} 'Kontrol-Hepsi'
-})
+$KategoriListesi.SelectedIndex = 0
+Ciz-Kartlar 'Tümü'
 
-$btnUygula.Add_Click({
-    $secilenIdler = @(); $secilenAdlar = @()
-    foreach ($i in $liste.CheckedIndices) { $secilenIdler += $Gruplar[$i].Id; $secilenAdlar += $Gruplar[$i].Ad }
-    if (-not $secilenIdler) { [Windows.Forms.MessageBox]::Show('Hiçbir grup seçilmedi.', 'Oyun Ayarları') | Out-Null; return }
-    $onay = [Windows.Forms.MessageBox]::Show(("Şu gruplar uygulanacak:`n`n- " + ($secilenAdlar -join "`n- ") + "`n`nDevam edilsin mi?"), 'Oyun Ayarları', 'YesNo', 'Question')
-    if ($onay -ne 'Yes') { return }
-    Calistir-ArkaPlan 'Seçilen ayarlar uygulanıyor...' $true @{ SecilenIdler = $secilenIdler; Grn = $grn.Checked } @'
-$sec = @($Gruplar | Where-Object { $_.Id -in $SecilenIdler })
-Uygula-Gruplar $sec $Grn
-Kontrol-Hepsi
-'@
-})
-
-$btnGeriAl.Add_Click({
-    $ac = New-Object Windows.Forms.OpenFileDialog
-    $ac.Title = 'Geri alınacak yedeği seç'; $ac.Filter = 'Yedek (*.json)|*.json'
-    $ac.InitialDirectory = $(if (Test-Path $YedekKlasoru) { $YedekKlasoru } else { $Kok })
-    if ($ac.ShowDialog() -ne 'OK') { return }
-    $onay = [Windows.Forms.MessageBox]::Show("Bu yedekteki tüm değerler eski haline döndürülecek:`n$($ac.FileName)`n`nDevam edilsin mi?", 'Oyun Ayarları', 'YesNo', 'Warning')
-    if ($onay -ne 'Yes') { return }
-    Calistir-ArkaPlan 'Yedekten geri alınıyor...' $true @{ YedekDosyasi = $ac.FileName } @'
-GeriAl-Yedek $YedekDosyasi
-Kontrol-Hepsi
-'@
-})
-
-$form.Add_FormClosing({
-    param($s, $e)
-    $is = $script:AktifIslem
-    if ($is) {
-        if ($is.Kritik) {
-            [Windows.Forms.MessageBox]::Show('Uygulama veya geri alma işlemi devam ediyor. Yedeğin bozulmaması için bitmesini bekle.', 'Oyun Ayarları', 'OK', 'Warning') | Out-Null
-            $e.Cancel = $true
-            return
-        }
-        $script:Zamanlayici.Stop()
-        try { $is.PS.Stop(); $is.PS.Dispose() } catch {}
-        try { $is.Runspace.Close(); $is.Runspace.Dispose() } catch {}
-        $script:AktifIslem = $null
-    }
-})
-
-$form.Add_Shown({
-    [void][OyunAyarlari.Win32]::ShowWindow($form.Handle, 5)
-    [void][OyunAyarlari.Win32]::SetForegroundWindow($form.Handle)
-    $form.Activate()
-    $bolucu.SplitterDistance = [int]($bolucu.Width * 0.45)
-    if ($liste.Items.Count -gt 0) { $liste.SelectedIndex = 0 }
-    Calistir-ArkaPlan 'Mevcut durum kontrol ediliyor...' $false @{} @'
-$os = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
-Yaz-Log "Bilgisayar: $env:COMPUTERNAME   Windows: $os" 'Gray'
-Kontrol-Hepsi
-'@
-})
-
-[void]$form.ShowDialog()
+if (-not $ArayuzTesti) { [void]$pencere.ShowDialog() }
 
 } # if (-not $SadeceFonksiyonlar)
