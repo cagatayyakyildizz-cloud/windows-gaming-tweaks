@@ -723,6 +723,47 @@ function Kontrol-Grup($Grup) {
     return @{ Tamam = $tamam; Toplam = $toplam; Eksikler = @($eksikler.ToArray()) }
 }
 
+# Arayuz icin kategoriler ve rozetler (siralari sabit)
+$Kategoriler = @(
+    @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'tarayici', 'servis', 'gorev') }
+    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi') }
+    @{ Ad = 'Ağ';                 Idler = @('ag', 'dns') }
+    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim') }
+    @{ Ad = 'İleri ve tercihler'; Idler = @('gorunum', 'ileri') }
+)
+
+function Al-Rozet([string]$Id) {
+    switch ($Id) {
+        'gpumsi'  { return 'riskli' }
+        'ileri'   { return 'ölçülmemiş' }
+        'gorunum' { return 'tercih' }
+        'dns'     { return 'tercih' }
+        default   { return '' }
+    }
+}
+
+# Salt okunur, yapilandirilmis durum: her grup icin madde madde uygulanmis mi
+function Al-Durum {
+    Sifirla-Onbellek
+    $sonuc = foreach ($g in $Gruplar) {
+        $ogeler = New-Object System.Collections.ArrayList
+        foreach ($o in $g.Ogeler) {
+            $s = Kontrol-Oge $o
+            if ($null -eq $s) { continue }
+            [void]$ogeler.Add([pscustomobject]@{ Etiket = (Oge-Etiketi $o); Durum = [bool]$s })
+        }
+        $dizi = @($ogeler.ToArray())
+        [pscustomobject]@{
+            Id = $g.Id; Ad = $g.Ad
+            Tamam = @($dizi | Where-Object { $_.Durum }).Count
+            Toplam = $dizi.Count
+            Ogeler = $dizi
+        }
+    }
+    Sifirla-Onbellek
+    return @($sonuc)
+}
+
 function Kontrol-Hepsi([switch]$DetayGoster) {
     Sifirla-Onbellek
     Yaz-Log '--- Mevcut durum ---' 'DeepSkyBlue'
