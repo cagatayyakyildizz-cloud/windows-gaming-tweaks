@@ -1,2 +1,5 @@
 # Her bilgisayarin kendi ayar yedekleri; sistem bilgisi icerir, depoya girmemeli
 Yedekler/
+
+# Tasarim taslaklari (yerel)
+.superpowers/
