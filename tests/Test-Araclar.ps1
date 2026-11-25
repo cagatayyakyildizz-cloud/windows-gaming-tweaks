@@ -76,8 +76,33 @@ try {
 Dogrula ((Temizle-GeciciDosyalar @((Join-Path $env:TEMP 'oa-olmayan-klasor'))) -eq 0) 'olmayan klasör 0 döndürmeli'
 
 # Bakim: saat servisi yardimcilari (servis baslatilmaz)
-Dogrula ((Gecici-SaatStart 4) -eq 3 -and (Gecici-SaatStart 3) -eq 3 -and (Gecici-SaatStart 2) -eq 2) 'Gecici-SaatStart'
-Dogrula ((Al-ServisDurumu 'w32time').Start -is [int]) 'w32time Start okunamadı'
+# Baslangic turu SCM uzerinden (Get-Service/Set-Service) okunup yazilmali; kayit defterine dogrudan yazilmamali
+Dogrula ((Gecici-SaatStart 'Disabled') -eq 'Manual' -and (Gecici-SaatStart 'Manual') -eq 'Manual' -and (Gecici-SaatStart 'Automatic') -eq 'Automatic') 'Gecici-SaatStart'
+Dogrula ((Al-ServisDurumu 'w32time').BaslangicTuru -in 'Automatic', 'Manual', 'Disabled') "w32time başlangıç türü: $((Al-ServisDurumu 'w32time').BaslangicTuru)"
+foreach ($f in 'Esitle-Saat', 'Geri-ServisDurumu') {
+    Dogrula ((Get-Command $f).Definition -notmatch 'Set-ItemProperty') "$f kayıt defterine doğrudan yazmamalı"
+    Dogrula ((Get-Command $f).Definition -match 'Set-Service') "$f Set-Service kullanmalı"
+}
+
+# Saat esitleme: ilk deneme basarisizsa bir kez yeniden dener (komutlar taklit edilir)
+$script:SaatCagri = @()
+function Calistir-Komut([string]$Exe, [string]$Argumanlar, $Kodlama = $null) { $script:SaatCagri += $Argumanlar; if ($script:SaatCagri.Count -eq 1) { @{ Kod = 1; Cikti = 'no time data was available' } } else { @{ Kod = 0; Cikti = 'ok' } } }
+function Start-Sleep { param([int]$Seconds) }
+$sr = Senkronize-Saat
+Dogrula ($sr.Kod -eq 0 -and $script:SaatCagri.Count -eq 2) "yeniden deneme: kod $($sr.Kod), çağrı $($script:SaatCagri.Count)"
+Dogrula ($script:SaatCagri[1] -like '*rediscover*') "ikinci deneme: $($script:SaatCagri[1])"
+$script:SaatCagri = @('dolu')
+Dogrula ((Senkronize-Saat).Kod -eq 0 -and $script:SaatCagri.Count -eq 2) 'ilk deneme başarılıysa tekrar denememeli'
+Remove-Item function:Calistir-Komut, function:Start-Sleep
+. $betik -SadeceFonksiyonlar
+
+# DNS yaniti: hata kodu (REFUSED/SERVFAIL) veya sorgu bayragi tasiyan yanit basari sayilmamali
+Dogrula (Gecerli-DnsYaniti ([byte[]](0x12, 0x34, 0x81, 0x80)) 0x1234) 'NOERROR yanıt geçerli olmalı'
+Dogrula (-not (Gecerli-DnsYaniti ([byte[]](0x12, 0x34, 0x81, 0x85)) 0x1234)) 'REFUSED geçersiz olmalı'
+Dogrula (-not (Gecerli-DnsYaniti ([byte[]](0x12, 0x34, 0x81, 0x82)) 0x1234)) 'SERVFAIL geçersiz olmalı'
+Dogrula (-not (Gecerli-DnsYaniti ([byte[]](0x12, 0x34, 0x01, 0x00)) 0x1234)) 'yanıt bayrağı olmayan paket geçersiz olmalı'
+Dogrula (-not (Gecerli-DnsYaniti ([byte[]](0x12, 0x35, 0x81, 0x80)) 0x1234)) 'kimliği uyuşmayan geçersiz olmalı'
+Dogrula (-not (Gecerli-DnsYaniti ([byte[]](0x12)) 0x1234)) 'kısa paket geçersiz olmalı'
 foreach ($f in 'Onar-SistemDosyalari', 'Onar-PerfSayaclari', 'Esitle-Saat', 'Geri-ServisDurumu', 'Temizle-DnsOnbellegi') {
     Dogrula ($null -ne (Get-Command $f -ErrorAction SilentlyContinue)) "$f tanımlı değil"
 }

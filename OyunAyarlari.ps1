@@ -1076,6 +1076,13 @@ function Yeni-GdpiKomutu([string]$KomutSatiri, $Aday) {
     return "goodbyedpi.exe $a"
 }
 
+# Yanit: kimlik eslesmeli, yanit bayragi (QR) olmali, hata kodu (RCODE) 0 olmali; REFUSED/SERVFAIL basari sayilmaz
+function Gecerli-DnsYaniti([byte[]]$Yanit, [int]$Kimlik) {
+    if (-not $Yanit -or $Yanit.Length -lt 4) { return $false }
+    if ($Yanit[0] -ne ($Kimlik -shr 8) -or $Yanit[1] -ne ($Kimlik -band 255)) { return $false }
+    return ((($Yanit[2] -band 0x80) -ne 0) -and (($Yanit[3] -band 0x0F) -eq 0))
+}
+
 # Tek bir A sorgusu (UDP, ozel port destekli); ms ya da $null
 function Sor-Dns([string]$Sunucu, [int]$Port, [string]$Alan, [int]$ZamanAsimi = 1500) {
     $id = Get-Random -Maximum 65535
@@ -1092,7 +1099,7 @@ function Sor-Dns([string]$Sunucu, [int]$Port, [string]$Alan, [int]$ZamanAsimi = 
         $uc = New-Object Net.IPEndPoint([Net.IPAddress]::Any, 0)
         $yanit = $u.Receive([ref]$uc)
         $ms = [int]$sw.ElapsedMilliseconds
-        if ($yanit.Length -ge 2 -and $yanit[0] -eq ($id -shr 8) -and $yanit[1] -eq ($id -band 255)) { return $ms }
+        if (Gecerli-DnsYaniti $yanit $id) { return $ms }
         return $null
     } catch { return $null } finally { $u.Close() }
 }
@@ -1187,34 +1194,45 @@ function Onar-PerfSayaclari {
 }
 
 function Al-ServisDurumu([string]$Ad) {
-    $start = (Get-ItemProperty -LiteralPath (Servis-Yolu $Ad) -ErrorAction SilentlyContinue).Start
     $svc = Get-Service -Name $Ad -ErrorAction SilentlyContinue
-    return @{ Start = $(if ($null -ne $start) { [int]$start } else { $null }); Calisiyordu = [bool]($svc -and $svc.Status -eq 'Running') }
+    if (-not $svc) { return @{ BaslangicTuru = $null; Calisiyordu = $false } }
+    return @{ BaslangicTuru = [string]$svc.StartType; Calisiyordu = ($svc.Status -eq 'Running') }
 }
 
-# Devre disi (4) servis gecici olarak elle baslatilabilir (3) yapilir
-function Gecici-SaatStart([int]$Start) { if ($Start -eq 4) { return 3 } else { return $Start } }
+# Devre disi servis gecici olarak elle baslatilabilir yapilir (SCM uzerinden; kayit defterine dogrudan yazilmaz)
+function Gecici-SaatStart([string]$Tur) { if ($Tur -eq 'Disabled') { return 'Manual' } else { return $Tur } }
 
-function Geri-ServisDurumu([string]$Ad, [int]$Start, [bool]$Calisiyordu) {
+function Geri-ServisDurumu([string]$Ad, [string]$Tur, [bool]$Calisiyordu, [bool]$TurDegisti) {
     if (-not $Calisiyordu) { Stop-Service -Name $Ad -Force -ErrorAction SilentlyContinue }
-    Set-ItemProperty -LiteralPath (Servis-Yolu $Ad) -Name Start -Value $Start -Type DWord -ErrorAction SilentlyContinue
+    if ($TurDegisti) { Set-Service -Name $Ad -StartupType $Tur -ErrorAction SilentlyContinue }
+}
+
+# Yeni baslayan servis ilk istekte "zaman verisi yok" diyebilir; bir kez yeniden dener
+function Senkronize-Saat {
+    $r = Calistir-Komut 'w32tm.exe' '/resync /force'
+    if ($r.Kod -ne 0) {
+        Start-Sleep -Seconds 3
+        $r = Calistir-Komut 'w32tm.exe' '/resync /rediscover'
+    }
+    return $r
 }
 
 function Esitle-Saat {
     Yaz-Log '> Saat eşitleniyor...' 'DeepSkyBlue'
     $d = Al-ServisDurumu 'w32time'
-    if ($null -eq $d.Start) { Yaz-Log '    Windows Zaman servisi (w32time) bu bilgisayarda yok.' 'Salmon'; return }
+    if (-not $d.BaslangicTuru) { Yaz-Log '    Windows Zaman servisi (w32time) bu bilgisayarda yok.' 'Salmon'; return }
+    $gecici = Gecici-SaatStart $d.BaslangicTuru
+    $degisti = ($gecici -ne $d.BaslangicTuru)
     try {
-        $gecici = Gecici-SaatStart $d.Start
-        if ($gecici -ne $d.Start) { Set-ItemProperty -LiteralPath (Servis-Yolu 'w32time') -Name Start -Value $gecici -Type DWord }
+        if ($degisti) { Set-Service -Name 'w32time' -StartupType $gecici -ErrorAction Stop }
         Start-Service -Name 'w32time' -ErrorAction Stop
-        $r = Calistir-Komut 'w32tm.exe' '/resync /force'
+        $r = Senkronize-Saat
         Yaz-KomutOzeti $r.Cikti 2
         Yaz-Log ("    Saat: {0:dd.MM.yyyy HH:mm:ss}" -f (Get-Date)) $(if ($r.Kod -eq 0) { 'LightGreen' } else { 'Gold' })
     } catch {
         Yaz-Log "    Eşitlenemedi: $($_.Exception.Message)" 'Salmon'
     } finally {
-        Geri-ServisDurumu 'w32time' $d.Start $d.Calisiyordu
+        Geri-ServisDurumu 'w32time' $d.BaslangicTuru $d.Calisiyordu $degisti
     }
 }
 
