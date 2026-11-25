@@ -16,6 +16,13 @@ Sol menünün en üstündeki **★ Benim ayarlarım** sayfası, kendi kurulumunu
 - **Benim ayarlarımı uygula:** Yalnız profildeki ayarlar uygulanır; profilde olmayanlara dokunulmaz. Önce geri yükleme noktası ve `Yedekler/` yedeği alınır, **Geri al** ile dönülebilir.
 - Profili değiştirdikten sonra başka bilgisayarda kullanmak için `Profil.json`'u depoya gönder (veya klasörle birlikte kopyala).
 
+### Araçlar
+
+Sol menüdeki **⚙ Araçlar** sayfası hiçbir ayarı değiştirmez:
+
+- **DNS hız testi:** Sunucuların gecikmesini ölçer ve en hızlısını önerir. GoodbyeDPI `--dns-addr` ile DNS'i yönlendiriyorsa Windows DNS ayarı (ve `DNS: Cloudflare` grubu) etkisizdir; bu durumda test, GoodbyeDPI'ın yönlendirebileceği sunucuları kendi portlarından ölçer (Yandex 1253, AdGuard 5353, OpenDNS 5353, Quad9 9953) ve `.cmd` dosyasına yazılacak satırı **Kopyala** düğmesiyle verir. Dosyayı araç değiştirmez.
+- **Bakım:** sistem dosyası onarımı (DISM + SFC), performans sayacı ve WMI onarımı, saat eşitleme (zaman servisi sonra eski haline döner), geçici dosya temizliği (geri alınamaz), DNS önbelleğini temizleme.
+
 ### Pencere
 
 - **Solda kategoriler:** Tümü, Gizlilik, Oyun ve gecikme, Ağ, Sistem, İleri ve tercihler.
@@ -46,6 +53,7 @@ Testler (hiçbir ayarı değiştirmez):
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Motor.ps1
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-Arayuz.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Profil.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Araclar.ps1
 ```
 
 ## Gruplar

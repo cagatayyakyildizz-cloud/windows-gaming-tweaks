@@ -1238,6 +1238,30 @@ function Temizle-DnsOnbellegi {
     Yaz-Log ('> DNS önbelleği temizlendi.' + $(if ($r.Kod -ne 0) { " (çıkış kodu $($r.Kod))" } else { '' })) $(if ($r.Kod -eq 0) { 'LightGreen' } else { 'Gold' })
 }
 
+# Su anki DNS durumu: GoodbyeDPI yonlendirmesi varsa o sunucu, yoksa aktif kartin ilk IPv4 DNS'i
+function Al-DnsDurumu {
+    $g = Al-GoodbyeDpi
+    $c = if ($g.Calisiyor) { Coz-GoodbyeDpi $g.KomutSatiri } else { @{} }
+    if ($c.DnsAdres) {
+        return @{ Gdpi = $g; Mod = 'gdpi'; MevcutAdres = $c.DnsAdres; MevcutPort = $(if ($c.DnsPort) { $c.DnsPort } else { 53 }) }
+    }
+    $adres = $null
+    foreach ($k in @(DNS-Kartlari)) {
+        $a = @((Get-DnsClientServerAddress -InterfaceIndex $k.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses) | Select-Object -First 1
+        if ($a) { $adres = $a; break }
+    }
+    return @{ Gdpi = $g; Mod = $(if ($g.Calisiyor) { 'gdpi-yonlendirmesiz' } else { 'normal' }); MevcutAdres = $adres; MevcutPort = 53 }
+}
+
+function Dns-ModMetni($Durum) {
+    $adres = if ($Durum.MevcutAdres) { $Durum.MevcutAdres } else { 'bilinmiyor' }
+    switch ($Durum.Mod) {
+        'gdpi' { return "GoodbyeDPI açık ve bütün DNS sorgularını $($adres):$($Durum.MevcutPort) adresine yönlendiriyor. Bu yüzden Windows DNS ayarı (ve araçtaki ""DNS: Cloudflare"" grubu) şu an etkisiz. Ölçüm, GoodbyeDPI'ın yönlendirebileceği sunucularla kendi portlarından yapılır." }
+        'gdpi-yonlendirmesiz' { return "GoodbyeDPI açık ama DNS yönlendirmesi yok. Kullandığın DNS: $adres. Ölçüm 53. porttan yapılır." }
+        default { return "Kullandığın DNS: $adres. Ölçüm 53. porttan yapılır." }
+    }
+}
+
 function Kontrol-Hepsi([switch]$DetayGoster) {
     [void](Kontrol-HepsiDurum -DetayGoster:$DetayGoster)
 }
@@ -1563,6 +1587,12 @@ $ScriptYolu = $MyInvocation.MyCommand.Path
                 <TextBlock Text="Benim ayarlarım"/>
               </StackPanel>
             </ListBoxItem>
+            <ListBoxItem x:Name="AraclarGirisi">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="⚙" Foreground="#9DB0D0" Margin="0,0,8,0"/>
+                <TextBlock Text="Araçlar"/>
+              </StackPanel>
+            </ListBoxItem>
           </ListBox>
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource BolumBasligi}" Text="KATEGORİLER"/>
           <ListBox x:Name="KategoriListesi" Background="Transparent" BorderThickness="0"
@@ -1594,6 +1624,81 @@ $ScriptYolu = $MyInvocation.MyCommand.Path
           </Border>
           <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,24,0,8" Text="PROFİLDEKİ AYARLAR"/>
           <TextBlock x:Name="ProfilGrupOzeti" Foreground="#C9CED6" LineHeight="22" TextWrapping="Wrap"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <ScrollViewer x:Name="AraclarSayfasi" Grid.Column="1" Grid.ColumnSpan="2" Visibility="Collapsed"
+                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="36,28,24,20">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+          <TextBlock Text="Araçlar" FontSize="24" FontWeight="SemiBold"/>
+          <TextBlock Foreground="#A8AFBA" TextWrapping="Wrap" Margin="0,6,0,20" LineHeight="19"
+                     Text="Ayar değiştirmeyen DNS hız testi ve tek tuşla bakım işlemleri. Her işlemin ayrıntısı alttaki Kayıt bölümüne yazılır."/>
+          <Border Background="#21252D" BorderBrush="#2C313A" BorderThickness="1" CornerRadius="10" Padding="22,18">
+            <StackPanel>
+              <DockPanel>
+                <Button x:Name="BtnDnsOlc" DockPanel.Dock="Right" Style="{StaticResource BirincilDugme}" Padding="20,9" VerticalAlignment="Top" Content="Ölç"/>
+                <StackPanel Margin="0,0,16,0">
+                  <TextBlock Text="DNS hız testi" FontSize="15" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="DnsModMetni" Foreground="#8B93A1" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"/>
+                </StackPanel>
+              </DockPanel>
+              <StackPanel x:Name="DnsSonucListesi" Margin="0,14,0,0"/>
+              <TextBlock x:Name="DnsOneriMetni" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="#C9CED6" LineHeight="19"/>
+              <DockPanel Margin="0,10,0,0">
+                <Button x:Name="BtnDnsKopyala" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="8,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Content="Kopyala"/>
+                <TextBox x:Name="DnsOneriKomutu" IsReadOnly="True" Background="#0D0F12" Foreground="Gainsboro" BorderThickness="0"
+                         FontFamily="Consolas" FontSize="12" Padding="8,6" TextWrapping="Wrap" Visibility="Collapsed"/>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,24,0,8" Text="BAKIM"/>
+          <UniformGrid Columns="2">
+            <Border Background="#21252D" BorderBrush="#2C313A" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,0,12,12">
+              <DockPanel>
+                <Button x:Name="BtnOnarSistem" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,10,0,0" Content="Sistem dosyalarını onar"/>
+                <StackPanel>
+                  <TextBlock Text="Sistem dosyası onarımı" FontWeight="SemiBold"/>
+                  <TextBlock Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="DISM bileşen deposunu, ardından SFC sistem dosyalarını denetleyip onarır. 10-30 dakika sürer."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Background="#21252D" BorderBrush="#2C313A" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,0,12,12">
+              <DockPanel>
+                <Button x:Name="BtnOnarPerf" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,10,0,0" Content="Performans sayacı ve WMI onarımı"/>
+                <StackPanel>
+                  <TextBlock Text="Performans sayaçları ve WMI" FontWeight="SemiBold"/>
+                  <TextBlock Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Görev Yöneticisi'nde boş görünen CPU / disk grafikleri ve izleme araçlarının hataları için sayaçları yeniden oluşturur."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Background="#21252D" BorderBrush="#2C313A" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,0,12,12">
+              <DockPanel>
+                <Button x:Name="BtnSaat" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,10,0,0" Content="Saati eşitle"/>
+                <StackPanel>
+                  <TextBlock Text="Saat eşitleme" FontWeight="SemiBold"/>
+                  <TextBlock Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Zaman servisini geçici olarak başlatıp saati eşitler, sonra servisi eski haline bırakır. Zaman sunucusu ayarı değişmez."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Background="#21252D" BorderBrush="#2C313A" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,0,12,12">
+              <DockPanel>
+                <Button x:Name="BtnTemizleGecici" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,10,0,0" Content="Geçici dosyaları temizle"/>
+                <StackPanel>
+                  <TextBlock Text="Geçici dosya temizliği" FontWeight="SemiBold"/>
+                  <TextBlock Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Temp, Windows\Temp ve çökme dökümleri silinir; kullanımdaki dosyalar atlanır. Geri alınamaz."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Background="#21252D" BorderBrush="#2C313A" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,0,12,12">
+              <DockPanel>
+                <Button x:Name="BtnDnsOnbellek" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,10,0,0" Content="DNS önbelleğini temizle"/>
+                <StackPanel>
+                  <TextBlock Text="DNS önbelleği" FontWeight="SemiBold"/>
+                  <TextBlock Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Bir site eski adrese gidiyor ya da açılmıyorsa Windows'un DNS önbelleğini temizler."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </UniformGrid>
         </StackPanel>
       </ScrollViewer>
 
@@ -1656,7 +1761,9 @@ $pencere.Title = "Oyun ve Gizlilik Ayarları  v$($script:Surum)"
 foreach ($ad in 'AltBaslik','OzetMetni','BtnKontrol','KategoriListesi','KartKaydirici','KartKabi','AyrintiBaslik','AyrintiAciklama',
                 'AyrintiOgeler','BtnVarsayilan','BtnTumu','BtnTemizle','ChkGeriYukleme','BtnGeriAl','BtnUygula',
                 'LogAlani','LogKutusu','DurumMetni','Ilerleme','ProfilGirisi','ProfilSayfasi','ProfilBilgi','ProfilDurum',
-                'ProfilGrupOzeti','BtnProfilUygula','BtnProfilYenile','SecimDugmeleri','AyrintiPaneli') {
+                'ProfilGrupOzeti','BtnProfilUygula','BtnProfilYenile','SecimDugmeleri','AyrintiPaneli',
+                'AraclarGirisi','AraclarSayfasi','DnsModMetni','DnsSonucListesi','DnsOneriMetni','DnsOneriKomutu','BtnDnsOlc',
+                'BtnDnsKopyala','BtnOnarSistem','BtnOnarPerf','BtnSaat','BtnTemizleGecici','BtnDnsOnbellek') {
     Set-Variable -Name $ad -Value $pencere.FindName($ad)
 }
 $AltBaslik.Text = "Sürüm $($script:Surum) · her uygulamadan önce mevcut değerler Yedekler klasörüne kaydedilir"
@@ -1814,7 +1921,7 @@ $script:Zamanlayici.Interval = [TimeSpan]::FromMilliseconds(50)
 
 function Kilitle([bool]$k, [string]$Durum = 'Hazır.') {
     $script:Kilitli = $k
-    foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme, $BtnProfilUygula, $BtnProfilYenile) { $b.IsEnabled = -not $k }
+    foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme, $BtnProfilUygula, $BtnProfilYenile, $BtnDnsOlc, $BtnOnarSistem, $BtnOnarPerf, $BtnSaat, $BtnTemizleGecici, $BtnDnsOnbellek) { $b.IsEnabled = -not $k }
     foreach ($c in $KartKabi.Children) { $c.FindName('KartAnahtar').IsEnabled = -not $k }
     $Ilerleme.Visibility = if ($k) { 'Visible' } else { 'Collapsed' }
     $DurumMetni.Text = $Durum
@@ -1890,7 +1997,7 @@ function Baslat-Kontrol([string]$OnKod = '') {
 #  Olaylar
 # ---------------------------------------------------------------------
 $KategoriListesi.Add_SelectionChanged({ if ($KategoriListesi.SelectedItem) { Goster-Kartlar; Ciz-Kartlar ([string]$KategoriListesi.SelectedItem) } })
-$ProfilGirisi.Add_SelectionChanged({ if ($ProfilGirisi.SelectedIndex -ge 0) { Goster-ProfilSayfasi } })
+$ProfilGirisi.Add_SelectionChanged({ switch ($ProfilGirisi.SelectedIndex) { 0 { Goster-ProfilSayfasi } 1 { Goster-AraclarSayfasi } } })
 
 function Ayarla-Secim([scriptblock]$Kural) {
     foreach ($g in $Gruplar) { $script:Secili[$g.Id] = [bool](& $Kural $g) }
@@ -1942,6 +2049,7 @@ function Goster-ProfilSayfasi {
     if ($KategoriListesi.SelectedIndex -ne -1) { $KategoriListesi.SelectedIndex = -1 }
     $KartKaydirici.Visibility = 'Collapsed'; $AyrintiPaneli.Visibility = 'Collapsed'
     $SecimDugmeleri.Visibility = 'Collapsed'; $BtnUygula.Visibility = 'Collapsed'
+    $AraclarSayfasi.Visibility = 'Collapsed'
     $ProfilSayfasi.Visibility = 'Visible'
     Guncelle-ProfilSayfasi
 }
@@ -1949,7 +2057,7 @@ function Goster-ProfilSayfasi {
 function Goster-Kartlar {
     if ($ProfilGirisi.SelectedIndex -ne -1) { $ProfilGirisi.SelectedIndex = -1 }
     if ($KategoriListesi.SelectedIndex -lt 0) { $KategoriListesi.SelectedIndex = 0 }
-    $ProfilSayfasi.Visibility = 'Collapsed'
+    $ProfilSayfasi.Visibility = 'Collapsed'; $AraclarSayfasi.Visibility = 'Collapsed'
     $KartKaydirici.Visibility = 'Visible'; $AyrintiPaneli.Visibility = 'Visible'
     $SecimDugmeleri.Visibility = 'Visible'; $BtnUygula.Visibility = 'Visible'
 }
@@ -2016,6 +2124,117 @@ Kaydet-Profil $pr $ProfilYolu
 Yaz-Log "Profil kaydedildi: $(@($pr.Ogeler).Count) ayar → $ProfilYolu" 'LightGreen'
 $ArkaPlanSonuc = Kontrol-HepsiDurum
 '@ $script:DurumuIsle
+})
+
+# ---------------------------------------------------------------------
+#  Araclar sayfasi
+# ---------------------------------------------------------------------
+function Goster-AraclarSayfasi {
+    if ($ProfilGirisi.SelectedIndex -ne 1) { $ProfilGirisi.SelectedIndex = 1 }
+    if ($KategoriListesi.SelectedIndex -ne -1) { $KategoriListesi.SelectedIndex = -1 }
+    $KartKaydirici.Visibility = 'Collapsed'; $AyrintiPaneli.Visibility = 'Collapsed'
+    $SecimDugmeleri.Visibility = 'Collapsed'; $BtnUygula.Visibility = 'Collapsed'
+    $ProfilSayfasi.Visibility = 'Collapsed'
+    $AraclarSayfasi.Visibility = 'Visible'
+    if (-not $DnsModMetni.Text) {
+        try { $DnsModMetni.Text = Dns-ModMetni (Al-DnsDurumu) } catch { $DnsModMetni.Text = 'DNS durumu okunamadı.' }
+    }
+}
+
+function Guncelle-DnsKopyala {
+    $var = -not [string]::IsNullOrWhiteSpace($DnsOneriKomutu.Text)
+    $DnsOneriKomutu.Visibility = if ($var) { 'Visible' } else { 'Collapsed' }
+    $BtnDnsKopyala.Visibility = if ($var) { 'Visible' } else { 'Collapsed' }
+}
+
+function Yeni-Metin([string]$Metin, [string]$Renk = '#E6E8EB', [double]$Boyut = 13, [string]$Kalin = 'Normal') {
+    $t = New-Object Windows.Controls.TextBlock
+    $t.Text = $Metin; $t.FontSize = $Boyut; $t.FontWeight = $Kalin; $t.VerticalAlignment = 'Center'
+    $t.Foreground = $script:Firca.ConvertFromString($Renk)
+    return $t
+}
+
+function Ciz-DnsSonuclari($Sonuclar, [string]$Mevcut) {
+    $DnsSonucListesi.Children.Clear()
+    $enHizli = Sec-EnHizli $Sonuclar
+    foreach ($s in @($Sonuclar)) {
+        $satir = New-Object Windows.Controls.Border
+        $satir.Padding = New-Object Windows.Thickness(10, 7, 10, 7); $satir.CornerRadius = New-Object Windows.CornerRadius(6)
+        $satir.Margin = New-Object Windows.Thickness(0, 0, 0, 4)
+        $satir.Background = $script:Firca.ConvertFromString($(if ($enHizli -and $s.Adres -eq $enHizli.Adres -and $s.Port -eq $enHizli.Port) { '#1E3A2B' } else { '#1B1E24' }))
+        $g = New-Object Windows.Controls.Grid
+        foreach ($w in '*', 'Auto') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = (New-Object Windows.GridLengthConverter).ConvertFromString($w); $g.ColumnDefinitions.Add($cd) }
+        $sol = New-Object Windows.Controls.StackPanel; $sol.Orientation = 'Horizontal'
+        [void]$sol.Children.Add((Yeni-Metin $s.Ad '#E6E8EB' 13 'SemiBold'))
+        [void]$sol.Children.Add((Yeni-Metin ("   {0}:{1}" -f $s.Adres, $s.Port) '#6B7380' 12))
+        if ($s.Adres -eq $Mevcut) { [void]$sol.Children.Add((Yeni-Metin '   · şu an kullanılan' '#FBBF24' 12)) }
+        if ($s.Not) { [void]$sol.Children.Add((Yeni-Metin "   · $($s.Not)" '#9DB0D0' 12)) }
+        $ms = if ($null -eq $s.Ms) { Yeni-Metin 'yanıt yok' '#F87171' 13 } else { Yeni-Metin "$($s.Ms) ms" $(if ($s.Ms -le 20) { '#4ADE80' } elseif ($s.Ms -le 60) { '#FBBF24' } else { '#F87171' }) 13 'SemiBold' }
+        [Windows.Controls.Grid]::SetColumn($ms, 1)
+        [void]$g.Children.Add($sol); [void]$g.Children.Add($ms)
+        $satir.Child = $g
+        [void]$DnsSonucListesi.Children.Add($satir)
+    }
+}
+
+function Onayla([string]$Metin, [string]$Baslik = 'Araçlar') {
+    return ([System.Windows.MessageBox]::Show($pencere, $Metin, $Baslik, 'YesNo', 'Question') -eq 'Yes')
+}
+
+$BtnDnsOlc.Add_Click({
+    $DnsSonucListesi.Children.Clear()
+    $DnsOneriMetni.Text = 'Ölçülüyor…'; $DnsOneriKomutu.Text = ''; Guncelle-DnsKopyala
+    Calistir-ArkaPlan 'DNS sunucuları ölçülüyor…' $false @{} @'
+$d = Al-DnsDurumu
+$s = Olc-Dns (Al-DnsAdaylari $d.Gdpi $d.MevcutAdres $d.MevcutPort)
+$ArkaPlanSonuc = @{ Durum = $d; Sonuclar = $s; Oneri = (Al-DnsOneri $s $d.Gdpi $d.MevcutAdres) }
+'@ {
+        param($r)
+        if (-not $r) { $DnsOneriMetni.Text = 'Ölçüm tamamlanamadı; ayrıntı Kayıt bölümünde.'; return }
+        $DnsModMetni.Text = Dns-ModMetni $r.Durum
+        Ciz-DnsSonuclari $r.Sonuclar $r.Durum.MevcutAdres
+        $DnsOneriMetni.Text = $r.Oneri.Metin
+        $DnsOneriKomutu.Text = [string]$r.Oneri.Komut
+        Guncelle-DnsKopyala
+        Yaz-Log "> DNS testi: $($r.Oneri.Metin)" 'DeepSkyBlue'
+    }
+})
+
+$BtnDnsKopyala.Add_Click({
+    try { [Windows.Clipboard]::SetText($DnsOneriKomutu.Text); Yaz-Log 'Komut panoya kopyalandı.' 'LightGreen' }
+    catch { Yaz-Log "Panoya kopyalanamadı: $($_.Exception.Message)" 'Salmon' }
+})
+
+$BtnOnarSistem.Add_Click({
+    if (-not (Onayla "DISM ve ardından SFC çalıştırılacak. 10-30 dakika sürebilir ve bu sırada pencere kapatılamaz.`nDISM onarım dosyalarını Windows Update'ten indirir; Windows Update kısıtlıysa DISM başarısız olabilir, SFC yine çalışır.`n`nDevam edilsin mi?")) { return }
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'Sistem dosyaları onarılıyor (uzun sürer)…' $true @{} 'Onar-SistemDosyalari'
+})
+
+$BtnOnarPerf.Add_Click({
+    if (-not (Onayla "Performans sayaçları yeniden oluşturulacak ve WMI ile eşitlenecek.`n`nDevam edilsin mi?")) { return }
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'Performans sayaçları onarılıyor…' $false @{} 'Onar-PerfSayaclari'
+})
+
+$BtnSaat.Add_Click({
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'Saat eşitleniyor…' $false @{} 'Esitle-Saat'
+})
+
+$BtnTemizleGecici.Add_Click({
+    if (-not (Onayla "Temp, Windows\Temp ve çökme dökümü klasörlerindeki dosyalar silinecek. Kullanımdaki dosyalar atlanır.`nSilinen dosyalar GERİ ALINAMAZ.`n`nDevam edilsin mi?")) { return }
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'Geçici dosyalar temizleniyor…' $true @{} @'
+Yaz-Log '> Geçici dosyalar temizleniyor...' 'DeepSkyBlue'
+$b = Temizle-GeciciDosyalar
+Yaz-Log ("    {0:N1} MB açıldı (kullanımdaki dosyalar atlandı)." -f ($b / 1MB)) 'LightGreen'
+'@
+})
+
+$BtnDnsOnbellek.Add_Click({
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'DNS önbelleği temizleniyor…' $false @{} 'Temizle-DnsOnbellegi'
 })
 
 $pencere.Add_Closing({

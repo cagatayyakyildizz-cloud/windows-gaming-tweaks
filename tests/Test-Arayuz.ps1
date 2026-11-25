@@ -101,6 +101,36 @@ Goster-Kartlar
 Dogrula (-not (Gorunur 'ProfilSayfasi')) 'profil sayfası gizlenmeli'
 Dogrula ((Gorunur 'SecimDugmeleri') -and (Gorunur 'BtnUygula') -and (Gorunur 'KartKaydirici')) 'kart görünümü geri gelmeli'
 
+# Araclar sayfasi
+foreach ($a in 'AraclarGirisi','AraclarSayfasi','DnsModMetni','DnsSonucListesi','DnsOneriMetni','DnsOneriKomutu','BtnDnsOlc','BtnDnsKopyala',
+               'BtnOnarSistem','BtnOnarPerf','BtnSaat','BtnTemizleGecici','BtnDnsOnbellek') {
+    Dogrula ($null -ne $pencere.FindName($a)) "$a bulunamadı"
+}
+Goster-AraclarSayfasi
+Dogrula (Gorunur 'AraclarSayfasi') 'araçlar sayfası görünmeli'
+foreach ($a in 'ProfilSayfasi','KartKaydirici','AyrintiPaneli','SecimDugmeleri','BtnUygula') { Dogrula (-not (Gorunur $a)) "araçlar sayfasında $a gizli olmalı" }
+Dogrula (Gorunur 'BtnGeriAl') 'Geri al görünmeli'
+$sahteSonuc = @([pscustomobject]@{ Ad = 'AdGuard'; Adres = '94.140.14.14'; Port = 5353; Ms = 5; Not = 'reklam ve izleyici engeller' },
+                [pscustomobject]@{ Ad = 'Yandex'; Adres = '77.88.8.8'; Port = 1253; Ms = 78; Not = '' },
+                [pscustomobject]@{ Ad = 'Quad9'; Adres = '9.9.9.9'; Port = 9953; Ms = $null; Not = '' })
+Ciz-DnsSonuclari $sahteSonuc '77.88.8.8'
+$dl = $pencere.FindName('DnsSonucListesi')
+Dogrula ($dl.Children.Count -eq 3) "DNS satır sayısı $($dl.Children.Count)"
+function Tum-Metin($el) { if ($el -is [Windows.Controls.TextBlock]) { return $el.Text }; $t = @(); if ($el.Child) { $t += Tum-Metin $el.Child }; if ($el.Children) { foreach ($c in $el.Children) { $t += Tum-Metin $c } }; return ($t -join ' ') }
+Dogrula ((Tum-Metin $dl.Children[2]) -like '*yanıt yok*') "yanıtsız satır: $(Tum-Metin $dl.Children[2])"
+Dogrula ((Tum-Metin $dl.Children[1]) -like '*şu an*') "mevcut satır: $(Tum-Metin $dl.Children[1])"
+$pencere.FindName('DnsOneriKomutu').Text = ''
+Guncelle-DnsKopyala
+Dogrula (-not (Gorunur 'BtnDnsKopyala')) 'komut yokken Kopyala gizli olmalı'
+$pencere.FindName('DnsOneriKomutu').Text = 'goodbyedpi.exe -5'
+Guncelle-DnsKopyala
+Dogrula (Gorunur 'BtnDnsKopyala') 'komut varken Kopyala görünmeli'
+Goster-ProfilSayfasi
+Dogrula (-not (Gorunur 'AraclarSayfasi') -and (Gorunur 'ProfilSayfasi')) 'profil sayfasına geçiş'
+Goster-AraclarSayfasi
+Goster-Kartlar
+Dogrula (-not (Gorunur 'AraclarSayfasi') -and -not (Gorunur 'ProfilSayfasi') -and (Gorunur 'KartKaydirici')) 'kartlara dönüş'
+
 # Varsayilan boyut kucuk ekrana sigmali (1366x768 %125 ~ 1093x582 kullanilabilir alan)
 $alan = New-Object Windows.Rect(0, 0, 1093, 582)
 Sigdir-Pencere $alan

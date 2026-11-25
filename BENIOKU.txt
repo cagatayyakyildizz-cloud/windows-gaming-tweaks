@@ -20,6 +20,16 @@ bir bilgisayara tek tusla tasir.
 - "Benim ayarlarimi uygula": yalniz profildeki ayarlar uygulanir, digerlerine
   dokunulmaz. Once yedek alinir, Geri al ile donulebilir.
 
+Araclar
+-------
+Sol menudeki "Araclar" sayfasi hicbir ayari degistirmez.
+- DNS hiz testi: sunuculari olcer, en hizlisini onerir. GoodbyeDPI DNS'i
+  yonlendiriyorsa Windows DNS ayari etkisizdir; test o zaman GoodbyeDPI'in
+  kullanabilecegi sunuculari olcer ve .cmd dosyasina yazilacak satiri verir
+  (Kopyala). Dosyayi arac degistirmez.
+- Bakim: DISM + SFC onarimi, performans sayaci ve WMI onarimi, saat esitleme,
+  gecici dosya temizligi (geri alinamaz), DNS onbellegini temizleme.
+
 Kartlardaki durum rengi: yesil = tamami uygulanmis, sari = eksik var,
 gri = bu bilgisayarda yok. Ust seritte genel yuzde ve eksik sayisi yazar.
 
