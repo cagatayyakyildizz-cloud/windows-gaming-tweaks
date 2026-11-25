@@ -1014,6 +1014,135 @@ function Profil-Durumu($Profil) {
     return @{ Tamam = $tamam; Toplam = $toplam }
 }
 
+# ---------------------------------------------------------------------
+#  Araclar: DNS hiz testi (yalniz oneri; hicbir ayar degistirilmez)
+# ---------------------------------------------------------------------
+function Yeni-DnsAday($Ad, $Adres, $Port, $V6Adres, $V6Port, $Not = '') {
+    [pscustomobject]@{ Ad = $Ad; Adres = $Adres; Port = $Port; V6Adres = $V6Adres; V6Port = $V6Port; Not = $Not }
+}
+# GoodbyeDPI'in --dns-addr ile yonlendirebilecegi, 53 disi portta yanit veren sunucular
+$DnsAdaylariGdpi = @(
+    (Yeni-DnsAday 'Yandex' '77.88.8.8' 1253 '2a02:6b8::feed:0ff' 1253),
+    (Yeni-DnsAday 'AdGuard' '94.140.14.14' 5353 '2a10:50c0::ad1:ff' 5353 'reklam ve izleyici engeller'),
+    (Yeni-DnsAday 'AdGuard filtresiz' '94.140.14.140' 5353 '2a10:50c0::1:ff' 5353),
+    (Yeni-DnsAday 'OpenDNS' '208.67.222.222' 5353 '2620:119:35::35' 5353),
+    (Yeni-DnsAday 'Quad9' '9.9.9.9' 9953 '2620:fe::fe' 9953)
+)
+$DnsAdaylariNormal = @(
+    (Yeni-DnsAday 'Cloudflare' '1.1.1.1' 53 $null $null),
+    (Yeni-DnsAday 'Google' '8.8.8.8' 53 $null $null),
+    (Yeni-DnsAday 'Quad9' '9.9.9.9' 53 $null $null),
+    (Yeni-DnsAday 'AdGuard' '94.140.14.14' 53 $null $null 'reklam ve izleyici engeller'),
+    (Yeni-DnsAday 'OpenDNS' '208.67.222.222' 53 $null $null)
+)
+$DnsOlcumAlanlari = @('www.google.com', 'www.youtube.com', 'discord.com', 'steamcommunity.com', 'www.cloudflare.com')
+
+function Coz-GoodbyeDpi([string]$KomutSatiri) {
+    $s = @{ DnsAdres = $null; DnsPort = $null; V6Adres = $null; V6Port = $null }
+    if ($KomutSatiri -match '--dns-addr\s+(\S+)')   { $s.DnsAdres = $Matches[1] }
+    if ($KomutSatiri -match '--dns-port\s+(\d+)')   { $s.DnsPort = [int]$Matches[1] }
+    if ($KomutSatiri -match '--dnsv6-addr\s+(\S+)') { $s.V6Adres = $Matches[1] }
+    if ($KomutSatiri -match '--dnsv6-port\s+(\d+)') { $s.V6Port = [int]$Matches[1] }
+    return $s
+}
+
+# Komut satirindan exe yolunu atip "goodbyedpi.exe <argumanlar>" bicimine getirir
+function Gdpi-Argumanlari([string]$KomutSatiri) {
+    if ($KomutSatiri -match '(?i)goodbyedpi\.exe"?\s*(.*)$') { return (($Matches[1] -replace '\s+', ' ').Trim()) }
+    return (($KomutSatiri -replace '\s+', ' ').Trim())
+}
+
+function Al-GoodbyeDpi {
+    $p = Get-CimInstance Win32_Process -Filter "Name='goodbyedpi.exe'" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $p) { return @{ Calisiyor = $false; KomutSatiri = $null; Klasor = $null; CmdDosyasi = $null } }
+    $klasor = $null; $cmd = $null
+    if ($p.ExecutablePath) {
+        $klasor = Split-Path (Split-Path $p.ExecutablePath)
+        $calisan = Gdpi-Argumanlari $p.CommandLine
+        foreach ($f in @(Get-ChildItem -LiteralPath $klasor -Filter *.cmd -ErrorAction SilentlyContinue)) {
+            $satir = Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | Where-Object { $_ -match '(?i)goodbyedpi\.exe' } | Select-Object -First 1
+            if ($satir -and (Gdpi-Argumanlari $satir) -eq $calisan) { $cmd = $f.Name; break }
+        }
+    }
+    return @{ Calisiyor = $true; KomutSatiri = $p.CommandLine; Klasor = $klasor; CmdDosyasi = $cmd }
+}
+
+function Yeni-GdpiKomutu([string]$KomutSatiri, $Aday) {
+    $a = Gdpi-Argumanlari $KomutSatiri
+    $a = $a -replace '--dns-addr\s+\S+', "--dns-addr $($Aday.Adres)" -replace '--dns-port\s+\d+', "--dns-port $($Aday.Port)"
+    if ($Aday.V6Adres) {
+        $a = $a -replace '--dnsv6-addr\s+\S+', "--dnsv6-addr $($Aday.V6Adres)" -replace '--dnsv6-port\s+\d+', "--dnsv6-port $($Aday.V6Port)"
+    }
+    return "goodbyedpi.exe $a"
+}
+
+# Tek bir A sorgusu (UDP, ozel port destekli); ms ya da $null
+function Sor-Dns([string]$Sunucu, [int]$Port, [string]$Alan, [int]$ZamanAsimi = 1500) {
+    $id = Get-Random -Maximum 65535
+    $paket = New-Object System.Collections.Generic.List[byte]
+    $paket.AddRange([byte[]](($id -shr 8), ($id -band 255), 1, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+    foreach ($parca in $Alan.Split('.')) { $b = [Text.Encoding]::ASCII.GetBytes($parca); $paket.Add([byte]$b.Length); $paket.AddRange($b) }
+    $paket.AddRange([byte[]](0, 0, 1, 0, 1))
+    $u = New-Object Net.Sockets.UdpClient
+    try {
+        $u.Client.ReceiveTimeout = $ZamanAsimi
+        $u.Connect($Sunucu, $Port)
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        [void]$u.Send($paket.ToArray(), $paket.Count)
+        $uc = New-Object Net.IPEndPoint([Net.IPAddress]::Any, 0)
+        $yanit = $u.Receive([ref]$uc)
+        $ms = [int]$sw.ElapsedMilliseconds
+        if ($yanit.Length -ge 2 -and $yanit[0] -eq ($id -shr 8) -and $yanit[1] -eq ($id -band 255)) { return $ms }
+        return $null
+    } catch { return $null } finally { $u.Close() }
+}
+
+# Olculecek adaylar: moda gore liste + listede olmayan mevcut sunucu
+function Al-DnsAdaylari($Gdpi, [string]$MevcutAdres, [int]$MevcutPort = 53) {
+    $liste = if ($Gdpi.Calisiyor -and (Coz-GoodbyeDpi $Gdpi.KomutSatiri).DnsAdres) { @($DnsAdaylariGdpi) } else { @($DnsAdaylariNormal) }
+    if ($MevcutAdres -and -not ($liste | Where-Object { $_.Adres -eq $MevcutAdres -and $_.Port -eq $MevcutPort })) {
+        $liste += (Yeni-DnsAday 'Mevcut DNS' $MevcutAdres $MevcutPort $null $null)
+    }
+    return $liste
+}
+
+function Olc-Dns($Adaylar) {
+    $sonuc = foreach ($a in $Adaylar) {
+        $olcumler = @(foreach ($alan in $DnsOlcumAlanlari) { $m = Sor-Dns $a.Adres $a.Port $alan; if ($null -ne $m) { $m } }) | Sort-Object
+        $orta = if ($olcumler.Count) { [int]$olcumler[[int][Math]::Floor(($olcumler.Count - 1) / 2)] } else { $null }
+        [pscustomobject]@{ Ad = $a.Ad; Adres = $a.Adres; Port = $a.Port; Ms = $orta; Not = $a.Not }
+    }
+    $yanitli = @($sonuc | Where-Object { $null -ne $_.Ms } | Sort-Object Ms)
+    $yanitsiz = @($sonuc | Where-Object { $null -eq $_.Ms })
+    return @($yanitli + $yanitsiz)
+}
+
+function Sec-EnHizli($Sonuclar) {
+    return (@($Sonuclar | Where-Object { $null -ne $_.Ms } | Sort-Object Ms) | Select-Object -First 1)
+}
+
+function Al-DnsOneri($Sonuclar, $Gdpi, [string]$MevcutAdres) {
+    $en = Sec-EnHizli $Sonuclar
+    if (-not $en) {
+        return [pscustomobject]@{ Metin = 'Hiçbir DNS sunucusu yanıt vermedi, ölçüm yapılamadı. İnternet bağlantını kontrol et.'; Komut = $null }
+    }
+    $not = if ($en.Not) { " — $($en.Not)" } else { '' }
+    if ($en.Adres -eq $MevcutAdres) {
+        return [pscustomobject]@{ Metin = "Şu an zaten en hızlısını kullanıyorsun: $($en.Ad) ($($en.Ms) ms)."; Komut = $null }
+    }
+    $mevcut = $Sonuclar | Where-Object { $_.Adres -eq $MevcutAdres } | Select-Object -First 1
+    $mevcutMetin = if ($mevcut -and $null -ne $mevcut.Ms) { " Şu an kullandığın $($mevcut.Ad): $($mevcut.Ms) ms." } elseif ($MevcutAdres) { " Şu an kullandığın sunucu ($MevcutAdres) yanıt vermedi." } else { '' }
+    $gdpiDns = if ($Gdpi -and $Gdpi.Calisiyor) { (Coz-GoodbyeDpi $Gdpi.KomutSatiri).DnsAdres } else { $null }
+    if ($gdpiDns) {
+        $aday = $DnsAdaylariGdpi | Where-Object { $_.Adres -eq $en.Adres -and $_.Port -eq $en.Port } | Select-Object -First 1
+        if (-not $aday) { $aday = Yeni-DnsAday $en.Ad $en.Adres $en.Port $null $null }
+        $yer = if ($Gdpi.CmdDosyasi) { "$($Gdpi.CmdDosyasi) dosyasındaki goodbyedpi.exe satırını" } else { 'başlattığın .cmd dosyasında goodbyedpi.exe satırını' }
+        $metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin GoodbyeDPI bütün DNS sorgularını yönlendirdiği için Windows DNS ayarı etkisiz; değiştirmek istersen $yer aşağıdakiyle değiştir ve GoodbyeDPI'ı yeniden başlat. Araç hiçbir dosyayı değiştirmez."
+        return [pscustomobject]@{ Metin = $metin; Komut = (Yeni-GdpiKomutu $Gdpi.KomutSatiri $aday) }
+    }
+    return [pscustomobject]@{ Metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin Windows DNS ayarını değiştirmek istersen ağ bağdaştırıcısı ayarlarından yapabilirsin; araç DNS'i değiştirmez."; Komut = $null }
+}
+
 function Kontrol-Hepsi([switch]$DetayGoster) {
     [void](Kontrol-HepsiDurum -DetayGoster:$DetayGoster)
 }
