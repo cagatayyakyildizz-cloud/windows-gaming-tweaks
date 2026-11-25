@@ -58,4 +58,28 @@ $ms = Sor-Dns '94.140.14.14' 5353 'www.google.com'
 Dogrula ($null -eq $ms -or $ms -is [int] -or $ms -is [long]) "Sor-Dns dönüşü: $ms"
 Dogrula ($null -eq (Sor-Dns '192.0.2.1' 5353 'www.google.com' 300)) 'yanıtsız sunucu null olmalı'
 
+# Bakim: gecici dosya temizligi (kilitli dosya atlanir, klasor kalir)
+$klasor = Join-Path $env:TEMP 'oa-temizlik-test'
+Remove-Item $klasor -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Path (Join-Path $klasor 'alt') -Force | Out-Null
+[IO.File]::WriteAllBytes((Join-Path $klasor 'a.bin'), (New-Object byte[] 1024))
+[IO.File]::WriteAllBytes((Join-Path $klasor 'b.bin'), (New-Object byte[] 2048))
+[IO.File]::WriteAllBytes((Join-Path $klasor 'alt\c.bin'), (New-Object byte[] 512))
+$kilit = [IO.File]::Open((Join-Path $klasor 'b.bin'), 'Open', 'Read', 'None')
+try {
+    $silinen = Temizle-GeciciDosyalar @($klasor)
+    Dogrula ($silinen -eq 1536) "silinen bayt $silinen, 1536 bekleniyordu"
+    Dogrula (Test-Path (Join-Path $klasor 'b.bin')) 'kilitli dosya kalmalı'
+    Dogrula (-not (Test-Path (Join-Path $klasor 'a.bin')) -and -not (Test-Path (Join-Path $klasor 'alt\c.bin'))) 'kilitsiz dosyalar silinmeli'
+    Dogrula (Test-Path $klasor) 'klasörün kendisi kalmalı'
+} finally { $kilit.Close(); Remove-Item $klasor -Recurse -Force -ErrorAction SilentlyContinue }
+Dogrula ((Temizle-GeciciDosyalar @((Join-Path $env:TEMP 'oa-olmayan-klasor'))) -eq 0) 'olmayan klasör 0 döndürmeli'
+
+# Bakim: saat servisi yardimcilari (servis baslatilmaz)
+Dogrula ((Gecici-SaatStart 4) -eq 3 -and (Gecici-SaatStart 3) -eq 3 -and (Gecici-SaatStart 2) -eq 2) 'Gecici-SaatStart'
+Dogrula ((Al-ServisDurumu 'w32time').Start -is [int]) 'w32time Start okunamadı'
+foreach ($f in 'Onar-SistemDosyalari', 'Onar-PerfSayaclari', 'Esitle-Saat', 'Geri-ServisDurumu', 'Temizle-DnsOnbellegi') {
+    Dogrula ($null -ne (Get-Command $f -ErrorAction SilentlyContinue)) "$f tanımlı değil"
+}
+
 'TAMAM'

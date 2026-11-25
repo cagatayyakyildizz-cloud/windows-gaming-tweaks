@@ -1143,6 +1143,101 @@ function Al-DnsOneri($Sonuclar, $Gdpi, [string]$MevcutAdres) {
     return [pscustomobject]@{ Metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin Windows DNS ayarını değiştirmek istersen ağ bağdaştırıcısı ayarlarından yapabilirsin; araç DNS'i değiştirmez."; Komut = $null }
 }
 
+# ---------------------------------------------------------------------
+#  Araclar: bakim islemleri (arka planda calisir, ilerlemeyi loga yazar)
+# ---------------------------------------------------------------------
+# Harici komutu calistirir; ciktiyi dogru kod sayfasiyla okur
+function Calistir-Komut([string]$Exe, [string]$Argumanlar, [Text.Encoding]$Kodlama = $null) {
+    if (-not $Kodlama) { $Kodlama = [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage) }
+    $psi = New-Object Diagnostics.ProcessStartInfo($Exe, $Argumanlar)
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = $Kodlama; $psi.StandardErrorEncoding = $Kodlama
+    $p = [Diagnostics.Process]::Start($psi)
+    $hata = $p.StandardError.ReadToEndAsync()
+    $cikti = $p.StandardOutput.ReadToEnd()
+    $p.WaitForExit()
+    return @{ Kod = $p.ExitCode; Cikti = ($cikti + $hata.Result) }
+}
+
+# Ciktidaki ilerleme cubuklarini atip son anlamli satirlari loga yazar
+function Yaz-KomutOzeti([string]$Cikti, [int]$Satir = 3) {
+    $satirlar = @($Cikti -split "[\r\n]+" | ForEach-Object { ($_ -replace '\x00', '').Trim() } | Where-Object { $_ -and $_ -notmatch '^\[?[=\s\-]*\d+([.,]\d+)?%' })
+    foreach ($s in ($satirlar | Select-Object -Last $Satir)) { Yaz-Log "    $s" 'Gainsboro' }
+}
+
+function Onar-SistemDosyalari {
+    Yaz-Log '> Sistem dosyası onarımı: DISM (bileşen deposu) başlıyor. 10-30 dakika sürebilir...' 'DeepSkyBlue'
+    $d = Calistir-Komut 'dism.exe' '/Online /Cleanup-Image /RestoreHealth'
+    Yaz-KomutOzeti $d.Cikti
+    Yaz-Log ("    DISM çıkış kodu: {0}" -f $d.Kod) $(if ($d.Kod -eq 0) { 'LightGreen' } else { 'Gold' })
+    Yaz-Log '> SFC (sistem dosyası denetimi) başlıyor...' 'DeepSkyBlue'
+    $s = Calistir-Komut 'sfc.exe' '/scannow' ([Text.Encoding]::Unicode)
+    Yaz-KomutOzeti $s.Cikti 2
+    Yaz-Log ("    SFC çıkış kodu: {0}. Ayrıntılar: C:\Windows\Logs\CBS\CBS.log" -f $s.Kod) $(if ($s.Kod -eq 0) { 'LightGreen' } else { 'Gold' })
+}
+
+function Onar-PerfSayaclari {
+    Yaz-Log '> Performans sayaçları yeniden oluşturuluyor...' 'DeepSkyBlue'
+    $a = Calistir-Komut 'lodctr.exe' '/r'
+    $b = Calistir-Komut 'lodctr.exe' '/r'
+    Yaz-KomutOzeti $b.Cikti 1
+    $c = Calistir-Komut 'winmgmt.exe' '/resyncperf'
+    Yaz-Log ("    lodctr: {0}, winmgmt: {1}" -f $b.Kod, $c.Kod) $(if ($b.Kod -eq 0 -and $c.Kod -eq 0) { 'LightGreen' } else { 'Gold' })
+}
+
+function Al-ServisDurumu([string]$Ad) {
+    $start = (Get-ItemProperty -LiteralPath (Servis-Yolu $Ad) -ErrorAction SilentlyContinue).Start
+    $svc = Get-Service -Name $Ad -ErrorAction SilentlyContinue
+    return @{ Start = $(if ($null -ne $start) { [int]$start } else { $null }); Calisiyordu = [bool]($svc -and $svc.Status -eq 'Running') }
+}
+
+# Devre disi (4) servis gecici olarak elle baslatilabilir (3) yapilir
+function Gecici-SaatStart([int]$Start) { if ($Start -eq 4) { return 3 } else { return $Start } }
+
+function Geri-ServisDurumu([string]$Ad, [int]$Start, [bool]$Calisiyordu) {
+    if (-not $Calisiyordu) { Stop-Service -Name $Ad -Force -ErrorAction SilentlyContinue }
+    Set-ItemProperty -LiteralPath (Servis-Yolu $Ad) -Name Start -Value $Start -Type DWord -ErrorAction SilentlyContinue
+}
+
+function Esitle-Saat {
+    Yaz-Log '> Saat eşitleniyor...' 'DeepSkyBlue'
+    $d = Al-ServisDurumu 'w32time'
+    if ($null -eq $d.Start) { Yaz-Log '    Windows Zaman servisi (w32time) bu bilgisayarda yok.' 'Salmon'; return }
+    try {
+        $gecici = Gecici-SaatStart $d.Start
+        if ($gecici -ne $d.Start) { Set-ItemProperty -LiteralPath (Servis-Yolu 'w32time') -Name Start -Value $gecici -Type DWord }
+        Start-Service -Name 'w32time' -ErrorAction Stop
+        $r = Calistir-Komut 'w32tm.exe' '/resync /force'
+        Yaz-KomutOzeti $r.Cikti 2
+        Yaz-Log ("    Saat: {0:dd.MM.yyyy HH:mm:ss}" -f (Get-Date)) $(if ($r.Kod -eq 0) { 'LightGreen' } else { 'Gold' })
+    } catch {
+        Yaz-Log "    Eşitlenemedi: $($_.Exception.Message)" 'Salmon'
+    } finally {
+        Geri-ServisDurumu 'w32time' $d.Start $d.Calisiyordu
+    }
+}
+
+function Temizle-GeciciDosyalar([string[]]$Klasorler = @($env:TEMP, "$env:SystemRoot\Temp", "$env:LOCALAPPDATA\CrashDumps")) {
+    [long]$toplam = 0
+    foreach ($k in $Klasorler) {
+        if (-not $k -or -not (Test-Path -LiteralPath $k)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $k -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+            try { $boy = $f.Length; Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $toplam += $boy } catch {}
+        }
+        # Bosalan alt klasorleri sil (en derinden baslayarak); klasorun kendisi kalir
+        foreach ($d in @(Get-ChildItem -LiteralPath $k -Recurse -Directory -Force -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Length } -Descending)) {
+            if (-not (Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    return $toplam
+}
+
+function Temizle-DnsOnbellegi {
+    $r = Calistir-Komut 'ipconfig.exe' '/flushdns'
+    Yaz-Log ('> DNS önbelleği temizlendi.' + $(if ($r.Kod -ne 0) { " (çıkış kodu $($r.Kod))" } else { '' })) $(if ($r.Kod -eq 0) { 'LightGreen' } else { 'Gold' })
+}
+
 function Kontrol-Hepsi([switch]$DetayGoster) {
     [void](Kontrol-HepsiDurum -DetayGoster:$DetayGoster)
 }
