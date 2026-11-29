@@ -56,7 +56,12 @@ Dogrula ($null -eq $normal.Komut -and $normal.Metin -like '*AdGuard*') "normal m
 # Canli ag (hata firlatmamali)
 $ms = Sor-Dns '94.140.14.14' 5353 'www.google.com'
 Dogrula ($null -eq $ms -or $ms -is [int] -or $ms -is [long]) "Sor-Dns dönüşü: $ms"
-Dogrula ($null -eq (Sor-Dns '192.0.2.1' 5353 'www.google.com' 300)) 'yanıtsız sunucu null olmalı'
+# GoodbyeDPI --dns-addr ile DNS'i yonlendirirken her adrese giden sorguyu kendisi yanitlar; o zaman bu kontrol anlamsiz
+if (Get-Process goodbyedpi -ErrorAction SilentlyContinue) {
+    Write-Output 'ATLANDI: GoodbyeDPI çalışıyor, DNS sorgularını yanıtladığı için "yanıtsız sunucu" kontrolü yapılamaz'
+} else {
+    Dogrula ($null -eq (Sor-Dns '192.0.2.1' 5353 'www.google.com' 300)) 'yanıtsız sunucu null olmalı'
+}
 
 # Bakim: gecici dosya temizligi (kilitli dosya atlanir, klasor kalir)
 $klasor = Join-Path $env:TEMP 'oa-temizlik-test'
