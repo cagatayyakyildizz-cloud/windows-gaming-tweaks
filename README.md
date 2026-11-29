@@ -20,7 +20,8 @@ Sol menünün en üstündeki **★ Benim ayarlarım** sayfası, kendi kurulumunu
 
 Sol menüdeki **⚙ Araçlar** sayfası hiçbir ayarı değiştirmez:
 
-- **DNS hız testi:** Sunucuların gecikmesini ölçer ve en hızlısını önerir. GoodbyeDPI `--dns-addr` ile DNS'i yönlendiriyorsa Windows DNS ayarı (ve `DNS: Cloudflare` grubu) etkisizdir; bu durumda test, GoodbyeDPI'ın yönlendirebileceği sunucuları kendi portlarından ölçer (Yandex 1253, AdGuard 5353, OpenDNS 5353, Quad9 9953) ve `.cmd` dosyasına yazılacak satırı **Kopyala** düğmesiyle verir. Dosyayı araç değiştirmez.
+- **DNS hız testi:** Sunucuların gecikmesini ölçer ve en hızlısını önerir. GoodbyeDPI `--dns-addr` ile DNS'i yönlendiriyorsa Windows DNS ayarı (ve `DNS: Cloudflare` grubu) etkisizdir; bu durumda test, GoodbyeDPI'ın yönlendirebileceği sunucuları kendi portlarından ölçer (Yandex 1253, AdGuard 5353, OpenDNS 5353, Quad9 9953). UDP sorgusunu araya giren biri (GoodbyeDPI ya da internet sağlayıcısı) yanıtlıyorsa o porttaki sunucular TCP ile ölçülür, böylece sahte 1–2 ms sonuçlar çıkmaz. Fark ölçüm hatası kadarsa (3 ms veya %15'ten az) değişiklik önerilmez.
+- **Uygula (DNS):** Önerilen sunucuyu bilgisayara uygular. GoodbyeDPI modunda başlattığın `.cmd` dosyası `Yedekler/` klasörüne kopyalanır, içindeki `goodbyedpi.exe` satırının DNS ayarları değiştirilir ve GoodbyeDPI yeniden başlatılır. Normal modda bağlı ağ kartlarının DNS'i en hızlı iki sunucu yapılır. İki durumda da yedek JSON'u yazılır, **Geri al** ile eski haline dönülür.
 - **Bakım:** sistem dosyası onarımı (DISM + SFC), performans sayacı ve WMI onarımı, saat eşitleme (zaman servisi sonra eski haline döner), geçici dosya temizliği (geri alınamaz), DNS önbelleğini temizleme.
 
 ### Pencere

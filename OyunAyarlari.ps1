@@ -1067,13 +1067,32 @@ function Al-GoodbyeDpi {
     return @{ Calisiyor = $true; KomutSatiri = $p.CommandLine; Klasor = $klasor; CmdDosyasi = $cmd }
 }
 
-function Yeni-GdpiKomutu([string]$KomutSatiri, $Aday) {
-    $a = Gdpi-Argumanlari $KomutSatiri
-    $a = $a -replace '--dns-addr\s+\S+', "--dns-addr $($Aday.Adres)" -replace '--dns-port\s+\d+', "--dns-port $($Aday.Port)"
-    if ($Aday.V6Adres) {
-        $a = $a -replace '--dnsv6-addr\s+\S+', "--dnsv6-addr $($Aday.V6Adres)" -replace '--dnsv6-port\s+\d+', "--dnsv6-port $($Aday.V6Port)"
+# Bir metindeki --dns-addr/--dns-port (ve varsa --dnsv6-*) degerlerini adayinkilerle degistirir.
+# Port yazmiyorsa (GoodbyeDPI varsayilani 53) adresin hemen arkasina eklenir; v6 satiri yoksa eklenmez.
+function Degistir-GdpiDns([string]$Metin, $Aday) {
+    $t = $Metin -replace '--dns-addr\s+\S+', "--dns-addr $($Aday.Adres)"
+    if ($t -match '--dns-port\s+\d+') { $t = $t -replace '--dns-port\s+\d+', "--dns-port $($Aday.Port)" }
+    else { $t = $t -replace '(--dns-addr\s+\S+)', "`$1 --dns-port $($Aday.Port)" }
+    if ($Aday.V6Adres -and $t -match '--dnsv6-addr\s+\S+') {
+        $t = $t -replace '--dnsv6-addr\s+\S+', "--dnsv6-addr $($Aday.V6Adres)"
+        if ($t -match '--dnsv6-port\s+\d+') { $t = $t -replace '--dnsv6-port\s+\d+', "--dnsv6-port $($Aday.V6Port)" }
+        else { $t = $t -replace '(--dnsv6-addr\s+\S+)', "`$1 --dnsv6-port $($Aday.V6Port)" }
     }
-    return "goodbyedpi.exe $a"
+    return $t
+}
+
+function Yeni-GdpiKomutu([string]$KomutSatiri, $Aday) {
+    return "goodbyedpi.exe $(Degistir-GdpiDns (Gdpi-Argumanlari $KomutSatiri) $Aday)"
+}
+
+# .cmd dosyasinin satirlari: --dns-addr iceren ilk goodbyedpi.exe satiri degisir, gerisi (start oneki dahil) aynen kalir
+function Yeni-GdpiCmdSatirlari([string[]]$Satirlar, $Aday) {
+    $degisti = $false
+    $yeni = foreach ($s in $Satirlar) {
+        if (-not $degisti -and $s -match '(?i)goodbyedpi\.exe' -and $s -match '--dns-addr\s+\S+') { $degisti = $true; Degistir-GdpiDns $s $Aday }
+        else { $s }
+    }
+    return [pscustomobject]@{ Satirlar = @($yeni); Degisti = $degisti }
 }
 
 # Yanit: kimlik eslesmeli, yanit bayragi (QR) olmali, hata kodu (RCODE) 0 olmali; REFUSED/SERVFAIL basari sayilmaz
@@ -1104,6 +1123,40 @@ function Sor-Dns([string]$Sunucu, [int]$Port, [string]$Alan, [int]$ZamanAsimi = 
     } catch { return $null } finally { $u.Close() }
 }
 
+# TCP uzerinden DNS sorgusu. Baglanti kurulduktan SONRAKI sorgu suresini dondurur (UDP olcumuyle kiyaslanabilir).
+# GoodbyeDPI yalniz UDP sorgularini yonlendirdigi icin, UDP'si yonlendirilen portlar bununla olculur.
+function Sor-DnsTcp([string]$Sunucu, [int]$Port, [string]$Alan, [int]$ZamanAsimi = 1500) {
+    $id = Get-Random -Maximum 65535
+    $paket = New-Object System.Collections.Generic.List[byte]
+    $paket.AddRange([byte[]](($id -shr 8), ($id -band 255), 1, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+    foreach ($parca in $Alan.Split('.')) { $b = [Text.Encoding]::ASCII.GetBytes($parca); $paket.Add([byte]$b.Length); $paket.AddRange($b) }
+    $paket.AddRange([byte[]](0, 0, 1, 0, 1))
+    $t = New-Object Net.Sockets.TcpClient
+    try {
+        $c = $t.BeginConnect($Sunucu, $Port, $null, $null)
+        if (-not $c.AsyncWaitHandle.WaitOne($ZamanAsimi)) { return $null }
+        $t.EndConnect($c)
+        $akis = $t.GetStream(); $akis.ReadTimeout = $ZamanAsimi
+        $veri = [byte[]](@([byte]($paket.Count -shr 8), [byte]($paket.Count -band 255)) + $paket.ToArray())
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $akis.Write($veri, 0, $veri.Length)
+        $uz = New-Object byte[] 2
+        if ($akis.Read($uz, 0, 2) -ne 2) { return $null }
+        $n = ($uz[0] * 256) + $uz[1]
+        $yanit = New-Object byte[] $n; $okunan = 0
+        while ($okunan -lt $n) { $k = $akis.Read($yanit, $okunan, $n - $okunan); if ($k -le 0) { return $null }; $okunan += $k }
+        $ms = [int]$sw.ElapsedMilliseconds
+        if (Gecerli-DnsYaniti $yanit $id) { return $ms }
+        return $null
+    } catch { return $null } finally { $t.Close() }
+}
+
+# Bu porta giden UDP DNS sorgulari araya giren biri (GoodbyeDPI, ISS) tarafindan yanitlaniyor mu?
+# Hicbir sunucunun olmadigi belge adresi (192.0.2.1, RFC 5737) yanit veriyorsa port "yonlendirilmis" sayilir.
+function Yonlendirilmis-Port([int]$Port) {
+    return ($null -ne (Sor-Dns '192.0.2.1' $Port 'www.google.com' 400))
+}
+
 # Olculecek adaylar: moda gore liste + listede olmayan mevcut sunucu
 function Al-DnsAdaylari($Gdpi, [string]$MevcutAdres, [int]$MevcutPort = 53) {
     $liste = if ($Gdpi.Calisiyor -and (Coz-GoodbyeDpi $Gdpi.KomutSatiri).DnsAdres) { @($DnsAdaylariGdpi) } else { @($DnsAdaylariNormal) }
@@ -1114,10 +1167,16 @@ function Al-DnsAdaylari($Gdpi, [string]$MevcutAdres, [int]$MevcutPort = 53) {
 }
 
 function Olc-Dns($Adaylar) {
+    $yonlu = @{}
+    foreach ($p in @($Adaylar | ForEach-Object { [int]$_.Port } | Select-Object -Unique)) { $yonlu[$p] = Yonlendirilmis-Port $p }
     $sonuc = foreach ($a in $Adaylar) {
-        $olcumler = @(foreach ($alan in $DnsOlcumAlanlari) { $m = Sor-Dns $a.Adres $a.Port $alan; if ($null -ne $m) { $m } }) | Sort-Object
+        $tcp = $yonlu[[int]$a.Port]
+        $olcumler = @(foreach ($alan in $DnsOlcumAlanlari) {
+            $m = if ($tcp) { Sor-DnsTcp $a.Adres $a.Port $alan } else { Sor-Dns $a.Adres $a.Port $alan }
+            if ($null -ne $m) { $m }
+        }) | Sort-Object
         $orta = if ($olcumler.Count) { [int]$olcumler[[int][Math]::Floor(($olcumler.Count - 1) / 2)] } else { $null }
-        [pscustomobject]@{ Ad = $a.Ad; Adres = $a.Adres; Port = $a.Port; Ms = $orta; Not = $a.Not }
+        [pscustomobject]@{ Ad = $a.Ad; Adres = $a.Adres; Port = $a.Port; Ms = $orta; Not = $a.Not; Yontem = $(if ($tcp) { 'TCP' } else { 'UDP' }) }
     }
     $yanitli = @($sonuc | Where-Object { $null -ne $_.Ms } | Sort-Object Ms)
     $yanitsiz = @($sonuc | Where-Object { $null -eq $_.Ms })
@@ -1138,16 +1197,83 @@ function Al-DnsOneri($Sonuclar, $Gdpi, [string]$MevcutAdres) {
         return [pscustomobject]@{ Metin = "Şu an zaten en hızlısını kullanıyorsun: $($en.Ad) ($($en.Ms) ms)."; Komut = $null }
     }
     $mevcut = $Sonuclar | Where-Object { $_.Adres -eq $MevcutAdres } | Select-Object -First 1
+    # Olcum gurultusu: en hizli, mevcuttan en az 3 ms ve %15 daha hizli degilse degistirmeye degmez
+    if ($mevcut -and $null -ne $mevcut.Ms -and ($mevcut.Ms - $en.Ms) -lt [Math]::Max(3, $mevcut.Ms * 0.15)) {
+        return [pscustomobject]@{ Metin = "Şu an zaten en hızlısını kullanıyorsun sayılır: $($mevcut.Ad) ($($mevcut.Ms) ms). En hızlı ölçülen $($en.Ad) ($($en.Ms) ms); aradaki fark ölçüm hatası kadar, değiştirmeye değmez."; Komut = $null; Mod = $null; Aday = $en; Sunucular = $null }
+    }
     $mevcutMetin = if ($mevcut -and $null -ne $mevcut.Ms) { " Şu an kullandığın $($mevcut.Ad): $($mevcut.Ms) ms." } elseif ($MevcutAdres) { " Şu an kullandığın sunucu ($MevcutAdres) yanıt vermedi." } else { '' }
     $gdpiDns = if ($Gdpi -and $Gdpi.Calisiyor) { (Coz-GoodbyeDpi $Gdpi.KomutSatiri).DnsAdres } else { $null }
     if ($gdpiDns) {
         $aday = $DnsAdaylariGdpi | Where-Object { $_.Adres -eq $en.Adres -and $_.Port -eq $en.Port } | Select-Object -First 1
         if (-not $aday) { $aday = Yeni-DnsAday $en.Ad $en.Adres $en.Port $null $null }
-        $yer = if ($Gdpi.CmdDosyasi) { "$($Gdpi.CmdDosyasi) dosyasındaki goodbyedpi.exe satırını" } else { 'başlattığın .cmd dosyasında goodbyedpi.exe satırını' }
-        $metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin GoodbyeDPI bütün DNS sorgularını yönlendirdiği için Windows DNS ayarı etkisiz; değiştirmek istersen $yer aşağıdakiyle değiştir ve GoodbyeDPI'ı yeniden başlat. Araç hiçbir dosyayı değiştirmez."
-        return [pscustomobject]@{ Metin = $metin; Komut = (Yeni-GdpiKomutu $Gdpi.KomutSatiri $aday) }
+        $komut = Yeni-GdpiKomutu $Gdpi.KomutSatiri $aday
+        if ($Gdpi.CmdDosyasi -and $Gdpi.Klasor) {
+            $metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin GoodbyeDPI bütün DNS sorgularını yönlendirdiği için Windows DNS ayarı etkisiz. Uygula: $($Gdpi.CmdDosyasi) dosyası Yedekler klasörüne kopyalanır, içindeki goodbyedpi.exe satırı aşağıdakiyle değiştirilir ve GoodbyeDPI yeniden başlatılır."
+            return [pscustomobject]@{ Metin = $metin; Komut = $komut; Mod = 'gdpi'; Aday = $aday; Sunucular = $null }
+        }
+        $metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin GoodbyeDPI bütün DNS sorgularını yönlendirdiği için Windows DNS ayarı etkisiz. Başlattığın .cmd dosyası bulunamadı; değiştirmek istersen başlattığın .cmd dosyasında goodbyedpi.exe satırını aşağıdakiyle değiştir ve GoodbyeDPI'ı yeniden başlat."
+        return [pscustomobject]@{ Metin = $metin; Komut = $komut; Mod = $null; Aday = $aday; Sunucular = $null }
     }
-    return [pscustomobject]@{ Metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin Windows DNS ayarını değiştirmek istersen ağ bağdaştırıcısı ayarlarından yapabilirsin; araç DNS'i değiştirmez."; Komut = $null }
+    # Windows: en hizli + (varsa) ikinci en hizli farkli sunucu, ikisi de 53. port
+    $sunucular = @(@($Sonuclar | Where-Object { $null -ne $_.Ms -and $_.Port -eq 53 } | Sort-Object Ms | ForEach-Object { $_.Adres }) | Select-Object -Unique -First 2)
+    if (-not $sunucular -or $sunucular[0] -ne $en.Adres) {
+        return [pscustomobject]@{ Metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin"; Komut = $null; Mod = $null; Aday = $en; Sunucular = $null }
+    }
+    $ikinci = if ($sunucular.Count -gt 1) { " (yedek: $($sunucular[1]))" } else { '' }
+    $metin = "En hızlısı $($en.Ad) ($($en.Ms) ms)$not.$mevcutMetin Uygula: bağlı ağ kartlarının DNS'i $($sunucular[0])$ikinci yapılır; eski ayar Yedekler klasörüne kaydedilir, Geri al ile dönülür."
+    return [pscustomobject]@{ Metin = $metin; Komut = $null; Mod = 'windows'; Aday = $en; Sunucular = $sunucular }
+}
+
+# Oneriyi bilgisayara uygular. Eski hali Yedekler\ altina "Geri al" ile okunabilen JSON olarak kaydedilir.
+function Kaydet-AracYedegi($Kayitlar, [string]$Grup) {
+    if (-not (Test-Path $YedekKlasoru)) { New-Item $YedekKlasoru -ItemType Directory | Out-Null }
+    $dosya = Join-Path $YedekKlasoru ("yedek-{0}-{1}.json" -f $env:COMPUTERNAME, (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    [ordered]@{
+        Surum = $script:Surum; Tarih = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); Bilgisayar = $env:COMPUTERNAME
+        Windows = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
+        Gruplar = @($Grup); Kayitlar = @($Kayitlar)
+    } | ConvertTo-Json -Depth 6 | Set-Content -Path $dosya -Encoding UTF8
+    Yaz-Log "Yedek kaydedildi: $dosya" 'LightGreen'
+    return $dosya
+}
+
+# GoodbyeDPI'i kapatip .cmd dosyasini yeniden calistirir; yeni surec gorulurse $true
+function Yeniden-BaslatGdpi([string]$CmdYolu) {
+    Get-Process goodbyedpi -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 20 -and (Get-Process goodbyedpi -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
+    Start-Process -FilePath $env:ComSpec -ArgumentList ('/c ""' + $CmdYolu + '""') -WorkingDirectory (Split-Path $CmdYolu) -WindowStyle Hidden
+    for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Milliseconds 250; if (Get-Process goodbyedpi -ErrorAction SilentlyContinue) { return $true } }
+    return $false
+}
+
+function Uygula-DnsOnerisi($Oneri, $Gdpi) {
+    if ($Oneri.Mod -eq 'gdpi') {
+        $yol = Join-Path $Gdpi.Klasor $Gdpi.CmdDosyasi
+        $r = Yeni-GdpiCmdSatirlari @(Get-Content -LiteralPath $yol) $Oneri.Aday
+        if (-not $r.Degisti) { Yaz-Log "> $($Gdpi.CmdDosyasi) içinde --dns-addr içeren goodbyedpi.exe satırı yok; değişiklik yapılmadı." 'Salmon'; return $false }
+        if (-not (Test-Path $YedekKlasoru)) { New-Item $YedekKlasoru -ItemType Directory | Out-Null }
+        $kopya = Join-Path $YedekKlasoru ("gdpi-{0}-{1}" -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $Gdpi.CmdDosyasi)
+        Copy-Item -LiteralPath $yol -Destination $kopya
+        [void](Kaydet-AracYedegi @(@{ Tur = 'GdpiCmd'; Yol = $yol; Kopya = $kopya }) "DNS: GoodbyeDPI -> $($Oneri.Aday.Ad)")
+        Set-Content -LiteralPath $yol -Value $r.Satirlar -Encoding Default
+        Yaz-Log "> $($Gdpi.CmdDosyasi) güncellendi: DNS $($Oneri.Aday.Ad) ($($Oneri.Aday.Adres):$($Oneri.Aday.Port))" 'LightGreen'
+        if (Yeniden-BaslatGdpi $yol) { Yaz-Log '> GoodbyeDPI yeni DNS ile yeniden başlatıldı.' 'LightGreen' }
+        else { Yaz-Log "> GoodbyeDPI yeniden başlatılamadı; $($Gdpi.CmdDosyasi) dosyasını yönetici olarak elle çalıştır." 'Salmon'; ipconfig /flushdns | Out-Null; return $false }
+    } elseif ($Oneri.Mod -eq 'windows') {
+        $yedek = New-Object System.Collections.ArrayList
+        foreach ($k in @(DNS-Kartlari)) {
+            $simdi = @((Get-DnsClientServerAddress -InterfaceIndex $k.ifIndex -AddressFamily IPv4).ServerAddresses)
+            if (($simdi -join ',') -eq ($Oneri.Sunucular -join ',')) { continue }
+            $statik = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($k.InterfaceGuid)" -ErrorAction SilentlyContinue).NameServer
+            $yedek.Add(@{ Tur = 'DNS'; Kart = $k.Name; Statik = [bool]$statik; Sunucular = $simdi }) | Out-Null
+            Set-DnsClientServerAddress -InterfaceIndex $k.ifIndex -ServerAddresses @($Oneri.Sunucular)
+            Yaz-Log "> $($k.Name): DNS $($Oneri.Sunucular -join ', ') yapıldı." 'LightGreen'
+        }
+        if ($yedek.Count -eq 0) { Yaz-Log '> Kartlar zaten bu DNS sunucularını kullanıyor.' 'Gray' }
+        else { [void](Kaydet-AracYedegi $yedek.ToArray() "DNS: $($Oneri.Aday.Ad)") }
+    } else { Yaz-Log '> Bu öneri otomatik uygulanamıyor.' 'Gold'; return $false }
+    ipconfig /flushdns | Out-Null
+    return $true
 }
 
 # ---------------------------------------------------------------------
@@ -1274,7 +1400,7 @@ function Al-DnsDurumu {
 function Dns-ModMetni($Durum) {
     $adres = if ($Durum.MevcutAdres) { $Durum.MevcutAdres } else { 'bilinmiyor' }
     switch ($Durum.Mod) {
-        'gdpi' { return "GoodbyeDPI açık ve bütün DNS sorgularını $($adres):$($Durum.MevcutPort) adresine yönlendiriyor. Bu yüzden Windows DNS ayarı (ve araçtaki ""DNS: Cloudflare"" grubu) şu an etkisiz. Ölçüm, GoodbyeDPI'ın yönlendirebileceği sunucularla kendi portlarından yapılır." }
+        'gdpi' { return "GoodbyeDPI açık ve bütün DNS sorgularını $($adres):$($Durum.MevcutPort) adresine yönlendiriyor. Bu yüzden Windows DNS ayarı (ve araçtaki ""DNS: Cloudflare"" grubu) şu an etkisiz. Ölçüm, GoodbyeDPI'ın yönlendirebileceği sunucularla kendi portlarından yapılır; UDP sorgusunu GoodbyeDPI'ın kendisi yanıtladığı portlar TCP ile ölçülür." }
         'gdpi-yonlendirmesiz' { return "GoodbyeDPI açık ama DNS yönlendirmesi yok. Kullandığın DNS: $adres. Ölçüm 53. porttan yapılır." }
         default { return "Kullandığın DNS: $adres. Ölçüm 53. porttan yapılır." }
     }
@@ -1400,6 +1526,16 @@ function GeriAl-Yedek($Dosya) {
                         if ($k.Statik) { Set-DnsClientServerAddress -InterfaceIndex $kart.ifIndex -ServerAddresses @($k.Sunucular) }
                         else { Set-DnsClientServerAddress -InterfaceIndex $kart.ifIndex -ResetServerAddresses }
                     }
+                }
+                'GdpiCmd' {
+                    if (Test-Path -LiteralPath $k.Kopya) {
+                        Copy-Item -LiteralPath $k.Kopya -Destination $k.Yol -Force
+                        Yaz-Log "    $(Split-Path $k.Yol -Leaf) eski haline döndü." 'Gray'
+                        if (Get-Process goodbyedpi -ErrorAction SilentlyContinue) {
+                            if (Yeniden-BaslatGdpi $k.Yol) { Yaz-Log '    GoodbyeDPI eski DNS ile yeniden başlatıldı.' 'Gray' }
+                            else { Yaz-Log "    GoodbyeDPI yeniden başlatılamadı; $(Split-Path $k.Yol -Leaf) dosyasını elle çalıştır." 'Salmon' }
+                        }
+                    } else { Yaz-Log "    Yedek kopyası bulunamadı: $($k.Kopya)" 'Salmon' }
                 }
                 'AutoTuning' {
                     $hedef = if ([string]::IsNullOrWhiteSpace($k.Deger)) { 'normal' } else { $k.Deger.ToLowerInvariant() }
@@ -1663,6 +1799,7 @@ $ScriptYolu = $MyInvocation.MyCommand.Path
               <StackPanel x:Name="DnsSonucListesi" Margin="0,14,0,0"/>
               <TextBlock x:Name="DnsOneriMetni" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="#C9CED6" LineHeight="19"/>
               <DockPanel Margin="0,10,0,0">
+                <Button x:Name="BtnDnsUygula" DockPanel.Dock="Right" Style="{StaticResource BirincilDugme}" Margin="8,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Content="Uygula"/>
                 <Button x:Name="BtnDnsKopyala" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="8,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Content="Kopyala"/>
                 <TextBox x:Name="DnsOneriKomutu" IsReadOnly="True" Background="#0D0F12" Foreground="Gainsboro" BorderThickness="0"
                          FontFamily="Consolas" FontSize="12" Padding="8,6" TextWrapping="Wrap" Visibility="Collapsed"/>
@@ -1781,7 +1918,7 @@ foreach ($ad in 'AltBaslik','OzetMetni','BtnKontrol','KategoriListesi','KartKayd
                 'LogAlani','LogKutusu','DurumMetni','Ilerleme','ProfilGirisi','ProfilSayfasi','ProfilBilgi','ProfilDurum',
                 'ProfilGrupOzeti','BtnProfilUygula','BtnProfilYenile','SecimDugmeleri','AyrintiPaneli',
                 'AraclarGirisi','AraclarSayfasi','DnsModMetni','DnsSonucListesi','DnsOneriMetni','DnsOneriKomutu','BtnDnsOlc',
-                'BtnDnsKopyala','BtnOnarSistem','BtnOnarPerf','BtnSaat','BtnTemizleGecici','BtnDnsOnbellek') {
+                'BtnDnsKopyala','BtnDnsUygula','BtnOnarSistem','BtnOnarPerf','BtnSaat','BtnTemizleGecici','BtnDnsOnbellek') {
     Set-Variable -Name $ad -Value $pencere.FindName($ad)
 }
 $AltBaslik.Text = "Sürüm $($script:Surum) · her uygulamadan önce mevcut değerler Yedekler klasörüne kaydedilir"
@@ -1939,7 +2076,7 @@ $script:Zamanlayici.Interval = [TimeSpan]::FromMilliseconds(50)
 
 function Kilitle([bool]$k, [string]$Durum = 'Hazır.') {
     $script:Kilitli = $k
-    foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme, $BtnProfilUygula, $BtnProfilYenile, $BtnDnsOlc, $BtnOnarSistem, $BtnOnarPerf, $BtnSaat, $BtnTemizleGecici, $BtnDnsOnbellek) { $b.IsEnabled = -not $k }
+    foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme, $BtnProfilUygula, $BtnProfilYenile, $BtnDnsOlc, $BtnDnsUygula, $BtnOnarSistem, $BtnOnarPerf, $BtnSaat, $BtnTemizleGecici, $BtnDnsOnbellek) { $b.IsEnabled = -not $k }
     foreach ($c in $KartKabi.Children) { $c.FindName('KartAnahtar').IsEnabled = -not $k }
     $Ilerleme.Visibility = if ($k) { 'Visible' } else { 'Collapsed' }
     $DurumMetni.Text = $Durum
@@ -2163,6 +2300,7 @@ function Guncelle-DnsKopyala {
     $var = -not [string]::IsNullOrWhiteSpace($DnsOneriKomutu.Text)
     $DnsOneriKomutu.Visibility = if ($var) { 'Visible' } else { 'Collapsed' }
     $BtnDnsKopyala.Visibility = if ($var) { 'Visible' } else { 'Collapsed' }
+    $BtnDnsUygula.Visibility = if ($script:DnsSonuc -and $script:DnsSonuc.Oneri.Mod) { 'Visible' } else { 'Collapsed' }
 }
 
 function Yeni-Metin([string]$Metin, [string]$Renk = '#E6E8EB', [double]$Boyut = 13, [string]$Kalin = 'Normal') {
@@ -2184,7 +2322,7 @@ function Ciz-DnsSonuclari($Sonuclar, [string]$Mevcut) {
         foreach ($w in '*', 'Auto') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = (New-Object Windows.GridLengthConverter).ConvertFromString($w); $g.ColumnDefinitions.Add($cd) }
         $sol = New-Object Windows.Controls.StackPanel; $sol.Orientation = 'Horizontal'
         [void]$sol.Children.Add((Yeni-Metin $s.Ad '#E6E8EB' 13 'SemiBold'))
-        [void]$sol.Children.Add((Yeni-Metin ("   {0}:{1}" -f $s.Adres, $s.Port) '#6B7380' 12))
+        [void]$sol.Children.Add((Yeni-Metin ("   {0}:{1}{2}" -f $s.Adres, $s.Port, $(if ($s.Yontem -eq 'TCP') { ' (TCP)' } else { '' })) '#6B7380' 12))
         if ($s.Adres -eq $Mevcut) { [void]$sol.Children.Add((Yeni-Metin '   · şu an kullanılan' '#FBBF24' 12)) }
         if ($s.Not) { [void]$sol.Children.Add((Yeni-Metin "   · $($s.Not)" '#9DB0D0' 12)) }
         $ms = if ($null -eq $s.Ms) { Yeni-Metin 'yanıt yok' '#F87171' 13 } else { Yeni-Metin "$($s.Ms) ms" $(if ($s.Ms -le 20) { '#4ADE80' } elseif ($s.Ms -le 60) { '#FBBF24' } else { '#F87171' }) 13 'SemiBold' }
@@ -2201,6 +2339,7 @@ function Onayla([string]$Metin, [string]$Baslik = 'Araçlar') {
 
 $BtnDnsOlc.Add_Click({
     $DnsSonucListesi.Children.Clear()
+    $script:DnsSonuc = $null
     $DnsOneriMetni.Text = 'Ölçülüyor…'; $DnsOneriKomutu.Text = ''; Guncelle-DnsKopyala
     Calistir-ArkaPlan 'DNS sunucuları ölçülüyor…' $false @{} @'
 $d = Al-DnsDurumu
@@ -2211,10 +2350,33 @@ $ArkaPlanSonuc = @{ Durum = $d; Sonuclar = $s; Oneri = (Al-DnsOneri $s $d.Gdpi $
         if (-not $r) { $DnsOneriMetni.Text = 'Ölçüm tamamlanamadı; ayrıntı Kayıt bölümünde.'; return }
         $DnsModMetni.Text = Dns-ModMetni $r.Durum
         Ciz-DnsSonuclari $r.Sonuclar $r.Durum.MevcutAdres
+        $script:DnsSonuc = $r
         $DnsOneriMetni.Text = $r.Oneri.Metin
         $DnsOneriKomutu.Text = [string]$r.Oneri.Komut
         Guncelle-DnsKopyala
         Yaz-Log "> DNS testi: $($r.Oneri.Metin)" 'DeepSkyBlue'
+    }
+})
+
+$BtnDnsUygula.Add_Click({
+    $r = $script:DnsSonuc
+    if (-not $r -or -not $r.Oneri.Mod) { return }
+    $soru = if ($r.Oneri.Mod -eq 'gdpi') {
+        "$($r.Durum.Gdpi.CmdDosyasi) dosyası yedeklenip DNS $($r.Oneri.Aday.Ad) ($($r.Oneri.Aday.Adres):$($r.Oneri.Aday.Port)) yapılacak ve GoodbyeDPI yeniden başlatılacak. İnternet birkaç saniye kesilebilir. Devam edilsin mi?"
+    } else {
+        "Bağlı ağ kartlarının DNS'i $($r.Oneri.Sunucular -join ', ') yapılacak. Eski ayar yedeklenir, Geri al ile dönülebilir. Devam edilsin mi?"
+    }
+    if (-not (Onayla $soru 'DNS değiştir')) { return }
+    Calistir-ArkaPlan 'DNS değiştiriliyor…' $true @{ DnsOneri = $r.Oneri; DnsGdpi = $r.Durum.Gdpi } @'
+$tamam = Uygula-DnsOnerisi $DnsOneri $DnsGdpi
+$ArkaPlanSonuc = @{ Tamam = $tamam; Durum = (Al-DnsDurumu) }
+'@ {
+        param($s)
+        $script:DnsSonuc = $null
+        $DnsOneriKomutu.Text = ''
+        if ($s -and $s.Durum) { $DnsModMetni.Text = Dns-ModMetni $s.Durum }
+        $DnsOneriMetni.Text = if ($s -and $s.Tamam) { 'DNS değiştirildi. Yeniden ölçmek için Ölç düğmesine bas.' } else { 'DNS değiştirilemedi; ayrıntı Kayıt bölümünde.' }
+        Guncelle-DnsKopyala
     }
 })
 

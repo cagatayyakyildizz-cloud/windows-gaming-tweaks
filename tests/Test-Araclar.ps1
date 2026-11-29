@@ -53,9 +53,45 @@ Dogrula ((Al-DnsOneri $hepsiYok $gdpi '77.88.8.8').Metin -like '*ölçüm yapıl
 $normal = Al-DnsOneri $s @{ Calisiyor = $false } '8.8.8.8'
 Dogrula ($null -eq $normal.Komut -and $normal.Metin -like '*AdGuard*') "normal mod önerisi: $($normal.Metin)"
 
+# Uygulama modlari
+$gdpi.CmdDosyasi = '3_turkiye_dnsredir.cmd'
+$og = Al-DnsOneri $s $gdpi '77.88.8.8'
+Dogrula ($og.Mod -eq 'gdpi' -and $og.Aday.Adres -eq '94.140.14.14' -and $og.Aday.V6Adres) "gdpi uygulama modu: $($og.Mod)"
+$gdpi.CmdDosyasi = $null
+Dogrula ($null -eq (Al-DnsOneri $s $gdpi '77.88.8.8').Mod) 'cmd yokken otomatik uygulama olmamalı'
+Dogrula ($null -eq $zaten.Mod) 'zaten en hızlıyken uygulama olmamalı'
+$s53 = @([pscustomobject]@{ Ad = 'Google'; Adres = '8.8.8.8'; Port = 53; Ms = 30 },
+         [pscustomobject]@{ Ad = 'Cloudflare'; Adres = '1.1.1.1'; Port = 53; Ms = 9 },
+         [pscustomobject]@{ Ad = 'Quad9'; Adres = '9.9.9.9'; Port = 53; Ms = $null })
+$ow = Al-DnsOneri $s53 @{ Calisiyor = $false } '192.168.1.1'
+Dogrula ($ow.Mod -eq 'windows' -and ($ow.Sunucular -join ',') -eq '1.1.1.1,8.8.8.8') "windows sunucuları: $($ow.Sunucular -join ',')"
+$tek = Al-DnsOneri @($s53[1]) @{ Calisiyor = $false } '192.168.1.1'
+Dogrula ($tek.Mod -eq 'windows' -and @($tek.Sunucular).Count -eq 1) 'tek yanıt verende tek sunucu'
+
+$yakin = @([pscustomobject]@{ Ad = 'Quad9'; Adres = '9.9.9.9'; Port = 9953; Ms = 2 },
+           [pscustomobject]@{ Ad = 'AdGuard filtresiz'; Adres = '94.140.14.140'; Port = 5353; Ms = 4 })
+$gdpi.CmdDosyasi = '3_turkiye_dnsredir.cmd'
+$yo = Al-DnsOneri $yakin $gdpi '94.140.14.140'
+Dogrula ($null -eq $yo.Mod -and $yo.Metin -like '*ölçüm hatası*') "küçük farkta değişiklik önerilmemeli: $($yo.Metin)"
+$gdpi.CmdDosyasi = $null
+
+# .cmd satiri degisimi
+$satirlar = @('@ECHO OFF', 'PUSHD "%_arch%"', '', 'start "" goodbyedpi.exe -5 --set-ttl 5 --dns-addr 77.88.8.8 --dns-port 1253 --dnsv6-addr 2a02:6b8::feed:0ff --dnsv6-port 1253', 'POPD')
+$cs = Yeni-GdpiCmdSatirlari $satirlar $adguard
+Dogrula ($cs.Degisti -and $cs.Satirlar.Count -eq 5) 'cmd değişti, satır sayısı aynı'
+Dogrula ($cs.Satirlar[3] -eq 'start "" goodbyedpi.exe -5 --set-ttl 5 --dns-addr 94.140.14.14 --dns-port 5353 --dnsv6-addr 2a10:50c0::ad1:ff --dnsv6-port 5353') "cmd satırı: $($cs.Satirlar[3])"
+Dogrula ($cs.Satirlar[0] -eq '@ECHO OFF' -and $cs.Satirlar[4] -eq 'POPD') 'diğer satırlar korunmalı'
+Dogrula (-not (Yeni-GdpiCmdSatirlari @('start "" goodbyedpi.exe -9') $adguard).Degisti) 'dns-addr yoksa değişmemeli'
+$portsuz = Degistir-GdpiDns 'goodbyedpi.exe -5 --dns-addr 77.88.8.8 --blacklist x.txt' $adguard
+Dogrula ($portsuz -eq 'goodbyedpi.exe -5 --dns-addr 94.140.14.14 --dns-port 5353 --blacklist x.txt') "port eklenmeli: $portsuz"
+
 # Canli ag (hata firlatmamali)
 $ms = Sor-Dns '94.140.14.14' 5353 'www.google.com'
 Dogrula ($null -eq $ms -or $ms -is [int] -or $ms -is [long]) "Sor-Dns dönüşü: $ms"
+$tm = Sor-DnsTcp '1.1.1.1' 53 'www.google.com'
+Dogrula ($null -eq $tm -or $tm -is [int]) "Sor-DnsTcp dönüşü: $tm"
+Dogrula ($null -eq (Sor-DnsTcp '192.0.2.1' 5353 'www.google.com' 300)) 'TCP: yanıtsız sunucu null olmalı'
+Dogrula ((Yonlendirilmis-Port 5354) -eq $false) 'kullanılmayan port yönlendirilmiş sayılmamalı'
 # GoodbyeDPI --dns-addr ile DNS'i yonlendirirken her adrese giden sorguyu kendisi yanitlar; o zaman bu kontrol anlamsiz
 if (Get-Process goodbyedpi -ErrorAction SilentlyContinue) {
     Write-Output 'ATLANDI: GoodbyeDPI çalışıyor, DNS sorgularını yanıtladığı için "yanıtsız sunucu" kontrolü yapılamaz'
