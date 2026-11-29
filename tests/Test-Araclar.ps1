@@ -75,6 +75,13 @@ $yo = Al-DnsOneri $yakin $gdpi '94.140.14.140'
 Dogrula ($null -eq $yo.Mod -and $yo.Metin -like '*ölçüm hatası*') "küçük farkta değişiklik önerilmemeli: $($yo.Metin)"
 $gdpi.CmdDosyasi = $null
 
+# Durum metni: asil kullanilan ve Windows'ta gorunen DNS ayri yazilmali
+$dm = Dns-ModMetni @{ Mod = 'gdpi'; MevcutAdres = '94.140.14.140'; MevcutPort = 5353; WindowsDns = @('1.1.1.1', '1.0.0.1') }
+Dogrula ($dm -like '*AdGuard filtresiz (94.140.14.140)*' -and $dm -like '*Cloudflare (1.1.1.1, 1.0.0.1)*' -and $dm -like '*kullanılmıyor*') "gdpi durum metni: $dm"
+Dogrula ((Dns-Etiketi @('192.168.1.1', '8.8.8.8', '8.8.4.4')) -eq '192.168.1.1, Google (8.8.8.8, 8.8.4.4)') 'etiket gruplama'
+$dn = Dns-ModMetni @{ Mod = 'normal'; MevcutAdres = $null; MevcutPort = 53; WindowsDns = @() }
+Dogrula ($dn -like '*otomatik (modem)*') "otomatik DNS metni: $dn"
+
 # .cmd satiri degisimi
 $satirlar = @('@ECHO OFF', 'PUSHD "%_arch%"', '', 'start "" goodbyedpi.exe -5 --set-ttl 5 --dns-addr 77.88.8.8 --dns-port 1253 --dnsv6-addr 2a02:6b8::feed:0ff --dnsv6-port 1253', 'POPD')
 $cs = Yeni-GdpiCmdSatirlari $satirlar $adguard

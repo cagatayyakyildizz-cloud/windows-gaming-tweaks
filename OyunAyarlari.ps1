@@ -1386,23 +1386,42 @@ function Temizle-DnsOnbellegi {
 function Al-DnsDurumu {
     $g = Al-GoodbyeDpi
     $c = if ($g.Calisiyor) { Coz-GoodbyeDpi $g.KomutSatiri } else { @{} }
-    if ($c.DnsAdres) {
-        return @{ Gdpi = $g; Mod = 'gdpi'; MevcutAdres = $c.DnsAdres; MevcutPort = $(if ($c.DnsPort) { $c.DnsPort } else { 53 }) }
-    }
-    $adres = $null
+    # Windows ag ayarlarinda gorunen IPv4 DNS (ilk bagli kart)
+    $win = @()
     foreach ($k in @(DNS-Kartlari)) {
-        $a = @((Get-DnsClientServerAddress -InterfaceIndex $k.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses) | Select-Object -First 1
-        if ($a) { $adres = $a; break }
+        $win = @((Get-DnsClientServerAddress -InterfaceIndex $k.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses)
+        if ($win.Count) { $win = @($win); break }
     }
-    return @{ Gdpi = $g; Mod = $(if ($g.Calisiyor) { 'gdpi-yonlendirmesiz' } else { 'normal' }); MevcutAdres = $adres; MevcutPort = 53 }
+    if ($c.DnsAdres) {
+        return @{ Gdpi = $g; Mod = 'gdpi'; MevcutAdres = $c.DnsAdres; MevcutPort = $(if ($c.DnsPort) { $c.DnsPort } else { 53 }); WindowsDns = $win }
+    }
+    return @{ Gdpi = $g; Mod = $(if ($g.Calisiyor) { 'gdpi-yonlendirmesiz' } else { 'normal' }); MevcutAdres = ($win | Select-Object -First 1); MevcutPort = 53; WindowsDns = $win }
+}
+
+# "94.140.14.140" -> "AdGuard filtresiz (94.140.14.140)"; ayni saglayicinin adresleri birlestirilir:
+# "1.1.1.1","1.0.0.1" -> "Cloudflare (1.1.1.1, 1.0.0.1)". Bilinmeyen adres oldugu gibi yazilir.
+$DnsIkincilAdlar = @{ '1.0.0.1' = 'Cloudflare'; '8.8.4.4' = 'Google'; '149.112.112.112' = 'Quad9'; '94.140.15.15' = 'AdGuard'
+                      '94.140.14.141' = 'AdGuard filtresiz'; '208.67.220.220' = 'OpenDNS'; '77.88.8.1' = 'Yandex' }
+function Dns-Etiketi([string[]]$Adresler) {
+    $gruplar = New-Object System.Collections.ArrayList
+    foreach ($ad_ in $Adresler) {
+        $a = @($DnsAdaylariGdpi) + @($DnsAdaylariNormal) | Where-Object { $_.Adres -eq $ad_ } | Select-Object -First 1
+        $isim = if ($a) { $a.Ad } elseif ($DnsIkincilAdlar.ContainsKey($ad_)) { $DnsIkincilAdlar[$ad_] } else { $null }
+        $son = if ($gruplar.Count) { $gruplar[$gruplar.Count - 1] } else { $null }
+        if ($isim -and $son -and $son.Isim -eq $isim) { $son.Adresler.Add($ad_) | Out-Null }
+        else { $gruplar.Add(@{ Isim = $isim; Adresler = [System.Collections.ArrayList]@($ad_) }) | Out-Null }
+    }
+    return (($gruplar | ForEach-Object { if ($_.Isim) { "$($_.Isim) ($($_.Adresler -join ', '))" } else { $_.Adresler -join ', ' } }) -join ', ')
 }
 
 function Dns-ModMetni($Durum) {
-    $adres = if ($Durum.MevcutAdres) { $Durum.MevcutAdres } else { 'bilinmiyor' }
+    $adres = if ($Durum.MevcutAdres) { Dns-Etiketi $Durum.MevcutAdres } else { 'bilinmiyor' }
+    $win = @($Durum.WindowsDns | Where-Object { $_ })
+    $winMetin = if ($win.Count) { Dns-Etiketi $win } else { 'otomatik (modem)' }
     switch ($Durum.Mod) {
-        'gdpi' { return "GoodbyeDPI açık ve bütün DNS sorgularını $($adres):$($Durum.MevcutPort) adresine yönlendiriyor. Bu yüzden Windows DNS ayarı (ve araçtaki ""DNS: Cloudflare"" grubu) şu an etkisiz. Ölçüm, GoodbyeDPI'ın yönlendirebileceği sunucularla kendi portlarından yapılır; UDP sorgusunu GoodbyeDPI'ın kendisi yanıtladığı portlar TCP ile ölçülür." }
-        'gdpi-yonlendirmesiz' { return "GoodbyeDPI açık ama DNS yönlendirmesi yok. Kullandığın DNS: $adres. Ölçüm 53. porttan yapılır." }
-        default { return "Kullandığın DNS: $adres. Ölçüm 53. porttan yapılır." }
+        'gdpi' { return "Asıl kullanılan DNS: $($adres), port $($Durum.MevcutPort). GoodbyeDPI bütün DNS sorgularını buraya yönlendiriyor. Windows ağ ayarlarında görünen $winMetin şu an kullanılmıyor; GoodbyeDPI kapanınca devreye girer (araçtaki ""DNS: Cloudflare"" grubu da bu yüzden şu an etkisiz). Ölçüm, GoodbyeDPI'ın yönlendirebileceği sunucularla kendi portlarından yapılır; UDP sorgusunu GoodbyeDPI'ın kendisi yanıtladığı portlar TCP ile ölçülür." }
+        'gdpi-yonlendirmesiz' { return "GoodbyeDPI açık ama DNS yönlendirmesi yok. Kullanılan DNS (Windows ağ ayarları): $winMetin. Ölçüm 53. porttan yapılır." }
+        default { return "Kullanılan DNS (Windows ağ ayarları): $winMetin. Ölçüm 53. porttan yapılır." }
     }
 }
 
