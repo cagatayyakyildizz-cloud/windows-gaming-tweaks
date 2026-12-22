@@ -14,6 +14,7 @@ Sol menünün en üstündeki **★ Benim ayarlarım** sayfası, kendi kurulumunu
 
 - **Bu bilgisayardan profili yenile:** Bu bilgisayarda uygulanmış (✓) her ayar tek tek `Profil.json` dosyasına kaydedilir. Eksik (○) olanlar, yani bilerek farklı tuttukların (ör. UAC kapalı, TCP Auto-Tuning açık), profile girmez.
 - **Benim ayarlarımı uygula:** Yalnız profildeki ayarlar uygulanır; profilde olmayanlara dokunulmaz. Önce geri yükleme noktası ve `Yedekler/` yedeği alınır, **Geri al** ile dönülebilir.
+- Profilde olup bu bilgisayarda uygulanmamış ya da sonradan geri dönmüş ayarlar (ör. Office güncellemesinin yeniden açtığı görevler) sayfada adıyla listelenir.
 - Profili değiştirdikten sonra başka bilgisayarda kullanmak için `Profil.json`'u depoya gönder (veya klasörle birlikte kopyala).
 
 ### Araçlar
@@ -55,6 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Motor.ps1
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-Arayuz.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Profil.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Araclar.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Eksikler.ps1
 ```
 
 ## Gruplar
@@ -68,6 +70,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Araclar.ps1
 | Ağ: NetBIOS, LLMNR, ağ kartı güç tasarrufu | ✅ |
 | USB ve PCIe güç tasarrufu (fare/klavye, PCIe ASPM) | ✅ |
 | Güvenlik: UAC açık, bellek sıkıştırma, LargeSystemCache, eski özellikler | ✅ |
+| Ağ kartı gecikme ayarları (Interrupt Moderation, LSO, Flow Control, tamponlar, Wake-on-LAN) — uygularken internet birkaç saniye kesilir | ☐ |
 | DNS: Cloudflare 1.1.1.1 | ☐ |
 | Windows Update sürücü değiştirmesin | ☐ |
 | TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |
@@ -81,6 +84,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Araclar.ps1
 | Kullanım kolaylığı (menü gecikmesi, klasör türü keşfi, Yapışkan Tuşlar, Hızlı Başlangıç) | ✅ |
 | NTFS: son erişim zamanı ve 8.3 adları kapalı | ✅ |
 | Sistem tepkisi ve arka plan — ReviOS ayarları (Win32PrioritySeparation, ses kısma, Game Bar paneli, min. işlemci %100, disk uykusu, WerSvc/RemoteRegistry/Xbox servisleri) | ☐ |
+| Açılış zamanlayıcısı: Windows varsayılanı (useplatformtick, disabledynamictick, useplatformclock kaldırılır) — ölçülmemiş | ☐ |
 | Görünüm ve kişisel tercihler (saydamlık, gizli dosyalar, pano geçmişi) | ☐ |
 | İleri seviye (FSO, NetworkThrottlingIndex, DisablePagingExecutive) — ölçülmemiş | ☐ |
 | Ekran kartı MSI modu — desteklemeyen kartta açılış sorunu yapabilir | ☐ |

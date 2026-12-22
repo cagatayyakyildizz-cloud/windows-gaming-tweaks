@@ -31,7 +31,7 @@ Dogrula (-not ($p.Ogeler | Where-Object { $_.Grup -notin $idler })) 'profilde bi
 Dogrula (-not [string]::IsNullOrEmpty($p.Bilgisayar) -and -not [string]::IsNullOrEmpty($p.Tarih)) 'profil üst bilgisi'
 
 # Kaydet / Oku
-$dosya = Join-Path $env:TEMP 'oa-test-profil.json'
+$dosya = Join-Path $env:TEMP 'oa-test-profil-motor.json'
 Kaydet-Profil $p $dosya
 $q = Oku-Profil $dosya
 Dogrula (@($q.Ogeler).Count -eq @($p.Ogeler).Count) 'gidiş-dönüş öğe sayısı'

@@ -1,5 +1,5 @@
 ﻿# =====================================================================
-#  Oyun & Gizlilik Ayarlari (v2.0) - tek tikla uygula / kontrol et / geri al
+#  Oyun & Gizlilik Ayarlari (v2.1) - tek tikla uygula / kontrol et / geri al
 #  Baslat.cmd ile acilir (yonetici olarak). Windows 10 / 11.
 #  Her "Uygula" oncesi degisecek her degerin eski hali Yedekler\ klasorune
 #  JSON olarak kaydedilir; "Geri Al" bu yedekten birebir geri yukler.
@@ -12,7 +12,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$script:Surum = '2.0'
+$script:Surum = '2.1'
 $Kok = Split-Path -Parent $MyInvocation.MyCommand.Path
 $YedekKlasoru = Join-Path $Kok 'Yedekler'
 
@@ -54,9 +54,14 @@ function Yaz-Log([string]$Metin, [string]$Renk = 'Gainsboro') {
 $script:GorevOnbellek = $null
 $script:OzellikOnbellek = $null
 
+$script:AgOnbellek = $null
+$script:BcdOnbellek = $null
+
 function Sifirla-Onbellek {
     $script:GorevOnbellek = $null
     $script:OzellikOnbellek = $null
+    $script:AgOnbellek = $null
+    $script:BcdOnbellek = $null
 }
 
 function Al-Gorevler {
@@ -204,7 +209,9 @@ function Kontrol-Oge($Oge) {
             if ($null -eq $st -or $st -eq 3) { return $null }
             return ($st -eq 2)
         }
-        'Ozel' { return (& $Oge.Kontrol) }
+        'Ozel'   { return (& $Oge.Kontrol) }
+        'AgKarti' { return (Kontrol-AgKarti $Oge) }
+        'Bcd'    { return (Kontrol-Bcd $Oge) }
     }
 }
 
@@ -215,6 +222,8 @@ function Uygula-Oge($Oge, $Yedek) {
         'Gorev'   { return (Uygula-Gorev $Oge $Yedek) }
         'Ozellik' { return (Uygula-Ozellik $Oge $Yedek) }
         'Ozel'    { return (& $Oge.Uygula $Yedek) }
+        'AgKarti' { return (Uygula-AgKarti $Oge $Yedek) }
+        'Bcd'     { return (Uygula-Bcd $Oge $Yedek) }
     }
 }
 
@@ -309,9 +318,110 @@ $OzelAgGuc = @{
             Yaz-Log "    $($p.Kart): Güç tasarrufu kapatma -> Disabled" 'Gray'
             $degisti = $true
         }
-        if ($degisti) { Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up' | Restart-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue }
+        if ($degisti) { Yeniden-BaslatAg }  # baglanti gelene kadar bekler; yoksa sonraki DNS / kart ayarlari atlanir
         return $degisti
     }
+}
+
+# ---------------------------------------------------------------------
+#  Ag karti gelismis ayarlari (surucu ayarlari) ve acilis zamanlayicisi
+# ---------------------------------------------------------------------
+# EnAz: tampon gibi "en az bu kadar" ayarlar; daha buyuk deger de uygun sayilir, kucultulmez
+function Ak($Ad, $Hedef, $Etiket, [bool]$EnAz = $false) { @{ Tur = 'AgKarti'; Ad = $Ad; Hedef = $Hedef; Etiket = $Etiket; EnAz = $EnAz } }
+
+function Al-AgOzellikleri {
+    if ($null -eq $script:AgOnbellek) {
+        $script:AgOnbellek = @(foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
+            foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue)) { @{ Kart = $a.Name; Ozellik = $p } }
+        })
+    }
+    return $script:AgOnbellek
+}
+
+# Kartin kabul ettigi hedef deger: secenekli ayarda hedef listede olmali; sayisal ayarda kartin sinirina ve adimina uydurulur.
+# Desteklemiyorsa $null (o karta dokunulmaz).
+function Ag-HedefDeger($Ozellik, [int]$Hedef) {
+    $gecerli = @($Ozellik.ValidRegistryValues | Where-Object { $null -ne $_ })
+    if ($gecerli.Count) { if ($gecerli -contains "$Hedef") { return $Hedef } else { return $null } }
+    if ($null -eq $Ozellik.NumericParameterMaxValue) { return $null }
+    $min = [long]$Ozellik.NumericParameterMinValue; $maks = [long]$Ozellik.NumericParameterMaxValue
+    $t = [Math]::Min([long]$Hedef, $maks)
+    if ($t -lt $min) { return $null }
+    $adim = [long]$Ozellik.NumericParameterStepValue
+    if ($adim -gt 1) { $t = $min + [long][Math]::Floor(($t - $min) / $adim) * $adim }
+    return [int]$t
+}
+
+function AgKarti-Hedefler($Oge) {
+    foreach ($x in @(Al-AgOzellikleri | Where-Object { $_.Ozellik.RegistryKeyword -eq $Oge.Ad })) {
+        $hedef = Ag-HedefDeger $x.Ozellik $Oge.Hedef
+        $simdi = @($x.Ozellik.RegistryValue) | Select-Object -First 1
+        if ($null -eq $hedef -or $null -eq $simdi) { continue }
+        $uygun = if ($Oge.EnAz) { [long]$simdi -ge $hedef } else { "$simdi" -eq "$hedef" }
+        @{ Kart = $x.Kart; Ozellik = $x.Ozellik; Hedef = $hedef; Simdi = $simdi; Uygun = $uygun }
+    }
+}
+
+function Kontrol-AgKarti($Oge) {
+    $h = @(AgKarti-Hedefler $Oge)
+    if ($h.Count -eq 0) { return $null }
+    return (@($h | Where-Object { -not $_.Uygun }).Count -eq 0)
+}
+
+# Degerleri yazar; kartin yeniden baslatilmasi Uygula-Gruplar sonunda, yedek kaydedildikten sonra bir kez yapilir
+function Uygula-AgKarti($Oge, $Yedek) {
+    $degisti = $false
+    foreach ($h in @(AgKarti-Hedefler $Oge | Where-Object { -not $_.Uygun })) {
+        # Bir kartin hatasi digerini durdurmaz; yalniz yazilan deger yedege girer
+        try { Set-NetAdapterAdvancedProperty -Name $h.Kart -RegistryKeyword $h.Ozellik.RegistryKeyword -RegistryValue $h.Hedef -NoRestart -ErrorAction Stop }
+        catch { Yaz-Log "    $($h.Kart): $($h.Ozellik.DisplayName) yazılamadı: $($_.Exception.Message)" 'Salmon'; continue }
+        $Yedek.Add(@{ Tur = 'AgOzellik'; Kart = $h.Kart; Anahtar = $h.Ozellik.RegistryKeyword; Deger = $h.Ozellik.DisplayValue; RegDeger = $h.Simdi }) | Out-Null
+        Yaz-Log "    $($h.Kart): $($h.Ozellik.DisplayName) -> $($h.Hedef)" 'Gray'
+        $degisti = $true
+    }
+    return $degisti
+}
+
+# Bagli kartlari yeniden baslatir ve baglanti gelene kadar (en fazla 15 sn) bekler
+function Yeniden-BaslatAg {
+    $kartlar = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up')
+    if ($kartlar.Count -eq 0) { return }
+    Yaz-Log 'Ağ kartı yeniden başlatılıyor, bağlantı birkaç saniye kesilecek...' 'Gold'
+    $kartlar | Restart-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 30; $i++) {
+        Start-Sleep -Milliseconds 500
+        if (@(Get-NetAdapter -Name $kartlar.Name -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up').Count -ge $kartlar.Count) { return }
+    }
+}
+
+# Acilis (BCD) zamanlayici ayarlari: hedef, kaydin hic olmamasi (Windows varsayilani)
+$BcdAdlari = @('useplatformtick', 'disabledynamictick', 'useplatformclock')
+function Bk($Ad, $Etiket) { @{ Tur = 'Bcd'; Ad = $Ad; Etiket = $Etiket } }
+
+# { ad = deger } ya da okunamadiysa (yonetici degil vb.) $null
+function Al-Bcd {
+    if ($null -eq $script:BcdOnbellek) {
+        $r = Calistir-Komut 'bcdedit.exe' '/enum {current}'
+        if ($r.Kod -ne 0) { return $null }
+        $h = @{}
+        foreach ($s in ($r.Cikti -split '[\r\n]+')) { if ($s -cmatch '^\s*([a-z]+)\s+(\S+)\s*$' -and $BcdAdlari -ccontains $Matches[1]) { $h[$Matches[1]] = $Matches[2] } }
+        $script:BcdOnbellek = $h
+    }
+    return $script:BcdOnbellek
+}
+
+function Kontrol-Bcd($Oge) {
+    $b = Al-Bcd
+    if ($null -eq $b) { return $null }
+    return (-not $b.ContainsKey($Oge.Ad) -or $b[$Oge.Ad] -cmatch '^(No|Hay|Off)')
+}
+
+function Uygula-Bcd($Oge, $Yedek) {
+    if ((Kontrol-Bcd $Oge) -ne $false) { return $false }
+    $r = Calistir-Komut 'bcdedit.exe' "/deletevalue {current} $($Oge.Ad)"
+    if ($r.Kod -ne 0) { throw "bcdedit: $($r.Cikti.Trim())" }
+    $Yedek.Add(@{ Tur = 'Bcd'; Ad = $Oge.Ad }) | Out-Null
+    return $true
 }
 
 function NetBIOS-Arabirimleri { Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue }
@@ -619,6 +729,27 @@ $Gruplar = @(
        Aciklama = 'Eski isim çözümleme protokolleri NetBIOS ve LLMNR kapatılır (güvenlik). Ağ kartındaki güç tasarrufu özellikleri (Energy Efficient Ethernet, Green Ethernet, PCIe güç tasarrufu vb.) kartta varsa kapatılır. İnternet birkaç saniye kopabilir.'
        Ogeler = @( $OzelNetBIOS, (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableMulticast' 0), $OzelAgGuc ) },
 
+    @{ Id = 'agkarti'; Varsayilan = $false; Ad = 'Ağ kartı gecikme ayarları'
+       Aciklama = 'Kablolu ve kablosuz ağ kartı sürücüsünün gecikme ayarları: paketleri biriktirip topluca işleme (Interrupt Moderation), büyük paket birleştirme (LSO) ve akış denetimi kapatılır, alım ve gönderim tamponları en az 2048 yapılır, ağdan uyandırma kapatılır. Kartın desteklemediği ayar atlanır. Yan etkileri: yoğun indirmede işlemci kullanımı artar; ağdan uyandırma (Wake-on-LAN) kullanıyorsan uygulama. Uygularken ve geri alırken internet birkaç saniye kesilir.'
+       Ogeler = @(
+        (Ak '*InterruptModeration' 0 'Kesme biriktirme (Interrupt Moderation) kapalı'),
+        (Ak '*FlowControl' 0 'Akış denetimi (Flow Control) kapalı'),
+        (Ak '*LsoV2IPv4' 0 'Büyük paket birleştirme (LSO v2, IPv4) kapalı'),
+        (Ak '*LsoV2IPv6' 0 'Büyük paket birleştirme (LSO v2, IPv6) kapalı'),
+        (Ak '*ReceiveBuffers' 2048 'Alım tamponu en az 2048' $true),
+        (Ak '*TransmitBuffers' 2048 'Gönderim tamponu en az 2048' $true),
+        (Ak '*WakeOnMagicPacket' 0 'Ağdan uyandırma (Magic Packet) kapalı'),
+        (Ak '*WakeOnPattern' 0 'Ağdan uyandırma (Pattern Match) kapalı')
+       ) },
+
+    @{ Id = 'acilis'; Varsayilan = $false; Ad = 'Açılış zamanlayıcısı: Windows varsayılanı'
+       Aciklama = 'ReviOS ve bazı ince ayar araçlarının açılışa eklediği zamanlayıcı ayarlarını (useplatformtick, disabledynamictick, useplatformclock) kaldırıp Windows varsayılanına döndürür. Bu ayarların oyunlara faydası kanıtlanmış değil; bazı bilgisayarlarda gecikmeyi artırabilir ve 0x101 mavi ekranında şüphelidir, ama kesin kanıt yok. Yeniden başlatma ister.'
+       Ogeler = @(
+        (Bk 'useplatformtick' 'useplatformtick kaldırılmış'),
+        (Bk 'disabledynamictick' 'disabledynamictick kaldırılmış'),
+        (Bk 'useplatformclock' 'useplatformclock kaldırılmış')
+       ) },
+
     @{ Id = 'dns'; Varsayilan = $false; Ad = 'DNS: Cloudflare (1.1.1.1)'
        Aciklama = 'Bağlı kablolu/kablosuz kartların DNS sunucusu 1.1.1.1 ve 1.0.0.1 yapılır. Şirket veya okul ağındaysan işaretleme.'
        Ogeler = @( $OzelDNS ) },
@@ -885,8 +1016,8 @@ function Kontrol-Grup($Grup) {
 $Kategoriler = @(
     @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'derintelemetri', 'tarayici', 'uygulamatelemetri', 'donanimtelemetri', 'servis', 'gorev', 'tanilama') }
     @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi') }
-    @{ Ad = 'Ağ';                 Idler = @('ag', 'dns') }
-    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki') }
+    @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'dns') }
+    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki', 'acilis') }
     @{ Ad = 'İleri ve tercihler'; Idler = @('gorunum', 'ileri') }
 )
 
@@ -897,6 +1028,8 @@ function Al-Rozet([string]$Id) {
         'gorunum' { return 'tercih' }
         'sistemtepki' { return 'tercih' }
         'tanilama' { return 'tercih' }
+        'agkarti' { return 'tercih' }
+        'acilis'  { return 'ölçülmemiş' }
         'dns'     { return 'tercih' }
         default   { return '' }
     }
@@ -950,6 +1083,8 @@ function Oge-Anahtari($Oge) {
         'Servis'  { return "Servis|$($Oge.Ad)" }
         'Gorev'   { return "Gorev|$($Oge.Yol)|$($Oge.Ad)" }
         'Ozellik' { return "Ozellik|$($Oge.Ad)" }
+        'AgKarti' { return "AgKarti|$($Oge.Ad)" }
+        'Bcd'     { return "Bcd|$($Oge.Ad)" }
         'Ozel'    { if ($Oge.Kimlik) { return "Ozel|$($Oge.Kimlik)" }; return "Ozel|$($Oge.Etiket)" }
     }
 }
@@ -972,8 +1107,22 @@ function Olustur-Profil {
     }
 }
 
+# Once gecici dosyaya yazar, sonra yerine koyar: yarida kalan kayit eski profili bozmaz. Basarisizsa hata firlatir.
 function Kaydet-Profil($Profil, [string]$Dosya = $ProfilDosyasi) {
-    $Profil | ConvertTo-Json -Depth 5 | Set-Content -Path $Dosya -Encoding UTF8
+    $gecici = "$Dosya.tmp"
+    try {
+        $Profil | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $gecici -Encoding UTF8 -ErrorAction Stop
+        Move-Item -LiteralPath $gecici -Destination $Dosya -Force -ErrorAction Stop
+    } finally { if (Test-Path -LiteralPath $gecici) { Remove-Item -LiteralPath $gecici -Force -ErrorAction SilentlyContinue } }
+}
+
+function Yenile-Profil([string]$Dosya) {
+    try {
+        $p = Olustur-Profil
+        Kaydet-Profil $p $Dosya
+        Yaz-Log "Profil kaydedildi: $(@($p.Ogeler).Count) ayar → $Dosya" 'LightGreen'
+        return $true
+    } catch { Yaz-Log "Profil kaydedilemedi, eski profil duruyor: $($_.Exception.Message)" 'Salmon'; return $false }
 }
 
 function Oku-Profil([string]$Dosya = $ProfilDosyasi) {
@@ -997,7 +1146,20 @@ function Profil-Gruplari($Profil) {
         $bulunan += $ogeler.Count
         [void]$sonuc.Add(@{ Id = $g.Id; Ad = $g.Ad; Ogeler = $ogeler })
     }
-    return @{ Gruplar = @($sonuc.ToArray()); Atlanan = ($istenen.Count - $bulunan) }
+    $bilinen = @{}
+    foreach ($g in $Gruplar) { foreach ($o in $g.Ogeler) { $bilinen["$($g.Id)#$(Oge-Anahtari $o)"] = $true } }
+    $atlananlar = @($Profil.Ogeler | Where-Object { -not $bilinen.ContainsKey("$($_.Grup)#$($_.Anahtar)") } | ForEach-Object { "$($_.Grup): $($_.Anahtar)" } | Select-Object -Unique)
+    return @{ Gruplar = @($sonuc.ToArray()); Atlanan = ($istenen.Count - $bulunan); AtlananAdlar = $atlananlar }
+}
+
+# Profilde olup bu bilgisayarda uygulanmamis ayarlarin adlari. $Durum: grup Id -> Al-Durum ogesi
+function Profil-Eksikleri($Profil, $Durum) {
+    foreach ($e in @($Profil.Ogeler)) {
+        $d = $Durum[[string]$e.Grup]
+        if (-not $d) { continue }
+        $o = $d.Ogeler | Where-Object { $_.Anahtar -eq $e.Anahtar } | Select-Object -First 1
+        if ($o -and -not $o.Durum) { "$($d.Ad) → $($o.Etiket)" }
+    }
 }
 
 function Profil-Durumu($Profil) {
@@ -1443,7 +1605,7 @@ function Uygula-Gruplar($Secilen, [bool]$GeriYuklemeNoktasi) {
     Sifirla-Onbellek
     if ($GeriYuklemeNoktasi) { Olustur-GeriYuklemeNoktasi }
     $yedek = New-Object System.Collections.ArrayList
-    $fareDegisti = $false
+    $fareDegisti = $false; $agDegisti = $false
     foreach ($g in $Secilen) {
         Yaz-Log "> $($g.Ad)" 'DeepSkyBlue'
         $sayi = 0
@@ -1452,6 +1614,7 @@ function Uygula-Gruplar($Secilen, [bool]$GeriYuklemeNoktasi) {
                 if (Uygula-Oge $o $yedek) {
                     $sayi++
                     if ($o.Tur -eq 'Reg' -and $o.Yol -eq 'HKCU:\Control Panel\Mouse') { $fareDegisti = $true }
+                    if ($o.Tur -eq 'AgKarti') { $agDegisti = $true }
                 }
             } catch { Yaz-Log "    Hata: $($_.Exception.Message)" 'Salmon' }
         }
@@ -1472,6 +1635,7 @@ function Uygula-Gruplar($Secilen, [bool]$GeriYuklemeNoktasi) {
     }
     $paket | ConvertTo-Json -Depth 6 | Set-Content -Path $dosya -Encoding UTF8
     Yaz-Log "Yedek kaydedildi: $dosya" 'LightGreen'
+    if ($agDegisti) { Yeniden-BaslatAg }
     Yaz-Log 'Bazı ayarların tam geçerli olması için bilgisayarı yeniden başlat.' 'Gold'
 }
 
@@ -1536,6 +1700,12 @@ function GeriAl-Yedek($Dosya) {
                 'CihazGuc' {
                     if ($cihazHaritasi -and $cihazHaritasi.ContainsKey($k.Ornek)) {
                         $cihazHaritasi[$k.Ornek] | Set-CimInstance -Property @{ Enable = $true } -ErrorAction SilentlyContinue
+                    }
+                }
+                'Bcd' {
+                    if ($BcdAdlari -ccontains $k.Ad) {
+                        $r = Calistir-Komut 'bcdedit.exe' "/set {current} $($k.Ad) yes"
+                        if ($r.Kod -ne 0) { Yaz-Log "    $($k.Ad) geri yazılamadı: $($r.Cikti.Trim())" 'Salmon' }
                     }
                 }
                 'BellekSikistirma' { Disable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue }
@@ -1788,8 +1958,9 @@ $ScriptYolu = $MyInvocation.MyCommand.Path
           <Border Background="#21252D" BorderBrush="#2C313A" BorderThickness="1" CornerRadius="10" Padding="22,18">
             <StackPanel>
               <TextBlock x:Name="ProfilBilgi" FontSize="15" FontWeight="SemiBold"/>
-              <TextBlock x:Name="ProfilDurum" Foreground="#8B93A1" Margin="0,4,0,16"/>
-              <WrapPanel>
+              <TextBlock x:Name="ProfilDurum" Foreground="#8B93A1" Margin="0,4,0,0"/>
+              <TextBlock x:Name="ProfilEksikler" Foreground="#FBBF24" FontSize="12.5" LineHeight="19" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+              <WrapPanel Margin="0,16,0,0">
                 <Button x:Name="BtnProfilUygula" Style="{StaticResource BirincilDugme}" Padding="22,11" FontSize="14" Margin="0,0,10,6" Content="Benim ayarlarımı uygula"/>
                 <Button x:Name="BtnProfilYenile" Style="{StaticResource Dugme}" Padding="16,11" Margin="0,0,0,6" Content="Bu bilgisayardan profili yenile"/>
               </WrapPanel>
@@ -1935,7 +2106,7 @@ $pencere.Title = "Oyun ve Gizlilik Ayarları  v$($script:Surum)"
 foreach ($ad in 'AltBaslik','OzetMetni','BtnKontrol','KategoriListesi','KartKaydirici','KartKabi','AyrintiBaslik','AyrintiAciklama',
                 'AyrintiOgeler','BtnVarsayilan','BtnTumu','BtnTemizle','ChkGeriYukleme','BtnGeriAl','BtnUygula',
                 'LogAlani','LogKutusu','DurumMetni','Ilerleme','ProfilGirisi','ProfilSayfasi','ProfilBilgi','ProfilDurum',
-                'ProfilGrupOzeti','BtnProfilUygula','BtnProfilYenile','SecimDugmeleri','AyrintiPaneli',
+                'ProfilGrupOzeti','ProfilEksikler','BtnProfilUygula','BtnProfilYenile','SecimDugmeleri','AyrintiPaneli',
                 'AraclarGirisi','AraclarSayfasi','DnsModMetni','DnsSonucListesi','DnsOneriMetni','DnsOneriKomutu','BtnDnsOlc',
                 'BtnDnsKopyala','BtnDnsUygula','BtnOnarSistem','BtnOnarPerf','BtnSaat','BtnTemizleGecici','BtnDnsOnbellek') {
     Set-Variable -Name $ad -Value $pencere.FindName($ad)
@@ -2136,19 +2307,30 @@ $script:Zamanlayici.Add_Tick({
 function Calistir-ArkaPlan([string]$IsMetni, [bool]$KapatmaEngelle, [hashtable]$Parametreler, [string]$Kod, [scriptblock]$Bitince) {
     if ($script:AktifIslem) { return }
     Kilitle $true $IsMetni
-    $kuyruk = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
-    $rs = [RunspaceFactory]::CreateRunspace()
-    $rs.ApartmentState = 'STA'
-    $rs.Open()
-    $rs.SessionStateProxy.SetVariable('ArkaPlanLogKuyrugu', $kuyruk)
-    $rs.SessionStateProxy.SetVariable('ScriptYolu', $ScriptYolu)
-    foreach ($kv in $Parametreler.GetEnumerator()) { $rs.SessionStateProxy.SetVariable($kv.Key, $kv.Value) }
-    $ps = [powershell]::Create()
-    $ps.Runspace = $rs
-    [void]$ps.AddScript(". `$ScriptYolu -SadeceFonksiyonlar`n$Kod")
-    $handle = $ps.BeginInvoke()
-    $script:AktifIslem = @{ PS = $ps; Runspace = $rs; Handle = $handle; Kuyruk = $kuyruk; Kritik = $KapatmaEngelle; Bitince = $Bitince }
-    $script:Zamanlayici.Start()
+    $rs = $null; $ps = $null
+    try {
+        $kuyruk = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
+        $rs = [RunspaceFactory]::CreateRunspace()
+        $rs.ApartmentState = 'STA'
+        $rs.Open()
+        $rs.SessionStateProxy.SetVariable('ArkaPlanLogKuyrugu', $kuyruk)
+        $rs.SessionStateProxy.SetVariable('ScriptYolu', $ScriptYolu)
+        foreach ($kv in $Parametreler.GetEnumerator()) { $rs.SessionStateProxy.SetVariable($kv.Key, $kv.Value) }
+        $ps = [powershell]::Create()
+        $ps.Runspace = $rs
+        [void]$ps.AddScript(". `$ScriptYolu -SadeceFonksiyonlar`n$Kod")
+        $handle = $ps.BeginInvoke()
+        $script:AktifIslem = @{ PS = $ps; Runspace = $rs; Handle = $handle; Kuyruk = $kuyruk; Kritik = $KapatmaEngelle; Bitince = $Bitince }
+        $script:Zamanlayici.Start()
+    } catch {
+        # Baslatilamadi: kilidi ac, yoksa pencere kapatilana kadar kullanilamaz kalir
+        try { if ($ps) { $ps.Dispose() } } catch {}
+        try { if ($rs) { $rs.Dispose() } } catch {}
+        $script:AktifIslem = $null
+        Kilitle $false 'Hazır.'
+        $LogAlani.IsExpanded = $true
+        Yaz-Log "İşlem başlatılamadı: $($_.Exception.Message)" 'Salmon'
+    }
 }
 
 # Kontrol sonucu gelince kartlari, ozeti ve ayrintiyi yenile
@@ -2238,6 +2420,7 @@ function Goster-Kartlar {
 
 function Guncelle-ProfilSayfasi {
     $p = Oku-Profil $ProfilDosyasi
+    $ProfilEksikler.Visibility = 'Collapsed'
     if ($null -eq $p) {
         $ProfilBilgi.Text = if (Test-Path -LiteralPath $ProfilDosyasi) { 'Profil okunamadı' } else { 'Profil bulunamadı' }
         $ProfilDurum.Text = 'Bu bilgisayardaki uygulanmış ayarlardan bir profil oluşturabilirsin.'
@@ -2267,6 +2450,12 @@ function Guncelle-ProfilSayfasi {
     }
     $ProfilDurum.Text = if ($toplam -and $tamam -eq $toplam) { "Bu bilgisayarda: $tamam/$toplam uygulanmış · hepsi tamam" }
                         else { "Bu bilgisayarda: $tamam/$toplam uygulanmış · $($toplam - $tamam) eksik" }
+    $eksik = @(Profil-Eksikleri $p $script:SonDurum)
+    if ($eksik.Count) {
+        $fazla = if ($eksik.Count -gt 8) { "`n… ve $($eksik.Count - 8) ayar daha" } else { '' }
+        $ProfilEksikler.Text = "Profilde olup burada uygulanmamış ya da geri dönmüş:`n○  " + (@($eksik | Select-Object -First 8) -join "`n○  ") + $fazla
+        $ProfilEksikler.Visibility = 'Visible'
+    }
 }
 
 $BtnProfilUygula.Add_Click({
@@ -2281,7 +2470,10 @@ $BtnProfilUygula.Add_Click({
     Calistir-ArkaPlan 'Benim ayarlarım uygulanıyor…' $true @{ ProfilYolu = $ProfilDosyasi; Grn = [bool]$ChkGeriYukleme.IsChecked } @'
 $pr = Oku-Profil $ProfilYolu
 $r = Profil-Gruplari $pr
-if ($r.Atlanan -gt 0) { Yaz-Log "Profildeki $($r.Atlanan) ayar bu sürümde bulunamadı, atlandı." 'Gold' }
+if ($r.Atlanan -gt 0) {
+    Yaz-Log "Profildeki $($r.Atlanan) ayar bu sürümde bulunamadı, atlandı:" 'Gold'
+    foreach ($a in $r.AtlananAdlar) { Yaz-Log "    $a" 'Gray' }
+}
 Uygula-Gruplar $r.Gruplar $Grn
 $ArkaPlanSonuc = Kontrol-HepsiDurum
 '@ $script:DurumuIsle
@@ -2293,9 +2485,7 @@ $BtnProfilYenile.Add_Click({
         if ([System.Windows.MessageBox]::Show($pencere, $metin, 'Benim ayarlarım', 'YesNo', 'Question') -ne 'Yes') { return }
     }
     Calistir-ArkaPlan 'Profil oluşturuluyor…' $true @{ ProfilYolu = $ProfilDosyasi } @'
-$pr = Olustur-Profil
-Kaydet-Profil $pr $ProfilYolu
-Yaz-Log "Profil kaydedildi: $(@($pr.Ogeler).Count) ayar → $ProfilYolu" 'LightGreen'
+[void](Yenile-Profil $ProfilYolu)
 $ArkaPlanSonuc = Kontrol-HepsiDurum
 '@ $script:DurumuIsle
 })

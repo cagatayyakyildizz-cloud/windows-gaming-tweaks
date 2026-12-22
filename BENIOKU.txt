@@ -54,6 +54,10 @@ Varsayilan olarak isaretli OLMAYAN gruplar
 ------------------------------------------
 - Tanilama servisleri    -> Windows sorun gidericileri calismaz; laptop/tablette
                              ekran dondurme sensoru kapanir.
+- Ag karti gecikme        -> yogun indirmede islemci kullanimi artar; uygularken
+                             internet birkac saniye kesilir.
+- Acilis zamanlayicisi    -> ReviOS'un acilis ayarlarini Windows varsayilanina
+                             dondurur. Yeniden baslatma ister.
 - DNS: Cloudflare         -> sirket/okul aginda sorun cikarabilir.
 - Windows Update surucu   -> sonrasinda suruculeri elle guncellemen gerekir.
 - TCP Auto-Tuning kapali  -> ping'e iyi, tek baglantili indirmeleri yavaslatabilir.

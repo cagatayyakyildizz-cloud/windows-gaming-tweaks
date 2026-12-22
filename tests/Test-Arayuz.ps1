@@ -22,7 +22,7 @@ $kab = $pencere.FindName('KartKabi')
 Ciz-Kartlar 'Tümü'
 Dogrula ($kab.Children.Count -eq $Gruplar.Count) "Tümü: $($kab.Children.Count) kart"
 Ciz-Kartlar 'Ağ'
-Dogrula ($kab.Children.Count -eq 2) "Ağ: $($kab.Children.Count) kart"
+Dogrula ($kab.Children.Count -eq 3) "Ağ: $($kab.Children.Count) kart"
 
 # Durum metinleri ve ozet (sahte durum)
 function Kart-Durumu($Id) { ($kab.Children | Where-Object { $_.Tag -eq $Id }).FindName('KartDurum').Text }
@@ -149,6 +149,23 @@ foreach ($c in $kab.Children) {
 }
 Kilitle $false 'Hazır.'
 Ciz-Kartlar 'Tümü'
+
+# Profil sayfasi eksik ayarlari adiyla gostermeli
+$eskiDurum = $script:SonDurum
+$script:SonDurum = @{ oyun = [pscustomobject]@{ Id = 'oyun'; Ad = 'Oyun ayarları'; Tamam = 0; Toplam = 1; Ogeler = @([pscustomobject]@{ Etiket = 'Deneme ayarı'; Anahtar = 'Reg|X|Y'; Durum = $false }) } }
+$ProfilDosyasi = Join-Path $env:TEMP 'oa-test-profil.json'
+Kaydet-Profil ([pscustomobject]@{ Surum = 'x'; Tarih = 'x'; Bilgisayar = 'TEST'; Ogeler = @([pscustomobject]@{ Grup = 'oyun'; Anahtar = 'Reg|X|Y' }) }) $ProfilDosyasi
+Guncelle-ProfilSayfasi
+Dogrula ((Gorunur 'ProfilEksikler') -and $pencere.FindName('ProfilEksikler').Text -like '*Oyun ayarları → Deneme ayarı*') "eksik metni: $($pencere.FindName('ProfilEksikler').Text)"
+$script:SonDurum['oyun'].Ogeler[0].Durum = $true
+Guncelle-ProfilSayfasi
+Dogrula (-not (Gorunur 'ProfilEksikler')) 'eksik yokken liste gizli olmalı'
+Remove-Item $ProfilDosyasi
+$script:SonDurum = $eskiDurum
+
+# Arka plan isi baslatilamazsa pencere kilitli kalmamali ('true' salt okunur bir degisken: SetVariable hata verir)
+Calistir-ArkaPlan 'bozuk' $false @{ 'true' = 1 } '1' $null
+Dogrula ($null -eq $script:AktifIslem -and $BtnUygula.IsEnabled) 'başlatma hatasında kilit açılmalı'
 
 # Arka plan calistirma: sonuc UI is parcaciginda Bitince'ye gelmeli, kilit acilmali
 $script:TestSonuc = $null

@@ -1,6 +1,6 @@
 ﻿{
-    "Surum":  "2.0",
-    "Tarih":  "2026-11-21 02:21",
+    "Surum":  "2.1",
+    "Tarih":  "2026-12-22 22:18",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -1050,6 +1050,46 @@
                    {
                        "Grup":  "gpumsi",
                        "Anahtar":  "Ozel|GpuMsi"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*InterruptModeration"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*FlowControl"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*LsoV2IPv4"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*LsoV2IPv6"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*ReceiveBuffers"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*TransmitBuffers"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*WakeOnMagicPacket"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*WakeOnPattern"
+                   },
+                   {
+                       "Grup":  "acilis",
+                       "Anahtar":  "Bcd|useplatformtick"
+                   },
+                   {
+                       "Grup":  "acilis",
+                       "Anahtar":  "Bcd|useplatformclock"
                    }
                ]
 }
