@@ -9,30 +9,40 @@ function Dogrula([bool]$Kosul, [string]$Mesaj) { if (-not $Kosul) { throw "BAŞA
 function Grup($Id) { $Gruplar | Where-Object Id -eq $Id }
 function Kategori-Idleri($Ad) { ($Kategoriler | Where-Object Ad -eq $Ad).Idler }
 
-# --- 1. Grup varligi, varsayilanlar, kategoriler, rozetler, anahtarlar
-$irq = Grup 'irqpinning'; $oi = Grup 'oyunileri'; $ag = Grup 'aggecikme'
-Dogrula ($null -ne $irq -and $null -ne $oi -and $null -ne $ag) 'yeni gruplardan biri eksik'
-Dogrula (-not $irq.Varsayilan -and -not $oi.Varsayilan -and -not $ag.Varsayilan) 'yeni gruplar varsayılan seçili olmamalı'
-Dogrula ((Kategori-Idleri 'Oyun ve gecikme') -contains 'irqpinning') 'irqpinning kategorisi yanlış'
-Dogrula ((Kategori-Idleri 'Oyun ve gecikme') -contains 'oyunileri')  'oyunileri kategorisi yanlış'
-Dogrula ((Kategori-Idleri 'Ağ') -contains 'aggecikme')               'aggecikme kategorisi yanlış'
-Dogrula ((Al-Rozet 'irqpinning') -eq 'riskli')     'irqpinning rozeti riskli olmalı'
-Dogrula ((Al-Rozet 'oyunileri')  -eq 'tercih')     'oyunileri rozeti tercih olmalı'
-Dogrula ((Al-Rozet 'aggecikme')  -eq 'ölçülmemiş') 'aggecikme rozeti ölçülmemiş olmalı'
-
-$irqA = @($irq.Ogeler | ForEach-Object { Oge-Anahtari $_ })
-Dogrula (($irqA -join ',') -ceq 'Ozel|IrqGpu,Ozel|IrqUsbXhci,Ozel|IrqAgKarti,Ozel|AgRssCekirdek') "irqpinning anahtarları: $($irqA -join ',')"
-$oiA = @($oi.Ogeler | ForEach-Object { Oge-Anahtari $_ })
-Dogrula (($oiA -join ',') -ceq 'Ozel|Cs2CfgKapali,Ozel|SpeedShiftEpp,Ozel|CoreParkingKapali,Ozel|GucKismasiKapali,Ozel|Win11GlobalTimerRes,Ozel|Win11FlipVrr') "oyunileri anahtarları: $($oiA -join ',')"
-$agA = @($ag.Ogeler | ForEach-Object { Oge-Anahtari $_ })
+# --- 1. Tekil kartlarin varligi, varsayilanlar, kategoriler, rozetler, anahtarlar
+$oyunKartlari = @('irqgpu', 'irqusb', 'irqag', 'cs2cfg', 'speedshiftepp', 'coreparking', 'powerthrottling', 'win11timer', 'win11flip')
+$agKartlari   = @('agrss', 'agrsc', 'afdudp', 'nagle', 'cs2qos')
+foreach ($id in ($oyunKartlari + $agKartlari)) {
+    $g = Grup $id
+    Dogrula ($null -ne $g) "tekil kart eksik: $id"
+    Dogrula (-not $g.Varsayilan) "$id varsayılan seçili olmamalı"
+    foreach ($o in $g.Ogeler) { Dogrula (-not [string]::IsNullOrEmpty((Oge-Etiketi $o))) "$id etiketsiz öğe" }
+}
+foreach ($id in $oyunKartlari) { Dogrula ((Kategori-Idleri 'Oyun ve gecikme') -contains $id) "$id kategorisi Oyun ve gecikme olmalı" }
+foreach ($id in $agKartlari)   { Dogrula ((Kategori-Idleri 'Ağ') -contains $id) "$id kategorisi Ağ olmalı" }
+foreach ($id in 'irqgpu','irqusb','irqag') { Dogrula ((Al-Rozet $id) -eq 'riskli') "$id rozeti riskli olmalı" }
+foreach ($id in 'afdudp','nagle','cs2qos') { Dogrula ((Al-Rozet $id) -eq 'ölçülmemiş') "$id rozeti ölçülmemiş olmalı" }
+foreach ($id in 'agrss','agrsc','cs2cfg','speedshiftepp','coreparking','powerthrottling','win11timer','win11flip') {
+    Dogrula ((Al-Rozet $id) -eq 'tercih') "$id rozeti tercih olmalı"
+}
+Dogrula ((@((Grup 'irqgpu').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|IrqGpu') 'irqgpu anahtarı'
+Dogrula ((@((Grup 'irqusb').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|IrqUsbXhci') 'irqusb anahtarı'
+Dogrula ((@((Grup 'irqag').Ogeler  | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|IrqAgKarti') 'irqag anahtarı'
+Dogrula ((@((Grup 'agrss').Ogeler  | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|AgRssCekirdek') 'agrss anahtarı'
+Dogrula ((@((Grup 'agrsc').Ogeler  | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|AgRscKapali') 'agrsc anahtarı'
+Dogrula ((@((Grup 'cs2cfg').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|Cs2CfgKapali') 'cs2cfg anahtarı'
+Dogrula ((@((Grup 'speedshiftepp').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|SpeedShiftEpp') 'speedshiftepp anahtarı'
+Dogrula ((@((Grup 'coreparking').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|CoreParkingKapali') 'coreparking anahtarı'
+Dogrula ((@((Grup 'powerthrottling').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|GucKismasiKapali') 'powerthrottling anahtarı'
+Dogrula ((@((Grup 'win11timer').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|Win11GlobalTimerRes') 'win11timer anahtarı'
+Dogrula ((@((Grup 'win11flip').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|Win11FlipVrr') 'win11flip anahtarı'
+Dogrula ((@((Grup 'nagle').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|NagleKapali') 'nagle anahtarı'
+Dogrula ((@((Grup 'cs2qos').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|Cs2QosDscp') 'cs2qos anahtarı'
+$afdA = @((Grup 'afdudp').Ogeler | ForEach-Object { Oge-Anahtari $_ })
 foreach ($k in 'Reg|HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters|FastSendDatagramThreshold',
                'Reg|HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters|FastCopyReceiveThreshold',
-               'Reg|HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters|DoNotHoldNicBuffers',
-               'Ozel|AgRscKapali', 'Ozel|NagleKapali', 'Ozel|Cs2QosDscp') {
-    Dogrula ($agA -ccontains $k) "aggecikme içinde yok: $k"
-}
-foreach ($o in @($irq.Ogeler) + @($oi.Ogeler) + @($ag.Ogeler)) {
-    Dogrula (-not [string]::IsNullOrEmpty((Oge-Etiketi $o))) 'etiketsiz öğe'
+               'Reg|HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters|DoNotHoldNicBuffers') {
+    Dogrula ($afdA -ccontains $k) "afdudp içinde yok: $k"
 }
 
 # --- 2. Cekirdek maskesi ve dinamik IRQ plani

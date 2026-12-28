@@ -84,16 +84,29 @@ $Gruplar = @(
         (Ak '*WakeOnPattern' 0 'Ağdan uyandırma (Pattern Match) kapalı')
        ) },
 
-    @{ Id = 'aggecikme'; Varsayilan = $false; Ad = 'Ağ yığını: AFD UDP, RSC, Nagle ve CS2 QoS'
-       Aciklama = 'Windows ağ yığını gecikme ayarları: UDP paketlerini hızlı çekirdek yoluna alan AFD eşikleri (FastSend/FastCopy = 65536, DoNotHoldNicBuffers = 1), ağ kartı paket birleştirmenin (RSC) kapatılması, aktif ağ kartlarında TCP Nagle algoritmasının kapatılması ve cs2.exe UDP paketlerine QoS öncelik etiketi (DSCP 46). AFD ve Nagle yeniden başlatma ister; modem/router QoS desteklemiyorsa DSCP etiketi zararsızca yok sayılır.'
+    @{ Id = 'agrss'; Varsayilan = $false; Ad = 'Ağ kartı RSS çekirdek yerleşimi'
+       Aciklama = 'Ağ kartının paket işleme kuyruklarını (Receive Side Scaling) Core 0''dan ayırıp üst P-Core çekirdeklerine taşır (8+ izlekli işlemcide; hibrit Intel''de E-Core''a taşmaz). Uygularken internet birkaç saniye kesilir, yeniden başlatma gerektirmez.'
+       Ogeler = @( $OzelAgRss ) },
+
+    @{ Id = 'agrsc'; Varsayilan = $false; Ad = 'Ağ kartı paket birleştirme (RSC) kapalı'
+       Aciklama = 'Ağ kartının gelen küçük TCP paketlerini sürücü katmanında birleştirmesini (Receive Segment Coalescing) kapatır; destekleyen kartlarda online oyun paket gecikme dalgalanmasını (jitter) azaltır. Desteklemeyen kartlarda otomatik atlanır.'
+       Ogeler = @( $OzelAgRsc ) },
+
+    @{ Id = 'afdudp'; Varsayilan = $false; Ad = 'AFD UDP hızlı çekirdek yolu'
+       Aciklama = 'Windows AFD sürücüsünde UDP paketlerini hızlı çekirdek yoluna alan eşikleri yükseltir (FastSendDatagramThreshold = 65536, FastCopyReceiveThreshold = 65536) ve DoNotHoldNicBuffers = 1 yapar. Rekabetçi UDP oyunları içindir; yeniden başlatma ister.'
        Ogeler = @(
         (Rk 'HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters' 'FastSendDatagramThreshold' 65536 'DWord' 'AFD UDP hızlı gönderim eşiği (65536)'),
         (Rk 'HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters' 'FastCopyReceiveThreshold' 65536 'DWord' 'AFD UDP hızlı alım eşiği (65536)'),
-        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters' 'DoNotHoldNicBuffers' 1 'DWord' 'AFD ağ kartı tamponlarını bekletme kapalı'),
-        $OzelAgRsc,
-        $OzelNagle,
-        $OzelCs2Qos
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters' 'DoNotHoldNicBuffers' 1 'DWord' 'AFD ağ kartı tamponlarını bekletme kapalı')
        ) },
+
+    @{ Id = 'nagle'; Varsayilan = $false; Ad = 'Nagle algoritması kapalı (TCPNoDelay)'
+       Aciklama = 'Aktif fiziksel ağ kartlarında TCP paket biriktirmeyi (TcpAckFrequency = 1, TCPNoDelay = 1, TcpDelAckTicks = 0) kapatır. TCP tabanlı oyun/istemci tepkilerini hızlandırabilir; yeniden başlatma ister.'
+       Ogeler = @( $OzelNagle ) },
+
+    @{ Id = 'cs2qos'; Varsayilan = $false; Ad = 'cs2.exe UDP QoS önceliği (DSCP 46)'
+       Aciklama = 'cs2.exe sürecinin giden UDP paketlerine Windows QoS politikası ile DSCP 46 (Expedited Forwarding) öncelik etiketi ekler. Modem/router QoS destekliyorsa oyun paketlerine öncelik tanınır; desteklemiyorsa zararsızca yok sayılır.'
+       Ogeler = @( $OzelCs2Qos ) },
 
     @{ Id = 'acilis'; Varsayilan = $false; Ad = 'Açılış zamanlayıcısı: Windows varsayılanı'
        Aciklama = 'ReviOS ve bazı ince ayar araçlarının açılışa eklediği zamanlayıcı ayarlarını (useplatformtick, disabledynamictick, useplatformclock) kaldırıp Windows varsayılanına döndürür. Bu ayarların oyunlara faydası kanıtlanmış değil; bazı bilgisayarlarda gecikmeyi artırabilir ve 0x101 mavi ekranında şüphelidir, ama kesin kanıt yok. Yeniden başlatma ister.'
@@ -350,37 +363,76 @@ $Gruplar = @(
        Aciklama = 'Ekran kartının paylaşımlı kesme hattı yerine mesaj tabanlı kesme (MSI) kullanmasını sağlar. Sadece ekran kartına uygulanır ve sadece sürücü MSI desteğini bildiriyorsa. RTX 20 ve sonrası NVIDIA ile modern AMD kartlarda zaten açıktır; asıl fark eski kartlarda olur. DİKKAT: Desteklemeyen bir kartta siyah ekran veya açılış sorunu yapabilir (Güvenli Mod''dan Geri Al ile düzelir). Ekran kartı sürücüsü temiz kurulunca (DDU) bu ayar sıfırlanır. Yeniden başlatma ister.'
        Ogeler = @( $OzelGpuMsi ) },
 
-    @{ Id = 'irqpinning'; Varsayilan = $false; Ad = 'Çekirdek kesme yönlendirme (IRQ Pinning + RSS)'
-       Aciklama = 'Ekran kartı, USB 3.1 xHCI (fare/klavye) ve aktif Ethernet kartının donanım kesmelerini Core 0''dan ayırıp farklı fiziksel P-Core çekirdeklerine sabitler (hibrit Intel 12-14. nesilde E-Core''lara düşmez; 8 P-Core izleğinden az işlemcilerde atlanır) ve RSS kuyruklarını hizalar. Yeniden başlatma ister ve DDU / sürücü kurulumunda sıfırlanabilir.'
-       Ogeler = @( $OzelIrqGpu, $OzelIrqUsb, $OzelIrqAg, $OzelAgRss ) },
+    @{ Id = 'irqgpu'; Varsayilan = $false; Ad = 'Ekran kartı IRQ Pinning (özel P-Core)'
+       Aciklama = 'Ekran kartı donanım kesmelerini Core 0''dan ayırıp ayrı bir fiziksel P-Core çekirdeğine Yüksek (High) öncelikle sabitler. Hibrit Intel 12-14. nesilde E-Core''a düşmez; 8 P-Core izleğinden az işlemcide atlanır. Yeniden başlatma ister, DDU sonrası sıfırlanabilir.'
+       Ogeler = @( $OzelIrqGpu ) },
 
-    @{ Id = 'oyunileri'; Varsayilan = $false; Ad = 'Oyun gecikme ince ayarları (CFG + Speed Shift + Win11)'
-       Aciklama = 'Yalnızca cs2.exe için CFG kapatma, Intel Speed Shift tepki önceliği (PERFEPP = 0), CPU çekirdek park etmeyi kapatma (çift CCD AMD X3D işlemcide otomatik atlanır), masaüstünde Power Throttling kapatma (laptopta otomatik atlanır) ve yalnızca Windows 11''de görünen GlobalTimerResolutionRequests + Flip Model/VRR optimizasyonları.'
-       Ogeler = @( $OzelCs2Cfg, $OzelSpeedShiftEpp, $OzelCoreParking, $OzelPowerThrottling, $OzelWin11Timer, $OzelWin11FlipVrr ) }
+    @{ Id = 'irqusb'; Varsayilan = $false; Ad = 'USB 3.1 xHCI IRQ Pinning (fare/klavye)'
+       Aciklama = 'USB 3.1 xHCI denetleyicisinin (fare/klavye) donanım kesmelerini ekran kartı ve Core 0''dan ayrı bir P-Core çekirdeğine Yüksek (High) öncelikle sabitler. Giriş gecikmesi tutarlılığını artırmayı hedefler; yeniden başlatma ister.'
+       Ogeler = @( $OzelIrqUsb ) },
+
+    @{ Id = 'irqag'; Varsayilan = $false; Ad = 'Ethernet kartı IRQ Pinning (özel P-Core)'
+       Aciklama = 'Aktif PCIe Ethernet kartının donanım kesmelerini GPU ve USB''den ayrı bir P-Core çekirdeğine Normal öncelikle sabitler. Ağ yükünün fare/GPU kesmeleriyle çakışmasını azaltır; yeniden başlatma ister.'
+       Ogeler = @( $OzelIrqAg ) },
+
+    @{ Id = 'cs2cfg'; Varsayilan = $false; Ad = 'cs2.exe CFG kapalı (Control Flow Guard)'
+       Aciklama = 'Yalnızca cs2.exe için Windows Control Flow Guard (CFG) güvenlik denetimini kapatır; sistem genelindeki korumaya dokunulmaz. CPU ağırlıklı sahnelerde %1 low FPS düşüşlerini azaltabilir.'
+       Ogeler = @( $OzelCs2Cfg ) },
+
+    @{ Id = 'speedshiftepp'; Varsayilan = $false; Ad = 'Intel Speed Shift tepki önceliği (PERFEPP = 0)'
+       Aciklama = 'İşlemci donanım frekans ölçekleme (HWP / Speed Shift) tepki önceliğini fişe takılıyken 0 (maksimum tepki) yapar; çekirdekler yük geldiğinde gecikmesiz turbo frekansa çıkar. Sınırlı soğutmada işlemci sıcaklıklarını kontrol et.'
+       Ogeler = @( $OzelSpeedShiftEpp ) },
+
+    @{ Id = 'coreparking'; Varsayilan = $false; Ad = 'CPU çekirdek park etme kapalı (Core Parking)'
+       Aciklama = 'Aktif güç planında işlemci çekirdeklerinin boştayken park edilmesini kapatır (CPMINCORES = 100). Anlık uyanma gecikmelerini önler; çift CCD AMD Ryzen 9 X3D işlemcilerde (7900X3D/7950X3D/9900X3D/9950X3D) oyun çekirdek yönlendirmesini bozmamak için otomatik atlanır.'
+       Ogeler = @( $OzelCoreParking ) },
+
+    @{ Id = 'powerthrottling'; Varsayilan = $false; Ad = 'Windows güç kısması kapalı (Power Throttling)'
+       Aciklama = 'Masaüstü bilgisayarlarda Windows''un arka plan veya hibrit çekirdek güç kısmasını (PowerThrottlingOff = 1) kapatır. Dizüstü bilgisayarlarda pil koruması için otomatik atlanır; yeniden başlatma ister.'
+       Ogeler = @( $OzelPowerThrottling ) },
+
+    @{ Id = 'win11timer'; Varsayilan = $false; Ad = 'Win11 genel zamanlayıcı hassasiyeti'
+       Aciklama = 'Windows 11''de GlobalTimerResolutionRequests = 1 yapar; 0.5 ms / 1 ms yüksek zamanlayıcı çözünürlüğünün sistem genelinde tutarlı uygulanmasını sağlar. Windows 10''da otomatik atlanır; yeniden başlatma ister.'
+       Ogeler = @( $OzelWin11Timer ) },
+
+    @{ Id = 'win11flip'; Varsayilan = $false; Ad = 'Win11 Flip Model & VRR optimizasyonu'
+       Aciklama = 'Windows 11''de pencereli ve çerçevesiz DX10/DX11 oyunlar için Flip Model yükseltmesini ve VRR optimizasyonunu (SwapEffectUpgradeEnable=1; VRROptimizeEnable=1) mevcut DirectX ayarlarını koruyarak açar. Windows 10''da otomatik atlanır.'
+       Ogeler = @( $OzelWin11FlipVrr ) }
 )
 
 # Arayuz icin kategoriler ve rozetler (siralari sabit)
 $Kategoriler = @(
     @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'derintelemetri', 'tarayici', 'uygulamatelemetri', 'donanimtelemetri', 'servis', 'gorev', 'tanilama') }
-    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi', 'irqpinning', 'oyunileri') }
-    @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'aggecikme', 'dns') }
+    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi', 'irqgpu', 'irqusb', 'irqag', 'cs2cfg', 'speedshiftepp', 'coreparking', 'powerthrottling', 'win11timer', 'win11flip') }
+    @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'agrss', 'agrsc', 'afdudp', 'nagle', 'cs2qos', 'dns') }
     @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki', 'acilis') }
     @{ Ad = 'İleri ve tercihler'; Idler = @('gorunum', 'ileri') }
 )
 
 function Al-Rozet([string]$Id) {
     switch ($Id) {
-        'gpumsi'      { return 'riskli' }
-        'irqpinning'  { return 'riskli' }
-        'ileri'       { return 'ölçülmemiş' }
-        'aggecikme'   { return 'ölçülmemiş' }
-        'acilis'      { return 'ölçülmemiş' }
-        'gorunum'     { return 'tercih' }
-        'sistemtepki' { return 'tercih' }
-        'tanilama'    { return 'tercih' }
-        'agkarti'     { return 'tercih' }
-        'oyunileri'   { return 'tercih' }
-        'dns'         { return 'tercih' }
-        default       { return '' }
+        'gpumsi'          { return 'riskli' }
+        'irqgpu'          { return 'riskli' }
+        'irqusb'          { return 'riskli' }
+        'irqag'           { return 'riskli' }
+        'ileri'           { return 'ölçülmemiş' }
+        'afdudp'          { return 'ölçülmemiş' }
+        'nagle'           { return 'ölçülmemiş' }
+        'cs2qos'          { return 'ölçülmemiş' }
+        'acilis'          { return 'ölçülmemiş' }
+        'gorunum'         { return 'tercih' }
+        'sistemtepki'     { return 'tercih' }
+        'tanilama'        { return 'tercih' }
+        'agkarti'         { return 'tercih' }
+        'agrss'           { return 'tercih' }
+        'agrsc'           { return 'tercih' }
+        'cs2cfg'          { return 'tercih' }
+        'speedshiftepp'   { return 'tercih' }
+        'coreparking'     { return 'tercih' }
+        'powerthrottling' { return 'tercih' }
+        'win11timer'      { return 'tercih' }
+        'win11flip'       { return 'tercih' }
+        'dns'             { return 'tercih' }
+        default           { return '' }
     }
 }

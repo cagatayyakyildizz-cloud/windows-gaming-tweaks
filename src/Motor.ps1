@@ -1008,7 +1008,7 @@ $OzelAmdKullanim = @{
 # ---------------------------------------------------------------------
 #  Kontrol / Durum / Profil / Yedekleme / Geri Alma
 # ---------------------------------------------------------------------
-$YenidenBaslatGruplari = @('irqpinning', 'gpumsi', 'aggecikme', 'acilis', 'ntfs', 'oyun', 'guvenlik', 'oyunileri')
+$YenidenBaslatGruplari = @('irqgpu', 'irqusb', 'irqag', 'gpumsi', 'afdudp', 'nagle', 'powerthrottling', 'win11timer', 'win11flip', 'acilis', 'ntfs', 'oyun', 'guvenlik')
 
 function Kontrol-Grup($Grup) {
     $tamam = 0; $toplam = 0; $eksikler = New-Object System.Collections.ArrayList

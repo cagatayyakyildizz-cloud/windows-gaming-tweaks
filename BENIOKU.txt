@@ -52,15 +52,16 @@ Varsayilan olarak isaretli OLMAYAN gruplar
                              ekran dondurme sensoru kapanir.
 - Ag karti gecikme        -> 512 tampon + Interrupt Moderation/LSO/Flow Control
                              kapali; internet birkac sn kesilir.
-- Ag yigini               -> AFD UDP hizli yol, RSC kapali, TCP Nagle kapali,
-                             cs2.exe DSCP 46. AFD ve Nagle yeniden baslatma ister.
-- Cekirdek IRQ Pinning+RSS-> GPU, USB xHCI ve Ethernet kesmelerini Core 0'dan
-                             ayirir (hibrit Intel'de yalniz P-Core'lar kullanilir).
-                             Yeniden baslatma ister.
-- Oyun gecikme ince ayar  -> cs2.exe CFG kapali, Speed Shift PERFEPP = 0,
-                             Core Parking kapali (cift CCD AMD X3D'de atlanir),
-                             Power Throttling kapali (laptopta atlanir),
-                             Win11 GlobalTimerResolutionRequests + Flip/VRR.
+- Ag karti RSS / RSC      -> RSS cekirdek yerlesimi ve RSC kapatma ayri tekil
+                             kartlar halinde secilebilir.
+- AFD UDP / Nagle / QoS   -> AFD hizli yol, Nagle kapali ve cs2.exe DSCP 46
+                             ayri tekil kartlar halinde secilebilir.
+- IRQ Pinning (GPU/USB/Ag)-> Ekran karti, USB 3.1 xHCI ve Ethernet IRQ Pinning
+                             ayri tekil kartlar halinde secilebilir (hibrit
+                             Intel'de yalniz P-Core'lar kullanilir).
+- Oyun gecikme kartlari   -> cs2.exe CFG, Speed Shift PERFEPP = 0, Core Parking
+                             (X3D korumali), Power Throttling (masaustu), Win11
+                             Timer Resolution ve Win11 Flip/VRR ayri tekil kartlar.
 - Acilis zamanlayicisi    -> ReviOS'un acilis ayarlarini Windows varsayilanina
                              dondurur. Yeniden baslatma ister.
 - DNS: Cloudflare         -> sirket/okul aginda sorun cikarabilir.

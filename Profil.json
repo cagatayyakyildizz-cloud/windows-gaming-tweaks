@@ -1,6 +1,6 @@
 ﻿{
     "Surum":  "3.0",
-    "Tarih":  "2026-12-28 20:58",
+    "Tarih":  "2026-12-28 21:19",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -300,23 +300,27 @@
                        "Anahtar":  "AgKarti|*WakeOnPattern"
                    },
                    {
-                       "Grup":  "aggecikme",
+                       "Grup":  "agrss",
+                       "Anahtar":  "Ozel|AgRssCekirdek"
+                   },
+                   {
+                       "Grup":  "afdudp",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Services\\AFD\\Parameters|FastSendDatagramThreshold"
                    },
                    {
-                       "Grup":  "aggecikme",
+                       "Grup":  "afdudp",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Services\\AFD\\Parameters|FastCopyReceiveThreshold"
                    },
                    {
-                       "Grup":  "aggecikme",
+                       "Grup":  "afdudp",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Services\\AFD\\Parameters|DoNotHoldNicBuffers"
                    },
                    {
-                       "Grup":  "aggecikme",
+                       "Grup":  "nagle",
                        "Anahtar":  "Ozel|NagleKapali"
                    },
                    {
-                       "Grup":  "aggecikme",
+                       "Grup":  "cs2qos",
                        "Anahtar":  "Ozel|Cs2QosDscp"
                    },
                    {
@@ -1104,31 +1108,27 @@
                        "Anahtar":  "Ozel|GpuMsi"
                    },
                    {
-                       "Grup":  "irqpinning",
+                       "Grup":  "irqgpu",
                        "Anahtar":  "Ozel|IrqGpu"
                    },
                    {
-                       "Grup":  "irqpinning",
+                       "Grup":  "irqusb",
                        "Anahtar":  "Ozel|IrqUsbXhci"
                    },
                    {
-                       "Grup":  "irqpinning",
+                       "Grup":  "irqag",
                        "Anahtar":  "Ozel|IrqAgKarti"
                    },
                    {
-                       "Grup":  "irqpinning",
-                       "Anahtar":  "Ozel|AgRssCekirdek"
-                   },
-                   {
-                       "Grup":  "oyunileri",
+                       "Grup":  "cs2cfg",
                        "Anahtar":  "Ozel|Cs2CfgKapali"
                    },
                    {
-                       "Grup":  "oyunileri",
+                       "Grup":  "speedshiftepp",
                        "Anahtar":  "Ozel|SpeedShiftEpp"
                    },
                    {
-                       "Grup":  "oyunileri",
+                       "Grup":  "coreparking",
                        "Anahtar":  "Ozel|CoreParkingKapali"
                    }
                ]

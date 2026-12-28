@@ -446,7 +446,7 @@ function Olc-SistemSagligi {
         $irqMetin = if ($irqGpu -eq $true) { 'Aktif' } else { 'Varsayılan' }
         $ozet = "$($kart.Name) ($($kart.LinkSpeed)) · $rscMetin · IRQ Pinning: $irqMetin"
         $dur = if ($rsc -eq $false) { 'Uyari' } else { 'Iyi' }
-        $onr = if ($rsc -eq $false) { 'Ağ yığını grubundan RSC kapatmak online oyun jitter''ını düşürebilir.' } else { 'Ağ bağlantısı ve kesme yapılandırması temiz.' }
+        $onr = if ($rsc -eq $false) { 'Ağ kategorisinden "Ağ kartı paket birleştirme (RSC) kapalı" kartını açmak online oyun jitter''ını düşürebilir.' } else { 'Ağ bağlantısı ve kesme yapılandırması temiz.' }
         [void]$liste.Add((Yeni-SaglikMaddesi 'Ağ & kesme yapılandırması' $dur $ozet $onr))
     }
 

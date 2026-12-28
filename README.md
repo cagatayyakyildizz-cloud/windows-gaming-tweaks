@@ -7,7 +7,7 @@ Windows 10/11 için oyun, gizlilik ve düşük gecikme ayarlarını tek tıkla u
 Kod tabanı bakım ve test kolaylığı için 4 modüle bölünmüştür:
 - `OyunAyarlari.ps1` — İnce giriş noktası (Win32 P/Invoke + CLI/GUI başlatıcı)
 - `src\Motor.ps1` — Çekirdek kontrol/uygulama/yedekleme/geri alma motoru, hibrit Intel P-Core / AMD X3D / Laptop / Win11 donanım korumaları
-- `src\Gruplar.ps1` — 28 ayar grubu, 5 kategori ve rozet tanımları
+- `src\Gruplar.ps1` — 39 ayar kartı (ileri gecikme ayarları tekil kartlar halinde), 5 kategori ve rozet tanımları
 - `src\Araclar.ps1` — Sistem & Gecikme Sağlık Denetimi, DNS Hız Testi (+GoodbyeDPI), Ping & Jitter ölçümü ve bakım araçları
 - `src\Arayuz.ps1` — Modern koyu WPF arayüzü (arama/filtreleme, akıllı yedek geçmişi, yeniden başlatma bandı)
 
@@ -75,9 +75,20 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-V3.ps1
 | USB ve PCIe güç tasarrufu (fare/klavye, PCIe ASPM) | ✅ |
 | Güvenlik: UAC açık, bellek sıkıştırma, LargeSystemCache, eski özellikler | ✅ |
 | Ağ kartı gecikme ayarları (Interrupt Moderation, LSO, Flow Control, 512 tamponlar, Wake-on-LAN) — uygularken internet birkaç saniye kesilir | ☐ |
-| Ağ yığını: AFD UDP, RSC, Nagle ve CS2 QoS (`FastSend/FastCopy=65536`, `DoNotHoldNicBuffers`, `RSC kapalı`, `TcpAckFrequency/TCPNoDelay`, `cs2.exe DSCP 46`) — ölçülmemiş | ☐ |
-| Çekirdek kesme yönlendirme (IRQ Pinning + RSS: GPU, USB xHCI ve Ethernet ayrı fiziksel P-Core çekirdeklerine; hibrit Intel'de E-Core'lara dokunmaz) — riskli | ☐ |
-| Oyun gecikme ince ayarları (`cs2.exe` CFG kapalı, Speed Shift `PERFEPP = 0`, Core Parking kapalı [X3D korumalı], Power Throttling kapalı [masaüstü], Win11 `GlobalTimerResolutionRequests` + Flip Model/VRR) | ☐ |
+| Ağ kartı RSS çekirdek yerleşimi (Core 0 dışında, P-Core korumalı) — tekil kart | ☐ |
+| Ağ kartı paket birleştirme (RSC) kapalı — tekil kart | ☐ |
+| AFD UDP hızlı çekirdek yolu (`FastSend/FastCopy=65536`, `DoNotHoldNicBuffers=1`) — tekil kart, ölçülmemiş | ☐ |
+| Nagle algoritması kapalı (`TcpAckFrequency/TCPNoDelay/TcpDelAckTicks`) — tekil kart, ölçülmemiş | ☐ |
+| `cs2.exe` UDP QoS önceliği (`DSCP 46`) — tekil kart, ölçülmemiş | ☐ |
+| Ekran kartı IRQ Pinning (özel P-Core, High) — tekil kart, riskli | ☐ |
+| USB 3.1 xHCI IRQ Pinning (fare/klavye, özel P-Core, High) — tekil kart, riskli | ☐ |
+| Ethernet kartı IRQ Pinning (özel P-Core, Normal) — tekil kart, riskli | ☐ |
+| `cs2.exe` CFG kapalı (Control Flow Guard) — tekil kart | ☐ |
+| Intel Speed Shift tepki önceliği (`PERFEPP = 0`) — tekil kart | ☐ |
+| CPU çekirdek park etme kapalı (Core Parking, X3D korumalı) — tekil kart | ☐ |
+| Windows güç kısması kapalı (`PowerThrottlingOff = 1`, masaüstü) — tekil kart | ☐ |
+| Win11 genel zamanlayıcı hassasiyeti (`GlobalTimerResolutionRequests = 1`) — tekil kart | ☐ |
+| Win11 Flip Model & VRR optimizasyonu (`SwapEffectUpgradeEnable` + `VRROptimizeEnable`) — tekil kart | ☐ |
 | DNS: Cloudflare 1.1.1.1 | ☐ |
 | Windows Update sürücü değiştirmesin | ☐ |
 | TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |

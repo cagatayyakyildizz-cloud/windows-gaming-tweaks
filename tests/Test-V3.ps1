@@ -92,13 +92,13 @@ function Set-NetAdapterRss { param($Name, $BaseProcessorNumber, $MaxProcessorNum
 function Irq-Plan([int]$IslemciSayisi = 16) { @{ Gpu = 4; Usb = 8; Ag = 12; RssTaban = 10; RssTavan = 14; RssKuyruk = 2 } }
 
 $gTest = @(
-    @{ Id = 'aggecikme'; Ad = 'Test RSC'; Ogeler = @($OzelAgRsc) },
-    @{ Id = 'irqpinning'; Ad = 'Test RSS'; Ogeler = @($OzelAgRss) }
+    @{ Id = 'agrsc'; Ad = 'Test RSC'; Ogeler = @($OzelAgRsc) },
+    @{ Id = 'agrss'; Ad = 'Test RSS'; Ogeler = @($OzelAgRss) }
 )
 Uygula-Gruplar $gTest $false 6>$null
 Dogrula ($script:AgYenidenSayac -eq 1) "toplu uygulamada ağ kartı yalnızca 1 kez yeniden başlamalı, $($script:AgYenidenSayac) kez başladı"
 Dogrula ($script:YedekVarMiAnlik[0] -eq 1) 'ağ kartı yedek JSON yazıldıktan SONRA yeniden başlamalı'
-Dogrula ($script:SonUygulamaYenidenBaslat -eq $true) 'irqpinning/aggecikme sonrası yeniden başlatma bayrağı $true olmalı'
+Dogrula ($script:SonUygulamaYenidenBaslat -eq $false) 'yalnız RSC/RSS yeniden başlatma gerektirmemeli'
 
 # Al-YedekListesi testi
 $yedekListesi = @(Al-YedekListesi $testYedekKlasor)
@@ -147,9 +147,9 @@ Dogrula ($pencere.FindName('SurumMetni').Text -eq 'v3.0') 'sürüm rozeti v3.0 o
 
 # Arama testi (Grup adi ve ic oge etiketi ile)
 $pencere.FindName('AramaKutusu').Text = 'IRQ'
-Dogrula ($KartKabi.Children.Count -eq 1 -and $KartKabi.Children[0].Tag -eq 'irqpinning') "IRQ araması: $($KartKabi.Children.Count)"
+Dogrula ($KartKabi.Children.Count -eq 3) "IRQ araması 3 tekil kart bulmalı: $($KartKabi.Children.Count)"
 $pencere.FindName('AramaKutusu').Text = 'DSCP 46'
-Dogrula ($KartKabi.Children.Count -eq 1 -and $KartKabi.Children[0].Tag -eq 'aggecikme') "öğe etiketi araması (DSCP 46): $($KartKabi.Children.Count)"
+Dogrula ($KartKabi.Children.Count -eq 1 -and $KartKabi.Children[0].Tag -eq 'cs2qos') "öğe etiketi araması (DSCP 46): $($KartKabi.Children.Count)"
 $pencere.FindName('AramaKutusu').Text = ''
 Dogrula ($KartKabi.Children.Count -eq $Gruplar.Count) 'arama temizlenince tüm gruplar dönmeli'
 
