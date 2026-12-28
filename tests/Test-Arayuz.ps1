@@ -22,7 +22,7 @@ $kab = $pencere.FindName('KartKabi')
 Ciz-Kartlar 'Tümü'
 Dogrula ($kab.Children.Count -eq $Gruplar.Count) "Tümü: $($kab.Children.Count) kart"
 Ciz-Kartlar 'Ağ'
-Dogrula ($kab.Children.Count -eq 3) "Ağ: $($kab.Children.Count) kart"
+Dogrula ($kab.Children.Count -eq 4) "Ağ: $($kab.Children.Count) kart"
 
 # Durum metinleri ve ozet (sahte durum)
 function Kart-Durumu($Id) { ($kab.Children | Where-Object { $_.Tag -eq $Id }).FindName('KartDurum').Text }

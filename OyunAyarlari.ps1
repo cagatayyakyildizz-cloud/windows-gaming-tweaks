@@ -1,5 +1,5 @@
 ﻿# =====================================================================
-#  Oyun & Gizlilik Ayarlari (v2.1) - tek tikla uygula / kontrol et / geri al
+#  Oyun & Gizlilik Ayarlari (v2.2) - tek tikla uygula / kontrol et / geri al
 #  Baslat.cmd ile acilir (yonetici olarak). Windows 10 / 11.
 #  Her "Uygula" oncesi degisecek her degerin eski hali Yedekler\ klasorune
 #  JSON olarak kaydedilir; "Geri Al" bu yedekten birebir geri yukler.
@@ -12,7 +12,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$script:Surum = '2.1'
+$script:Surum = '2.2'
 $Kok = Split-Path -Parent $MyInvocation.MyCommand.Path
 $YedekKlasoru = Join-Path $Kok 'Yedekler'
 
@@ -228,7 +228,11 @@ function Uygula-Oge($Oge, $Yedek) {
 }
 
 # Kisa adlar: R/S/G gibi tek harfler PowerShell'de hazir takma ad (r = Invoke-History), o yuzden iki harf
-function Rk($Yol, $Ad, $Deger, $Tip = 'DWord') { @{ Tur = 'Reg'; Yol = $Yol; Ad = $Ad; Deger = $Deger; Tip = $Tip } }
+function Rk($Yol, $Ad, $Deger, $Tip = 'DWord', $Etiket = $null) {
+    $h = @{ Tur = 'Reg'; Yol = $Yol; Ad = $Ad; Deger = $Deger; Tip = $Tip }
+    if ($Etiket) { $h.Etiket = $Etiket }
+    return $h
+}
 function Sk($Ad, $Start) { @{ Tur = 'Servis'; Ad = $Ad; Start = $Start } }
 function Gk($Ad, $Yol = $null) { @{ Tur = 'Gorev'; Ad = $Ad; Yol = $Yol } }
 function Ok($Ad) { @{ Tur = 'Ozellik'; Ad = $Ad } }
@@ -530,6 +534,242 @@ $OzelGpuMsi = @{
     }
 }
 
+# ---------------------------------------------------------------------
+#  Ileri duzey gecikme ozel ogeleri: IRQ Pinning, RSS, CS2 CFG, Speed Shift EPP, Nagle, CS2 QoS
+# ---------------------------------------------------------------------
+function Cekirdek-Maskesi([int]$Cpu) {
+    $v = [uint32]([uint32]1 -shl $Cpu)
+    [byte[]]@(($v -band 0xFF), (($v -shr 8) -band 0xFF), (($v -shr 16) -band 0xFF), (($v -shr 24) -band 0xFF))
+}
+
+# Core 0 (CPU 0/1) bos birakilir; HT kardes izlekleri cakismasin diye cift sayili fiziksel cekirdekler secilir.
+# 8 mantiksal islemciden az sistemlerde IRQ sabitleme uygulanmaz ($null).
+function Irq-Plan([int]$IslemciSayisi = [Environment]::ProcessorCount) {
+    if ($IslemciSayisi -lt 8)  { return $null }
+    if ($IslemciSayisi -ge 16) { return @{ Gpu = 4; Usb = 8; Ag = 12; RssTaban = 10; RssTavan = 14; RssKuyruk = 2 } }
+    if ($IslemciSayisi -ge 12) { return @{ Gpu = 4; Usb = 8; Ag = 10; RssTaban = 8;  RssTavan = 10; RssKuyruk = 2 } }
+    return @{ Gpu = 2; Usb = 4; Ag = 6; RssTaban = 4; RssTavan = 6; RssKuyruk = 2 }
+}
+
+function Irq-Aygitlari([string]$Tur) {
+    switch ($Tur) {
+        'Gpu' {
+            Get-PnpDevice -Class Display -PresentOnly -ErrorAction SilentlyContinue |
+                Where-Object { $_.InstanceId -like 'PCI\*' } |
+                ForEach-Object { [pscustomobject]@{ Ad = $_.FriendlyName; InstanceId = $_.InstanceId } }
+        }
+        'Usb' {
+            Get-PnpDevice -Class USB -PresentOnly -ErrorAction SilentlyContinue |
+                Where-Object { $_.InstanceId -like 'PCI\*' -and $_.FriendlyName -match 'xHCI|eXtensible Host Controller' } |
+                ForEach-Object { [pscustomobject]@{ Ad = $_.FriendlyName; InstanceId = $_.InstanceId } }
+        }
+        'Ag' {
+            Get-NetAdapter -Physical -ErrorAction SilentlyContinue |
+                Where-Object { $_.Status -eq 'Up' -and $_.PnPDeviceID -like 'PCI\*' } |
+                ForEach-Object { [pscustomobject]@{ Ad = $_.InterfaceDescription; InstanceId = $_.PnPDeviceID } }
+        }
+    }
+}
+
+function Irq-Yolu([string]$InstanceId) { "HKLM:\SYSTEM\CurrentControlSet\Enum\$InstanceId\Device Parameters\Interrupt Management\Affinity Policy" }
+
+function Kontrol-Irq([string]$Tur, [int]$Oncelik) {
+    $plan = Irq-Plan
+    if (-not $plan) { return $null }
+    $aygitlar = @(Irq-Aygitlari $Tur)
+    if (-not $aygitlar) { return $null }
+    $maske = Cekirdek-Maskesi $plan[$Tur]
+    foreach ($a in $aygitlar) {
+        $yol = Irq-Yolu $a.InstanceId
+        if (-not (Esit-Reg (Oku-Reg $yol 'DevicePolicy')          (Rk $yol 'DevicePolicy' 4)))               { return $false }
+        if (-not (Esit-Reg (Oku-Reg $yol 'DevicePriority')        (Rk $yol 'DevicePriority' $Oncelik)))      { return $false }
+        if (-not (Esit-Reg (Oku-Reg $yol 'AssignmentSetOverride') (Rk $yol 'AssignmentSetOverride' $maske 'Binary'))) { return $false }
+    }
+    return $true
+}
+
+function Uygula-Irq([string]$Tur, [int]$Oncelik, $Yedek) {
+    $plan = Irq-Plan
+    if (-not $plan) { return $false }
+    $aygitlar = @(Irq-Aygitlari $Tur)
+    if (-not $aygitlar) { return $false }
+    $cpu = $plan[$Tur]; $maske = Cekirdek-Maskesi $cpu
+    $degisti = $false
+    foreach ($a in $aygitlar) {
+        $yol = Irq-Yolu $a.InstanceId
+        $c1 = Uygula-Reg (Rk $yol 'DevicePolicy' 4) $Yedek
+        $c2 = Uygula-Reg (Rk $yol 'DevicePriority' $Oncelik) $Yedek
+        $c3 = Uygula-Reg (Rk $yol 'AssignmentSetOverride' $maske 'Binary') $Yedek
+        if ($c1 -or $c2 -or $c3) { Yaz-Log "    $($a.Ad): CPU $cpu (öncelik $Oncelik)" 'Gray'; $degisti = $true }
+    }
+    return $degisti
+}
+
+$OzelIrqGpu = @{
+    Tur = 'Ozel'; Kimlik = 'IrqGpu'; Etiket = 'Ekran kartı kesmesi ayrı çekirdekte (High öncelik)'
+    Kontrol = { Kontrol-Irq 'Gpu' 3 }
+    Uygula  = { param($Yedek) Uygula-Irq 'Gpu' 3 $Yedek }
+}
+$OzelIrqUsb = @{
+    Tur = 'Ozel'; Kimlik = 'IrqUsbXhci'; Etiket = 'USB 3.1 xHCI kesmesi ayrı çekirdekte (High öncelik)'
+    Kontrol = { Kontrol-Irq 'Usb' 3 }
+    Uygula  = { param($Yedek) Uygula-Irq 'Usb' 3 $Yedek }
+}
+$OzelIrqAg = @{
+    Tur = 'Ozel'; Kimlik = 'IrqAgKarti'; Etiket = 'Ethernet kartı kesmesi ayrı çekirdekte (Normal öncelik)'
+    Kontrol = { Kontrol-Irq 'Ag' 2 }
+    Uygula  = { param($Yedek) Uygula-Irq 'Ag' 2 $Yedek }
+}
+
+function AgRss-Hedefler {
+    $plan = Irq-Plan
+    if (-not $plan) { return }
+    foreach ($k in @(DNS-Kartlari)) {
+        $r = Get-NetAdapterRss -Name $k.Name -ErrorAction SilentlyContinue
+        if ($r -and $r.Enabled) {
+            [pscustomobject]@{
+                Kart = $k.Name; Rss = $r; Taban = $plan.RssTaban; Tavan = $plan.RssTavan; Kuyruk = $plan.RssKuyruk
+                Uygun = ($r.BaseProcessorNumber -eq $plan.RssTaban -and $r.MaxProcessorNumber -eq $plan.RssTavan -and $r.NumberOfReceiveQueues -eq $plan.RssKuyruk)
+            }
+        }
+    }
+}
+$OzelAgRss = @{
+    Tur = 'Ozel'; Kimlik = 'AgRssCekirdek'; Etiket = 'Ağ kartı RSS çekirdek yerleşimi (Core 0 dışında)'
+    Kontrol = {
+        $h = @(AgRss-Hedefler); if (-not $h) { return $null }
+        return (@($h | Where-Object { -not $_.Uygun }).Count -eq 0)
+    }
+    Uygula = {
+        param($Yedek)
+        $degisti = $false
+        foreach ($h in @(AgRss-Hedefler | Where-Object { -not $_.Uygun })) {
+            try {
+                Set-NetAdapterRss -Name $h.Kart -BaseProcessorNumber $h.Taban -MaxProcessorNumber $h.Tavan -MaxProcessors $h.Kuyruk -NumberOfReceiveQueues $h.Kuyruk -NoRestart -ErrorAction Stop
+            } catch { Yaz-Log "    $($h.Kart): RSS ayarlanamadı: $($_.Exception.Message)" 'Salmon'; continue }
+            $Yedek.Add(@{
+                Tur = 'AgRss'; Kart = $h.Kart
+                Taban = [int]$h.Rss.BaseProcessorNumber; Tavan = [int]$h.Rss.MaxProcessorNumber
+                Maks = [int]$h.Rss.MaxProcessors; Kuyruk = [int]$h.Rss.NumberOfReceiveQueues
+            }) | Out-Null
+            Yaz-Log "    $($h.Kart): RSS CPU $($h.Taban)-$($h.Tavan) ($($h.Kuyruk) kuyruk)" 'Gray'
+            $degisti = $true
+        }
+        if ($degisti) { Yeniden-BaslatAg }
+        return $degisti
+    }
+}
+
+# Gizli guc plani ayarlari (powercfg /query gizli ayarlari bos dondurdugu icin aktif plan kayit defterinden okunur)
+$EppAyar = '36687f9e-e3a5-4dbf-b1dc-15eb381c6863'
+function Aktif-GucPlaniGuid {
+    $c = (powercfg /getactivescheme 2>$null) -join ' '
+    if ($c -match '([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})') { return $Matches[1].ToLowerInvariant() }
+    return $null
+}
+function Oku-GizliGucAyari([string]$Grup, [string]$Ayar) {
+    if (-not (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$Grup\$Ayar")) { return $null }
+    $plan = Aktif-GucPlaniGuid
+    if (-not $plan) { return $null }
+    $yol = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\$plan\$Grup\$Ayar"
+    $o = Oku-Reg $yol 'ACSettingIndex'
+    if ($o.Vardi) { return @{ Plan = $plan; Vardi = $true; Deger = [int]$o.Deger } }
+    $v = Oku-GucAyari $Grup $Ayar
+    return @{ Plan = $plan; Vardi = $false; Deger = $v }
+}
+$OzelSpeedShiftEpp = @{
+    Tur = 'Ozel'; Kimlik = 'SpeedShiftEpp'; Etiket = 'İşlemci Speed Shift tepki önceliği (PERFEPP = 0, AC)'
+    Kontrol = {
+        $o = Oku-GizliGucAyari $IslemciGrup $EppAyar
+        if ($null -eq $o) { return $null }
+        return ($o.Vardi -and $o.Deger -eq 0)
+    }
+    Uygula = {
+        param($Yedek)
+        $o = Oku-GizliGucAyari $IslemciGrup $EppAyar
+        if ($null -eq $o -or ($o.Vardi -and $o.Deger -eq 0)) { return $false }
+        $Yedek.Add(@{ Tur = 'GizliGucAyari'; Plan = $o.Plan; Grup = $IslemciGrup; Ayar = $EppAyar; Vardi = $o.Vardi; Deger = $o.Deger }) | Out-Null
+        powercfg /setacvalueindex SCHEME_CURRENT $IslemciGrup $EppAyar 0 | Out-Null
+        powercfg /setactive SCHEME_CURRENT | Out-Null
+        return $true
+    }
+}
+
+$OzelCs2Cfg = @{
+    Tur = 'Ozel'; Kimlik = 'Cs2CfgKapali'; Etiket = 'cs2.exe Control Flow Guard (CFG) kapalı'
+    Kontrol = {
+        if (-not (Get-Command Get-ProcessMitigation -ErrorAction SilentlyContinue)) { return $null }
+        $m = Get-ProcessMitigation -Name cs2.exe -ErrorAction SilentlyContinue
+        return ([bool]$m -and "$($m.Cfg.Enable)" -eq 'OFF')
+    }
+    Uygula = {
+        param($Yedek)
+        if (-not (Get-Command Set-ProcessMitigation -ErrorAction SilentlyContinue)) { return $false }
+        $m = Get-ProcessMitigation -Name cs2.exe -ErrorAction SilentlyContinue
+        if ($m -and "$($m.Cfg.Enable)" -eq 'OFF') { return $false }
+        $once = if ($m -and "$($m.Cfg.Enable)" -eq 'ON') { 'ON' } else { 'NOTSET' }
+        $Yedek.Add(@{ Tur = 'SurecCfg'; Ad = 'cs2.exe'; Once = $once }) | Out-Null
+        Set-ProcessMitigation -Name cs2.exe -Disable CFG -ErrorAction Stop
+        return $true
+    }
+}
+
+function Nagle-Yollari {
+    foreach ($k in @(DNS-Kartlari)) {
+        if ($k.InterfaceGuid) {
+            $yol = "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($k.InterfaceGuid)"
+            if (Test-Path -LiteralPath $yol) { [pscustomobject]@{ Kart = $k.Name; Yol = $yol } }
+        }
+    }
+}
+$OzelNagle = @{
+    Tur = 'Ozel'; Kimlik = 'NagleKapali'; Etiket = 'Nagle algoritması kapalı (TcpAckFrequency / TCPNoDelay)'
+    Kontrol = {
+        $y = @(Nagle-Yollari); if (-not $y) { return $null }
+        foreach ($i in $y) {
+            if (-not (Esit-Reg (Oku-Reg $i.Yol 'TcpAckFrequency') (Rk $i.Yol 'TcpAckFrequency' 1))) { return $false }
+            if (-not (Esit-Reg (Oku-Reg $i.Yol 'TCPNoDelay')      (Rk $i.Yol 'TCPNoDelay' 1)))      { return $false }
+            if (-not (Esit-Reg (Oku-Reg $i.Yol 'TcpDelAckTicks')  (Rk $i.Yol 'TcpDelAckTicks' 0)))  { return $false }
+        }
+        return $true
+    }
+    Uygula = {
+        param($Yedek)
+        $d = $false
+        foreach ($i in @(Nagle-Yollari)) {
+            $c1 = Uygula-Reg (Rk $i.Yol 'TcpAckFrequency' 1) $Yedek
+            $c2 = Uygula-Reg (Rk $i.Yol 'TCPNoDelay' 1) $Yedek
+            $c3 = Uygula-Reg (Rk $i.Yol 'TcpDelAckTicks' 0) $Yedek
+            if ($c1 -or $c2 -or $c3) { Yaz-Log "    $($i.Kart): Nagle kapatıldı" 'Gray'; $d = $true }
+        }
+        return $d
+    }
+}
+
+$Cs2QosAdi = 'CS2_DSCP_46'
+$OzelCs2Qos = @{
+    Tur = 'Ozel'; Kimlik = 'Cs2QosDscp'; Etiket = 'cs2.exe UDP QoS öncelik etiketi (DSCP 46)'
+    Kontrol = {
+        if (-not (Get-Command Get-NetQosPolicy -ErrorAction SilentlyContinue)) { return $null }
+        $q = Get-NetQosPolicy -Name $Cs2QosAdi -ErrorAction SilentlyContinue | Select-Object -First 1
+        return ([bool]$q -and $q.AppPathNameMatchCondition -eq 'cs2.exe' -and "$($q.IPProtocol)" -eq 'UDP' -and [int]$q.DSCPAction -eq 46)
+    }
+    Uygula = {
+        param($Yedek)
+        if (-not (Get-Command New-NetQosPolicy -ErrorAction SilentlyContinue)) { return $false }
+        $q = Get-NetQosPolicy -Name $Cs2QosAdi -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($q -and $q.AppPathNameMatchCondition -eq 'cs2.exe' -and "$($q.IPProtocol)" -eq 'UDP' -and [int]$q.DSCPAction -eq 46) { return $false }
+        if ($q) {
+            $Yedek.Add(@{ Tur = 'QosIlke'; Ad = $Cs2QosAdi; Vardi = $true; Uygulama = "$($q.AppPathNameMatchCondition)"; Protokol = "$($q.IPProtocol)"; Dscp = [int]$q.DSCPAction }) | Out-Null
+            Remove-NetQosPolicy -Name $Cs2QosAdi -Confirm:$false -ErrorAction SilentlyContinue
+        } else {
+            $Yedek.Add(@{ Tur = 'QosIlke'; Ad = $Cs2QosAdi; Vardi = $false }) | Out-Null
+        }
+        New-NetQosPolicy -Name $Cs2QosAdi -AppPathNameMatchCondition 'cs2.exe' -IPProtocolMatchCondition UDP -DSCPAction 46 -NetworkProfile All -ErrorAction Stop | Out-Null
+        return $true
+    }
+}
+
 function GirisCihazi-Hedefler {
     $idler = @{}
     Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Class -in 'Mouse', 'Keyboard', 'HIDClass', 'USB' } |
@@ -730,16 +970,26 @@ $Gruplar = @(
        Ogeler = @( $OzelNetBIOS, (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableMulticast' 0), $OzelAgGuc ) },
 
     @{ Id = 'agkarti'; Varsayilan = $false; Ad = 'Ağ kartı gecikme ayarları'
-       Aciklama = 'Kablolu ve kablosuz ağ kartı sürücüsünün gecikme ayarları: paketleri biriktirip topluca işleme (Interrupt Moderation), büyük paket birleştirme (LSO) ve akış denetimi kapatılır, alım ve gönderim tamponları en az 2048 yapılır, ağdan uyandırma kapatılır. Kartın desteklemediği ayar atlanır. Yan etkileri: yoğun indirmede işlemci kullanımı artar; ağdan uyandırma (Wake-on-LAN) kullanıyorsan uygulama. Uygularken ve geri alırken internet birkaç saniye kesilir.'
+       Aciklama = 'Kablolu ve kablosuz ağ kartı sürücüsünün gecikme ayarları: paketleri biriktirip topluca işleme (Interrupt Moderation), büyük paket birleştirme (LSO) ve akış denetimi kapatılır, alım ve gönderim tamponları 512 yapılır (gereksiz yerel kuyruk şişmesini önler), ağdan uyandırma kapatılır. Kartın desteklemediği ayar atlanır. Yan etkileri: yoğun indirmede işlemci kullanımı artar; ağdan uyandırma (Wake-on-LAN) kullanıyorsan uygulama. Uygularken ve geri alırken internet birkaç saniye kesilir.'
        Ogeler = @(
         (Ak '*InterruptModeration' 0 'Kesme biriktirme (Interrupt Moderation) kapalı'),
         (Ak '*FlowControl' 0 'Akış denetimi (Flow Control) kapalı'),
         (Ak '*LsoV2IPv4' 0 'Büyük paket birleştirme (LSO v2, IPv4) kapalı'),
         (Ak '*LsoV2IPv6' 0 'Büyük paket birleştirme (LSO v2, IPv6) kapalı'),
-        (Ak '*ReceiveBuffers' 2048 'Alım tamponu en az 2048' $true),
-        (Ak '*TransmitBuffers' 2048 'Gönderim tamponu en az 2048' $true),
+        (Ak '*ReceiveBuffers' 512 'Alım tamponu 512'),
+        (Ak '*TransmitBuffers' 512 'Gönderim tamponu 512'),
         (Ak '*WakeOnMagicPacket' 0 'Ağdan uyandırma (Magic Packet) kapalı'),
         (Ak '*WakeOnPattern' 0 'Ağdan uyandırma (Pattern Match) kapalı')
+       ) },
+
+    @{ Id = 'aggecikme'; Varsayilan = $false; Ad = 'Ağ yığını: AFD UDP, Nagle ve CS2 QoS'
+       Aciklama = 'Windows ağ yığını gecikme ayarları: UDP paketlerini hızlı çekirdek yoluna alan AFD eşikleri (FastSend/FastCopy = 65536, DoNotHoldNicBuffers = 1), aktif ağ kartlarında TCP Nagle algoritmasının kapatılması (TcpAckFrequency/TCPNoDelay) ve cs2.exe UDP paketlerine QoS öncelik etiketi (DSCP 46). AFD ve Nagle yeniden başlatma ister; modem/router QoS desteklemiyorsa DSCP etiketi zararsızca yok sayılır.'
+       Ogeler = @(
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters' 'FastSendDatagramThreshold' 65536 'DWord' 'AFD UDP hızlı gönderim eşiği (65536)'),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters' 'FastCopyReceiveThreshold' 65536 'DWord' 'AFD UDP hızlı alım eşiği (65536)'),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters' 'DoNotHoldNicBuffers' 1 'DWord' 'AFD ağ kartı tamponlarını bekletme kapalı'),
+        $OzelNagle,
+        $OzelCs2Qos
        ) },
 
     @{ Id = 'acilis'; Varsayilan = $false; Ad = 'Açılış zamanlayıcısı: Windows varsayılanı'
@@ -995,7 +1245,15 @@ $Gruplar = @(
 
     @{ Id = 'gpumsi'; Varsayilan = $false; Ad = 'Ekran kartı MSI modu'
        Aciklama = 'Ekran kartının paylaşımlı kesme hattı yerine mesaj tabanlı kesme (MSI) kullanmasını sağlar. Sadece ekran kartına uygulanır ve sadece sürücü MSI desteğini bildiriyorsa. RTX 20 ve sonrası NVIDIA ile modern AMD kartlarda zaten açıktır; asıl fark eski kartlarda olur. DİKKAT: Desteklemeyen bir kartta siyah ekran veya açılış sorunu yapabilir (Güvenli Mod''dan Geri Al ile düzelir). Ekran kartı sürücüsü temiz kurulunca (DDU) bu ayar sıfırlanır. Yeniden başlatma ister.'
-       Ogeler = @( $OzelGpuMsi ) }
+       Ogeler = @( $OzelGpuMsi ) },
+
+    @{ Id = 'irqpinning'; Varsayilan = $false; Ad = 'Çekirdek kesme yönlendirme (IRQ Pinning + RSS)'
+       Aciklama = 'Ekran kartı, USB 3.1 xHCI (fare/klavye) ve aktif Ethernet kartının donanım kesmelerini Core 0''dan ayırıp farklı fiziksel çekirdeklere sabitler (16+ izlekte GPU: CPU 4, USB: CPU 8, Ethernet: CPU 12; RSS: CPU 10-14). 8 izlekten az işlemcilerde uygulanmaz. DİKKAT: Çekirdek kesme politikasını değiştirir; yeniden başlatma ister ve DDU / sürücü kurulumunda sıfırlanabilir. Sorun yaşarsan Geri Al ile dönebilirsin.'
+       Ogeler = @( $OzelIrqGpu, $OzelIrqUsb, $OzelIrqAg, $OzelAgRss ) },
+
+    @{ Id = 'oyunileri'; Varsayilan = $false; Ad = 'Oyun gecikme ince ayarları (CS2 CFG + Speed Shift)'
+       Aciklama = 'Yalnızca cs2.exe süreci için Control Flow Guard (CFG) kapatılır (sistem geneli güvenlik etkilenmez; DirectX DLL bitmap sürtünmesini azaltır) ve aktif güç planında Intel Speed Shift tepki önceliği (PERFEPP) 0 yapılır. Soğutması zayıf sistemlerde PERFEPP = 0 kısa süreli ısı/fan sıçraması yapabilir; oyun içi sıcaklığı izleyip gerekirse Geri Al ile döndürebilirsin.'
+       Ogeler = @( $OzelCs2Cfg, $OzelSpeedShiftEpp ) }
 )
 
 # ---------------------------------------------------------------------
@@ -1015,23 +1273,26 @@ function Kontrol-Grup($Grup) {
 # Arayuz icin kategoriler ve rozetler (siralari sabit)
 $Kategoriler = @(
     @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'derintelemetri', 'tarayici', 'uygulamatelemetri', 'donanimtelemetri', 'servis', 'gorev', 'tanilama') }
-    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi') }
-    @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'dns') }
+    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi', 'irqpinning', 'oyunileri') }
+    @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'aggecikme', 'dns') }
     @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki', 'acilis') }
     @{ Ad = 'İleri ve tercihler'; Idler = @('gorunum', 'ileri') }
 )
 
 function Al-Rozet([string]$Id) {
     switch ($Id) {
-        'gpumsi'  { return 'riskli' }
-        'ileri'   { return 'ölçülmemiş' }
-        'gorunum' { return 'tercih' }
-        'sistemtepki' { return 'tercih' }
-        'tanilama' { return 'tercih' }
-        'agkarti' { return 'tercih' }
-        'acilis'  { return 'ölçülmemiş' }
-        'dns'     { return 'tercih' }
-        default   { return '' }
+        'gpumsi'     { return 'riskli' }
+        'irqpinning' { return 'riskli' }
+        'ileri'      { return 'ölçülmemiş' }
+        'aggecikme'  { return 'ölçülmemiş' }
+        'gorunum'    { return 'tercih' }
+        'sistemtepki'{ return 'tercih' }
+        'tanilama'   { return 'tercih' }
+        'agkarti'    { return 'tercih' }
+        'oyunileri'  { return 'tercih' }
+        'acilis'     { return 'ölçülmemiş' }
+        'dns'        { return 'tercih' }
+        default      { return '' }
     }
 }
 
@@ -1694,9 +1955,36 @@ function GeriAl-Yedek($Dosya) {
                     $agYenile = $true
                 }
                 'AgGucYonetimi' { Set-NetAdapterPowerManagement -Name $k.Kart -AllowComputerToTurnOffDevice Enabled -NoRestart -ErrorAction SilentlyContinue; $agYenile = $true }
+                'AgRss' {
+                    Set-NetAdapterRss -Name $k.Kart -BaseProcessorNumber ([int]$k.Taban) -MaxProcessorNumber ([int]$k.Tavan) -MaxProcessors ([int]$k.Maks) -NumberOfReceiveQueues ([int]$k.Kuyruk) -NoRestart -ErrorAction SilentlyContinue
+                    $agYenile = $true
+                }
                 'UsbAskiya'     { powercfg /setacvalueindex SCHEME_CURRENT $UsbGrup $UsbAyar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
                 'PcieAspm'      { powercfg /setacvalueindex SCHEME_CURRENT $PcieGrup $PcieAyar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
                 'GucAyari'      { powercfg /setacvalueindex SCHEME_CURRENT $k.Grup $k.Ayar $k.Deger | Out-Null; powercfg /setactive SCHEME_CURRENT | Out-Null }
+                'GizliGucAyari' {
+                    if ($k.Vardi) {
+                        powercfg /setacvalueindex $k.Plan $k.Grup $k.Ayar ([int]$k.Deger) | Out-Null
+                    } else {
+                        $gyol = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\$($k.Plan)\$($k.Grup)\$($k.Ayar)"
+                        if (Test-Path -LiteralPath $gyol) { Remove-Item -LiteralPath $gyol -Recurse -Force -ErrorAction SilentlyContinue }
+                    }
+                    powercfg /setactive SCHEME_CURRENT | Out-Null
+                }
+                'SurecCfg' {
+                    if (Get-Command Set-ProcessMitigation -ErrorAction SilentlyContinue) {
+                        if ($k.Once -eq 'ON') { Set-ProcessMitigation -Name $k.Ad -Enable CFG -ErrorAction SilentlyContinue }
+                        else { Set-ProcessMitigation -Name $k.Ad -Reset -ErrorAction SilentlyContinue }
+                    }
+                }
+                'QosIlke' {
+                    if (Get-Command Remove-NetQosPolicy -ErrorAction SilentlyContinue) {
+                        Remove-NetQosPolicy -Name $k.Ad -Confirm:$false -ErrorAction SilentlyContinue
+                        if ($k.Vardi) {
+                            New-NetQosPolicy -Name $k.Ad -AppPathNameMatchCondition $k.Uygulama -IPProtocolMatchCondition $k.Protokol -DSCPAction ([int]$k.Dscp) -NetworkProfile All -ErrorAction SilentlyContinue | Out-Null
+                        }
+                    }
+                }
                 'CihazGuc' {
                     if ($cihazHaritasi -and $cihazHaritasi.ContainsKey($k.Ornek)) {
                         $cihazHaritasi[$k.Ornek] | Set-CimInstance -Property @{ Enable = $true } -ErrorAction SilentlyContinue

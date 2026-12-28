@@ -1,6 +1,6 @@
 ﻿{
-    "Surum":  "2.1",
-    "Tarih":  "2026-12-22 22:18",
+    "Surum":  "2.2",
+    "Tarih":  "2026-12-28 20:30",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -253,10 +253,6 @@
                    },
                    {
                        "Grup":  "gorev",
-                       "Anahtar":  "Gorev|\\Microsoft\\Office\\|Office Performance Monitor"
-                   },
-                   {
-                       "Grup":  "gorev",
                        "Anahtar":  "Gorev||RunPlatformExperienceHelper_*"
                    },
                    {
@@ -270,6 +266,66 @@
                    {
                        "Grup":  "ag",
                        "Anahtar":  "Ozel|AgKartiGuc"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*InterruptModeration"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*FlowControl"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*LsoV2IPv4"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*LsoV2IPv6"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*ReceiveBuffers"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*TransmitBuffers"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*WakeOnMagicPacket"
+                   },
+                   {
+                       "Grup":  "agkarti",
+                       "Anahtar":  "AgKarti|*WakeOnPattern"
+                   },
+                   {
+                       "Grup":  "aggecikme",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Services\\AFD\\Parameters|FastSendDatagramThreshold"
+                   },
+                   {
+                       "Grup":  "aggecikme",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Services\\AFD\\Parameters|FastCopyReceiveThreshold"
+                   },
+                   {
+                       "Grup":  "aggecikme",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Services\\AFD\\Parameters|DoNotHoldNicBuffers"
+                   },
+                   {
+                       "Grup":  "aggecikme",
+                       "Anahtar":  "Ozel|NagleKapali"
+                   },
+                   {
+                       "Grup":  "aggecikme",
+                       "Anahtar":  "Ozel|Cs2QosDscp"
+                   },
+                   {
+                       "Grup":  "acilis",
+                       "Anahtar":  "Bcd|useplatformtick"
+                   },
+                   {
+                       "Grup":  "acilis",
+                       "Anahtar":  "Bcd|useplatformclock"
                    },
                    {
                        "Grup":  "dns",
@@ -956,10 +1012,6 @@
                        "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\Feedback|IncludeScreenshot"
                    },
                    {
-                       "Grup":  "uygulamatelemetri",
-                       "Anahtar":  "Gorev|\\Microsoft\\Office\\|Office Background Push Maintenance"
-                   },
-                   {
                        "Grup":  "sistemtepki",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl|Win32PrioritySeparation"
                    },
@@ -1052,44 +1104,28 @@
                        "Anahtar":  "Ozel|GpuMsi"
                    },
                    {
-                       "Grup":  "agkarti",
-                       "Anahtar":  "AgKarti|*InterruptModeration"
+                       "Grup":  "irqpinning",
+                       "Anahtar":  "Ozel|IrqGpu"
                    },
                    {
-                       "Grup":  "agkarti",
-                       "Anahtar":  "AgKarti|*FlowControl"
+                       "Grup":  "irqpinning",
+                       "Anahtar":  "Ozel|IrqUsbXhci"
                    },
                    {
-                       "Grup":  "agkarti",
-                       "Anahtar":  "AgKarti|*LsoV2IPv4"
+                       "Grup":  "irqpinning",
+                       "Anahtar":  "Ozel|IrqAgKarti"
                    },
                    {
-                       "Grup":  "agkarti",
-                       "Anahtar":  "AgKarti|*LsoV2IPv6"
+                       "Grup":  "irqpinning",
+                       "Anahtar":  "Ozel|AgRssCekirdek"
                    },
                    {
-                       "Grup":  "agkarti",
-                       "Anahtar":  "AgKarti|*ReceiveBuffers"
+                       "Grup":  "oyunileri",
+                       "Anahtar":  "Ozel|Cs2CfgKapali"
                    },
                    {
-                       "Grup":  "agkarti",
-                       "Anahtar":  "AgKarti|*TransmitBuffers"
-                   },
-                   {
-                       "Grup":  "agkarti",
-                       "Anahtar":  "AgKarti|*WakeOnMagicPacket"
-                   },
-                   {
-                       "Grup":  "agkarti",
-                       "Anahtar":  "AgKarti|*WakeOnPattern"
-                   },
-                   {
-                       "Grup":  "acilis",
-                       "Anahtar":  "Bcd|useplatformtick"
-                   },
-                   {
-                       "Grup":  "acilis",
-                       "Anahtar":  "Bcd|useplatformclock"
+                       "Grup":  "oyunileri",
+                       "Anahtar":  "Ozel|SpeedShiftEpp"
                    }
                ]
 }

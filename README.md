@@ -57,6 +57,7 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-Arayuz.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Profil.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Araclar.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Eksikler.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Gecikme.ps1
 ```
 
 ## Gruplar
@@ -70,7 +71,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Eksikler.ps1
 | Ağ: NetBIOS, LLMNR, ağ kartı güç tasarrufu | ✅ |
 | USB ve PCIe güç tasarrufu (fare/klavye, PCIe ASPM) | ✅ |
 | Güvenlik: UAC açık, bellek sıkıştırma, LargeSystemCache, eski özellikler | ✅ |
-| Ağ kartı gecikme ayarları (Interrupt Moderation, LSO, Flow Control, tamponlar, Wake-on-LAN) — uygularken internet birkaç saniye kesilir | ☐ |
+| Ağ kartı gecikme ayarları (Interrupt Moderation, LSO, Flow Control, 512 tamponlar, Wake-on-LAN) — uygularken internet birkaç saniye kesilir | ☐ |
+| Ağ yığını: AFD UDP, Nagle ve CS2 QoS (`FastSend/FastCopy=65536`, `DoNotHoldNicBuffers`, `TcpAckFrequency/TCPNoDelay`, `cs2.exe DSCP 46`) — ölçülmemiş | ☐ |
+| Çekirdek kesme yönlendirme (IRQ Pinning + RSS: GPU, USB xHCI ve Ethernet ayrı fiziksel çekirdeklere) — riskli | ☐ |
+| Oyun gecikme ince ayarları (`cs2.exe` CFG kapalı + Intel Speed Shift `PERFEPP = 0`) | ☐ |
 | DNS: Cloudflare 1.1.1.1 | ☐ |
 | Windows Update sürücü değiştirmesin | ☐ |
 | TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |
@@ -91,7 +95,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Eksikler.ps1
 
 ## Bilerek eklenmeyenler
 
-Defender'ı, Windows Update'i, Spectre/Meltdown korumalarını veya VBS'yi kapatan ayarlar; HPET/bcdedit/timer resolution gibi etkisi kanıtlanmamış ayarlar; karta özel ağ ayarları (buffer, interrupt moderation) bu araçta **yok**.
+Defender'ı, Windows Update'i, Spectre/Meltdown korumalarını veya VBS'yi kapatan ayarlar ile etkisi kanıtlanmamış rastgele kayıt defteri paketleri (CSRSS Realtime, HPET zorlama vb.) ve NVIDIA ikili profil veritabanı düzenlemeleri (Shader Cache 10 GB / CUDA Force P2 Off NVCP & Profile Inspector üzerinden elle yapılır) bu araçta **yok**.
 
 ## Notlar
 

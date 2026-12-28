@@ -53,10 +53,15 @@ $y = New-Object System.Collections.ArrayList
 Dogrula ((Uygula-Oge $im $y) -eq $true) 'uygulama değişiklik bildirmeli'
 Dogrula (($script:Yazilan -join ';') -eq 'A|*InterruptModeration|0') "yalnız eksik kart yazılmalı: $($script:Yazilan -join ';')"
 Dogrula ($y.Count -eq 1 -and $y[0].Tur -eq 'AgOzellik' -and $y[0].Kart -eq 'A' -and $y[0].Anahtar -eq '*InterruptModeration' -and "$($y[0].RegDeger)" -eq '1') 'yedek eski değeri tutmalı'
-$script:SahteOzellikler = @(@{ Kart = 'A'; Ozellik = (Ozellik '*ReceiveBuffers' 4096 @() 80 8192 8) })
-Dogrula ((Kontrol-Oge $rb) -eq $true) 'daha büyük tampon küçültülmemeli'
+$script:SahteOzellikler = @(@{ Kart = 'A'; Ozellik = (Ozellik '*ReceiveBuffers' 512 @() 80 2048 8) })
+Dogrula ((Kontrol-Oge $rb) -eq $true) 'tampon 512 iken ✓ olmalı'
 $script:Yazilan = @(); $y.Clear()
 Dogrula ((Uygula-Oge $rb $y) -eq $false -and $script:Yazilan.Count -eq 0 -and $y.Count -eq 0) 'uygun ayara dokunulmamalı'
+$script:SahteOzellikler = @(@{ Kart = 'A'; Ozellik = (Ozellik '*ReceiveBuffers' 2048 @() 80 2048 8) })
+Dogrula ((Kontrol-Oge $rb) -eq $false) '2048 tampon 512 hedefinde ○ olmalı'
+$rbEnAz = Ak '*ReceiveBuffers' 2048 'en az test' $true
+$script:SahteOzellikler = @(@{ Kart = 'A'; Ozellik = (Ozellik '*ReceiveBuffers' 4096 @() 80 8192 8) })
+Dogrula ((Kontrol-Oge $rbEnAz) -eq $true) 'EnAz modunda daha büyük tampon küçültülmemeli'
 
 # --- Bir kart hata verirse digeri yine uygulanir ve bildirilir
 $script:SahteOzellikler = @(@{ Kart = 'A'; Ozellik = (Ozellik '*InterruptModeration' 1 @('0', '1')) }, @{ Kart = 'BOZUK'; Ozellik = (Ozellik '*InterruptModeration' 1 @('0', '1')) })

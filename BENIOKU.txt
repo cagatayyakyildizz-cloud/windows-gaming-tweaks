@@ -54,8 +54,14 @@ Varsayilan olarak isaretli OLMAYAN gruplar
 ------------------------------------------
 - Tanilama servisleri    -> Windows sorun gidericileri calismaz; laptop/tablette
                              ekran dondurme sensoru kapanir.
-- Ag karti gecikme        -> yogun indirmede islemci kullanimi artar; uygularken
-                             internet birkac saniye kesilir.
+- Ag karti gecikme        -> 512 tampon + Interrupt Moderation/LSO kapali; yogun
+                             indirmede islemci kullanimi artar, internet birkac sn kesilir.
+- Ag yigini (AFD/Nagle/QoS)-> UDP hizli yol, TCP Nagle kapali, cs2.exe DSCP 46.
+                             AFD ve Nagle yeniden baslatma ister.
+- Cekirdek IRQ Pinning+RSS-> GPU, USB xHCI ve Ethernet kesmelerini Core 0'dan
+                             ayirir (8+ izlekli islemcide). Yeniden baslatma ister.
+- Oyun gecikme ince ayar  -> cs2.exe CFG kapali + Speed Shift PERFEPP = 0 (AC).
+                             Zayif sogutmada sicakligi izle.
 - Acilis zamanlayicisi    -> ReviOS'un acilis ayarlarini Windows varsayilanina
                              dondurur. Yeniden baslatma ister.
 - DNS: Cloudflare         -> sirket/okul aginda sorun cikarabilir.
