@@ -1,6 +1,6 @@
 ﻿{
-    "Surum":  "2.2",
-    "Tarih":  "2026-12-28 20:30",
+    "Surum":  "3.0",
+    "Tarih":  "2026-12-28 20:58",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -1126,6 +1126,10 @@
                    {
                        "Grup":  "oyunileri",
                        "Anahtar":  "Ozel|SpeedShiftEpp"
+                   },
+                   {
+                       "Grup":  "oyunileri",
+                       "Anahtar":  "Ozel|CoreParkingKapali"
                    }
                ]
 }

@@ -1,46 +1,48 @@
-# windows-gaming-tweaks
+# windows-gaming-tweaks (v3.0)
 
-Windows 10/11 için oyun, gizlilik ve gecikme ayarlarını tek tıkla uygulayan, kontrol eden ve geri alan küçük bir araç.
+Windows 10/11 için oyun, gizlilik ve düşük gecikme ayarlarını tek tıkla uygulayan, kontrol eden, sistem darboğazlarını tarayan ve yedekten birebir geri alan masaüstü aracı.
+
+## Mimari (v3.0)
+
+Kod tabanı bakım ve test kolaylığı için 4 modüle bölünmüştür:
+- `OyunAyarlari.ps1` — İnce giriş noktası (Win32 P/Invoke + CLI/GUI başlatıcı)
+- `src\Motor.ps1` — Çekirdek kontrol/uygulama/yedekleme/geri alma motoru, hibrit Intel P-Core / AMD X3D / Laptop / Win11 donanım korumaları
+- `src\Gruplar.ps1` — 28 ayar grubu, 5 kategori ve rozet tanımları
+- `src\Araclar.ps1` — Sistem & Gecikme Sağlık Denetimi, DNS Hız Testi (+GoodbyeDPI), Ping & Jitter ölçümü ve bakım araçları
+- `src\Arayuz.ps1` — Modern koyu WPF arayüzü (arama/filtreleme, akıllı yedek geçmişi, yeniden başlatma bandı)
 
 ## Kullanım
 
 1. Depoyu indir (Code → Download ZIP) veya klonla.
 2. `Baslat.cmd` dosyasına çift tıkla, yönetici izni penceresinde **Evet** de.
-3. Uygulanacak grupların kartındaki anahtarı aç → **Seçilenleri uygula** → bilgisayarı yeniden başlat.
+3. Soldan kategori seç veya arama kutusuyla grup/ayar ara → anahtarı aç → **Seçilenleri uygula** → gerekirse üstteki yeniden başlatma bandından sistemi yeniden başlat.
 
 ### Benim ayarlarım (tek tuş)
 
 Sol menünün en üstündeki **★ Benim ayarlarım** sayfası, kendi kurulumunu başka bir bilgisayara tek tuşla taşır.
 
-- **Bu bilgisayardan profili yenile:** Bu bilgisayarda uygulanmış (✓) her ayar tek tek `Profil.json` dosyasına kaydedilir. Eksik (○) olanlar, yani bilerek farklı tuttukların (ör. UAC kapalı, TCP Auto-Tuning açık), profile girmez.
-- **Benim ayarlarımı uygula:** Yalnız profildeki ayarlar uygulanır; profilde olmayanlara dokunulmaz. Önce geri yükleme noktası ve `Yedekler/` yedeği alınır, **Geri al** ile dönülebilir.
-- Profilde olup bu bilgisayarda uygulanmamış ya da sonradan geri dönmüş ayarlar (ör. Office güncellemesinin yeniden açtığı görevler) sayfada adıyla listelenir.
-- Profili değiştirdikten sonra başka bilgisayarda kullanmak için `Profil.json`'u depoya gönder (veya klasörle birlikte kopyala).
+- **Bu bilgisayardan profili yenile:** Bu bilgisayarda uygulanmış (✓) her ayar tek tek `Profil.json` dosyasına kaydedilir. Eksik (○) olanlar profile girmez.
+- **Benim ayarlarımı uygula:** Yalnız profildeki ayarlar uygulanır; profilde olmayanlara dokunulmaz. Riskli grup içeriyorsa ek onay uyarısı verir. Önce geri yükleme noktası ve `Yedekler/` yedeği alınır, **Geri al** ile dönülebilir.
+- Profilde olup bu bilgisayarda uygulanmamış ya da sonradan geri dönmüş ayarlar sayfada adıyla listelenir.
 
-### Araçlar
+### Araçlar & Sağlık Denetimi
 
-Sol menüdeki **⚙ Araçlar** sayfası hiçbir ayarı değiştirmez:
+Sol menüdeki **⚙ Araçlar** sayfası:
 
-- **DNS hız testi:** Sunucuların gecikmesini ölçer ve en hızlısını önerir. GoodbyeDPI `--dns-addr` ile DNS'i yönlendiriyorsa Windows DNS ayarı (ve `DNS: Cloudflare` grubu) etkisizdir; bu durumda test, GoodbyeDPI'ın yönlendirebileceği sunucuları kendi portlarından ölçer (Yandex 1253, AdGuard 5353, OpenDNS 5353, Quad9 9953). UDP sorgusunu araya giren biri (GoodbyeDPI ya da internet sağlayıcısı) yanıtlıyorsa o porttaki sunucular TCP ile ölçülür, böylece sahte 1–2 ms sonuçlar çıkmaz. Fark ölçüm hatası kadarsa (3 ms veya %15'ten az) değişiklik önerilmez.
-- **Uygula (DNS):** Önerilen sunucuyu bilgisayara uygular. GoodbyeDPI modunda başlattığın `.cmd` dosyası `Yedekler/` klasörüne kopyalanır, içindeki `goodbyedpi.exe` satırının DNS ayarları değiştirilir ve GoodbyeDPI yeniden başlatılır. Normal modda bağlı ağ kartlarının DNS'i en hızlı iki sunucu yapılır. İki durumda da yedek JSON'u yazılır, **Geri al** ile eski haline dönülür.
-- **Bakım:** sistem dosyası onarımı (DISM + SFC), performans sayacı ve WMI onarımı, saat eşitleme (zaman servisi sonra eski haline döner), geçici dosya temizliği (geri alınamaz), DNS önbelleğini temizleme.
+- **Sistem & gecikme sağlık denetimi (salt okunur):** Monitör Hz ve Blur Busters VRR FPS tavanı, GPU PCIe link genişliği & Resizable BAR, RAM çift kanal/frekans, SSD doluluk & SMART, CPU topolojisi/güç planı/zamanlayıcı hassasiyeti (`NtQueryTimerResolution`), ağ RSC/IRQ durumu ve son 7 günlük WHEA/TDR/mavi ekran olaylarını tek tıkla denetler.
+- **DNS hız testi (+GoodbyeDPI):** Sunucuların gecikmesini ölçer, en hızlısını önerir ve tek tıkla uygular (yedekli). GoodbyeDPI aktifse kendi portlarından (UDP araya girilmişse TCP üzerinden) ölçer.
+- **Ping & Jitter kararlılık testi:** Cloudflare (`1.1.1.1`) ve Google (`8.8.8.8`) sunucularına 15'er ICMP paketi gönderip Min/Ort/Maks ms, Jitter ve paket kaybını ölçer.
+- **Bakım işlemleri:** Sistem dosyası onarımı (DISM + SFC), performans sayacı ve WMI onarımı, saat eşitleme, geçici dosya temizliği, **Shader önbelleği temizliği** (DirectX `D3DSCache`, NVIDIA `DXCache`/`GLCache`, AMD `DxCache`/`GLCache`) ve DNS önbelleği temizliği.
 
 ### Pencere
 
+- **Üst şerit:** Sürüm rozeti (`v3.0`), canlı uygulanma yüzdesi + ilerleme çubuğu ve **Kontrol et** düğmesi.
+- **Arama ve filtre çubuğu:** Grup adı, açıklaması veya içindeki tekil ayar adına göre anlık arama + **Tümü / Eksikler / Seçililer** hızlı filtreleri.
 - **Solda kategoriler:** Tümü, Gizlilik, Oyun ve gecikme, Ağ, Sistem, İleri ve tercihler.
-- **Ortada kartlar:** her grup için bir kart. Anahtar o grubu uygulanacaklara ekler. Kartın altında durum yazar: yeşil (tamamı uygulanmış), sarı (eksik var), gri (bu bilgisayarda yok). `riskli`, `ölçülmemiş` ve `tercih` etiketleri dikkat edilecek grupları gösterir.
-- **Sağda ayrıntı:** bir karta tıklayınca grubun açıklaması ve içindeki her ayar ✓ (uygulanmış) / ○ (eksik) olarak listelenir.
-- **Üstte özet:** genel uygulanma yüzdesi ve eksik ayar sayısı.
-- **Altta kayıt:** açılır; yapılan her işlemin ayrıntısı burada yazar.
-
-| Buton | Ne yapar |
-|---|---|
-| **Seçilenleri uygula** | Önce geri yükleme noktası oluşturur (kutu işaretliyse), değişecek her değerin eski halini `Yedekler/` klasörüne JSON olarak kaydeder, sonra uygular. |
-| **Kontrol et** | Hiçbir şeyi değiştirmez; kartları ve özeti o bilgisayarın güncel durumuyla yeniler. Açılışta kendiliğinden çalışır. |
-| **Geri al** | Seçilen yedekteki her değeri birebir eski haline döndürür. |
-| **Varsayılan / Tümü / Temizle** | Anahtarları önerilen seçime getirir, hepsini açar veya hepsini kapatır. |
-
-Uygulama ve geri alma sürerken pencere kapatılamaz (yedeğin yarım kalmaması için).
+- **Ortada kartlar:** Her grup için anahtar, kısa özet, durum noktası ve `riskli` / `ölçülmemiş` / `tercih` rozeti.
+- **Sağda ayrıntı:** Grubun tam açıklaması, her ayarın ✓ / ○ durumu ve dinamik canlı detaylar (ör. atanan IRQ çekirdeği, mevcut/hedef ağ tamponu, EPP değeri).
+- **Akıllı yedek geçmişi (Geri al):** `Yedekler/` klasöründeki tüm JSON yedeklerini tarih, bilgisayar, kayıt sayısı, grup özeti ve `İlk yedek` işaretiyle listeler.
+- **Yeniden başlatma bandı:** Yeniden başlatma gerektiren grup uygulandığında veya geri alındığında tek tıkla yeniden başlatma seçeneği sunar.
 
 Komut satırından sadece kontrol etmek için:
 
@@ -49,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol
 powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol -Detay
 ```
 
-Testler (hiçbir ayarı değiştirmez):
+Testler (hiçbir gerçek sistem ayarını değiştirmez):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Motor.ps1
@@ -58,6 +60,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Profil.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Araclar.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Eksikler.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Gecikme.ps1
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-V3.ps1
 ```
 
 ## Gruplar
@@ -72,9 +75,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Gecikme.ps1
 | USB ve PCIe güç tasarrufu (fare/klavye, PCIe ASPM) | ✅ |
 | Güvenlik: UAC açık, bellek sıkıştırma, LargeSystemCache, eski özellikler | ✅ |
 | Ağ kartı gecikme ayarları (Interrupt Moderation, LSO, Flow Control, 512 tamponlar, Wake-on-LAN) — uygularken internet birkaç saniye kesilir | ☐ |
-| Ağ yığını: AFD UDP, Nagle ve CS2 QoS (`FastSend/FastCopy=65536`, `DoNotHoldNicBuffers`, `TcpAckFrequency/TCPNoDelay`, `cs2.exe DSCP 46`) — ölçülmemiş | ☐ |
-| Çekirdek kesme yönlendirme (IRQ Pinning + RSS: GPU, USB xHCI ve Ethernet ayrı fiziksel çekirdeklere) — riskli | ☐ |
-| Oyun gecikme ince ayarları (`cs2.exe` CFG kapalı + Intel Speed Shift `PERFEPP = 0`) | ☐ |
+| Ağ yığını: AFD UDP, RSC, Nagle ve CS2 QoS (`FastSend/FastCopy=65536`, `DoNotHoldNicBuffers`, `RSC kapalı`, `TcpAckFrequency/TCPNoDelay`, `cs2.exe DSCP 46`) — ölçülmemiş | ☐ |
+| Çekirdek kesme yönlendirme (IRQ Pinning + RSS: GPU, USB xHCI ve Ethernet ayrı fiziksel P-Core çekirdeklerine; hibrit Intel'de E-Core'lara dokunmaz) — riskli | ☐ |
+| Oyun gecikme ince ayarları (`cs2.exe` CFG kapalı, Speed Shift `PERFEPP = 0`, Core Parking kapalı [X3D korumalı], Power Throttling kapalı [masaüstü], Win11 `GlobalTimerResolutionRequests` + Flip Model/VRR) | ☐ |
 | DNS: Cloudflare 1.1.1.1 | ☐ |
 | Windows Update sürücü değiştirmesin | ☐ |
 | TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |
@@ -88,7 +91,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Gecikme.ps1
 | Kullanım kolaylığı (menü gecikmesi, klasör türü keşfi, Yapışkan Tuşlar, Hızlı Başlangıç) | ✅ |
 | NTFS: son erişim zamanı ve 8.3 adları kapalı | ✅ |
 | Sistem tepkisi ve arka plan — ReviOS ayarları (Win32PrioritySeparation, ses kısma, Game Bar paneli, min. işlemci %100, disk uykusu, WerSvc/RemoteRegistry/Xbox servisleri) | ☐ |
-| Açılış zamanlayıcısı: Windows varsayılanı (useplatformtick, disabledynamictick, useplatformclock kaldırılır) — ölçülmemiş | ☐ |
+| Açılış zamanlayıcısı: Windows varsayılanı (`useplatformtick`, `disabledynamictick`, `useplatformclock` kaldırılır) — ölçülmemiş | ☐ |
 | Görünüm ve kişisel tercihler (saydamlık, gizli dosyalar, pano geçmişi) | ☐ |
 | İleri seviye (FSO, NetworkThrottlingIndex, DisablePagingExecutive) — ölçülmemiş | ☐ |
 | Ekran kartı MSI modu — desteklemeyen kartta açılış sorunu yapabilir | ☐ |
@@ -100,5 +103,6 @@ Defender'ı, Windows Update'i, Spectre/Meltdown korumalarını veya VBS'yi kapat
 ## Notlar
 
 - Kullanıcı ayarları (fare, oyun modu, öneriler) aracı çalıştıran hesaba yazılır.
+- Toplu uygulamada birden fazla ağ grubu seçilse bile ağ kartı yedek kaydedildikten sonra **yalnızca bir kez** yeniden başlatılır.
 - Windows 24 saatte bir geri yükleme noktası oluşturur; araç kendi yedeğini her durumda alır.
 - `Yedekler/` klasörü depoya eklenmez (`.gitignore`).

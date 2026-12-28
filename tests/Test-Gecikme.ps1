@@ -23,12 +23,12 @@ Dogrula ((Al-Rozet 'aggecikme')  -eq 'ölçülmemiş') 'aggecikme rozeti ölçü
 $irqA = @($irq.Ogeler | ForEach-Object { Oge-Anahtari $_ })
 Dogrula (($irqA -join ',') -ceq 'Ozel|IrqGpu,Ozel|IrqUsbXhci,Ozel|IrqAgKarti,Ozel|AgRssCekirdek') "irqpinning anahtarları: $($irqA -join ',')"
 $oiA = @($oi.Ogeler | ForEach-Object { Oge-Anahtari $_ })
-Dogrula (($oiA -join ',') -ceq 'Ozel|Cs2CfgKapali,Ozel|SpeedShiftEpp') "oyunileri anahtarları: $($oiA -join ',')"
+Dogrula (($oiA -join ',') -ceq 'Ozel|Cs2CfgKapali,Ozel|SpeedShiftEpp,Ozel|CoreParkingKapali,Ozel|GucKismasiKapali,Ozel|Win11GlobalTimerRes,Ozel|Win11FlipVrr') "oyunileri anahtarları: $($oiA -join ',')"
 $agA = @($ag.Ogeler | ForEach-Object { Oge-Anahtari $_ })
 foreach ($k in 'Reg|HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters|FastSendDatagramThreshold',
                'Reg|HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters|FastCopyReceiveThreshold',
                'Reg|HKLM:\SYSTEM\CurrentControlSet\Services\AFD\Parameters|DoNotHoldNicBuffers',
-               'Ozel|NagleKapali', 'Ozel|Cs2QosDscp') {
+               'Ozel|AgRscKapali', 'Ozel|NagleKapali', 'Ozel|Cs2QosDscp') {
     Dogrula ($agA -ccontains $k) "aggecikme içinde yok: $k"
 }
 foreach ($o in @($irq.Ogeler) + @($oi.Ogeler) + @($ag.Ogeler)) {

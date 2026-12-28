@@ -1,95 +1,87 @@
-OYUN VE GIZLILIK AYARLARI
-=========================
+OYUN VE GIZLILIK AYARLARI (v3.0)
+================================
 
 Kullanim
 --------
 1. Bu klasoru (OyunAyarlari) diger bilgisayara kopyala (USB bellek, bulut vb.).
 2. Baslat.cmd dosyasina cift tikla. Yonetici izni penceresinde "Evet" de.
-3. Acilan pencerede solda kategori sec, ortadaki kartlarda uygulanacak
-   gruplarin anahtarini ac. Bir karta tiklayinca sagda ne yaptigi ve
-   icindeki her ayarin durumu (uygulanmis / eksik) yazar.
-4. "Secilenleri uygula" -> onayla -> bitince bilgisayari yeniden baslat.
+3. Acilan pencerede solda kategori sec veya ustteki arama/filtre cubugunu kullan.
+   Ortadaki kartlarda uygulanacak gruplarin anahtarini ac. Bir karta tiklayinca
+   sagda ne yaptigi, canli deger detaylari ve her ayarin durumu yazar.
+4. "Secilenleri uygula" -> onayla -> yeniden baslatma gerekiyorsa alttaki sari
+   seritten veya kendin bilgisayari yeniden baslat.
 
 Benim ayarlarim (tek tus)
 -------------------------
 Sol menunun en ustundeki "Benim ayarlarim" sayfasi kendi kurulumunu baska
 bir bilgisayara tek tusla tasir.
 - "Bu bilgisayardan profili yenile": bu bilgisayarda uygulanmis her ayar tek
-  tek Profil.json dosyasina kaydedilir. Eksik olanlar (bilerek farkli
-  tuttuklarin, or. UAC kapali) profile girmez.
+  tek Profil.json dosyasina kaydedilir. Eksik olanlar profile girmez.
 - "Benim ayarlarimi uygula": yalniz profildeki ayarlar uygulanir, digerlerine
   dokunulmaz. Once yedek alinir, Geri al ile donulebilir.
 
-Araclar
--------
-Sol menudeki "Araclar" sayfasi hicbir ayari degistirmez.
-- DNS hiz testi: sunuculari olcer, en hizlisini onerir. GoodbyeDPI DNS'i
-  yonlendiriyorsa Windows DNS ayari etkisizdir; test o zaman GoodbyeDPI'in
-  kullanabilecegi sunuculari olcer ve .cmd dosyasina yazilacak satiri verir
-  (Kopyala). Dosyayi arac degistirmez.
-- Bakim: DISM + SFC onarimi, performans sayaci ve WMI onarimi, saat esitleme,
-  gecici dosya temizligi (geri alinamaz), DNS onbellegini temizleme.
-
-Kartlardaki durum rengi: yesil = tamami uygulanmis, sari = eksik var,
-gri = bu bilgisayarda yok. Ust seritte genel yuzde ve eksik sayisi yazar.
+Araclar & Saglik Denetimi
+-------------------------
+Sol menudeki "Araclar" sayfasi:
+- Sistem & gecikme saglik denetimi (salt okunur): Monitor Hz/VRR tavani,
+  GPU PCIe x16 & ReBAR, RAM cift kanal/frekans, SSD doluluk & SMART,
+  CPU/zamanlayici ms, ag RSC/IRQ ve son 7 gun WHEA/TDR/BSOD olaylarini tarar.
+- DNS hiz testi: sunuculari olcer, en hizlisini onerir ve yedekli uygular.
+  GoodbyeDPI aktifse kendi portlarindan (gerekirse TCP ile) olcer.
+- Ping & Jitter testi: Cloudflare (1.1.1.1) ve Google (8.8.8.8) icin min/ort/
+  maks ms, jitter ve paket kaybini olcer.
+- Bakim: DISM + SFC onarimi, performans sayaci/WMI onarimi, saat esitleme,
+  gecici dosya temizligi, Shader onbellegi temizligi (DirectX/NVIDIA/AMD) ve
+  DNS onbellegini temizleme.
 
 Butonlar
 --------
-- Secilenleri uygula : Anahtari acik gruplari uygular. Once Windows geri
-                       yukleme noktasi olusturur (kutu isaretliyse) ve
-                       degisecek her degerin eski halini Yedekler klasorune
-                       kaydeder.
-- Kontrol et         : Hicbir sey degistirmez. Kartlari o bilgisayarin
-                       guncel durumuyla yeniler. Acilista kendiliginden calisir.
-- Geri al            : Sectigin yedek dosyasindaki tum degerleri eski haline
-                       dondurur. Her bilgisayarin yedegi kendi adiyla kaydedilir
-                       (yedek-BILGISAYARADI-tarih.json).
-- Varsayilan / Tumu / Temizle : Anahtarlari onerilen secime getirir, hepsini
-                       acar veya hepsini kapatir.
+- Secilenleri uygula : Anahtari acik gruplari uygular. Riskli grup seciliyse
+                       ek uyari verir. Once geri yukleme noktasi ve Yedekler\
+                       JSON yedegi alinir. Birden fazla ag grubu secilse bile
+                       ag karti yedek sonrasinda yalnizca bir kez yenilenir.
+- Kontrol et         : Hicbir sey degistirmez; kartlari ve yuzdeyi yeniler.
+- Geri al            : Yedekler klasorundeki tum yedekleri tarih, kayit sayisi
+                       ve "Ilk yedek" isaretiyle listeler; secileni geri yukler.
+- Varsayilan / Tumu / Temizle : Anahtarlari hizla ayarlar.
 - Kayit (altta)      : Acilir; yapilan islemlerin ayrintisi burada yazar.
-
-Uygulama ve geri alma surerken pencere kapatilamaz.
 
 Varsayilan olarak isaretli OLMAYAN gruplar
 ------------------------------------------
 - Tanilama servisleri    -> Windows sorun gidericileri calismaz; laptop/tablette
                              ekran dondurme sensoru kapanir.
-- Ag karti gecikme        -> 512 tampon + Interrupt Moderation/LSO kapali; yogun
-                             indirmede islemci kullanimi artar, internet birkac sn kesilir.
-- Ag yigini (AFD/Nagle/QoS)-> UDP hizli yol, TCP Nagle kapali, cs2.exe DSCP 46.
-                             AFD ve Nagle yeniden baslatma ister.
+- Ag karti gecikme        -> 512 tampon + Interrupt Moderation/LSO/Flow Control
+                             kapali; internet birkac sn kesilir.
+- Ag yigini               -> AFD UDP hizli yol, RSC kapali, TCP Nagle kapali,
+                             cs2.exe DSCP 46. AFD ve Nagle yeniden baslatma ister.
 - Cekirdek IRQ Pinning+RSS-> GPU, USB xHCI ve Ethernet kesmelerini Core 0'dan
-                             ayirir (8+ izlekli islemcide). Yeniden baslatma ister.
-- Oyun gecikme ince ayar  -> cs2.exe CFG kapali + Speed Shift PERFEPP = 0 (AC).
-                             Zayif sogutmada sicakligi izle.
+                             ayirir (hibrit Intel'de yalniz P-Core'lar kullanilir).
+                             Yeniden baslatma ister.
+- Oyun gecikme ince ayar  -> cs2.exe CFG kapali, Speed Shift PERFEPP = 0,
+                             Core Parking kapali (cift CCD AMD X3D'de atlanir),
+                             Power Throttling kapali (laptopta atlanir),
+                             Win11 GlobalTimerResolutionRequests + Flip/VRR.
 - Acilis zamanlayicisi    -> ReviOS'un acilis ayarlarini Windows varsayilanina
                              dondurur. Yeniden baslatma ister.
 - DNS: Cloudflare         -> sirket/okul aginda sorun cikarabilir.
 - Windows Update surucu   -> sonrasinda suruculeri elle guncellemen gerekir.
 - TCP Auto-Tuning kapali  -> ping'e iyi, tek baglantili indirmeleri yavaslatabilir.
 - SSD haftalik TRIM       -> sadece Otomatik Bakim KAPALI olan bilgisayarlarda
-                             otomatik isaretli gelir (orada Windows TRIM yapmaz).
-- Sistem tepkisi (ReviOS) -> ReviOS olmayan bilgisayara ayni kurulumu tasir.
-                             Laptopta pil tuketir; Xbox / Game Pass bozulur.
-- Gorunum ve tercihler    -> kisisel zevk; saydamlik, gizli dosyalar, pano gecmisi.
-- Ileri seviye            -> etkisi olculmemis ayarlar (FSO, NetworkThrottlingIndex).
-                             Ses cizirtisi vb. olursa Geri Al.
+                             otomatik isaretli gelir.
+- Sistem tepkisi (ReviOS) -> Laptopta pil tuketir; Xbox / Game Pass bozulur.
+- Gorunum ve tercihler    -> saydamlik, gizli dosyalar, pano gecmisi.
+- Ileri seviye            -> FSO, NetworkThrottlingIndex, DisablePagingExecutive.
 - Ekran karti MSI modu    -> desteklemeyen kartta siyah ekran yapabilir; Guvenli
                              Mod'dan Geri Al ile duzelir. DDU sonrasi sifirlanir.
 
 Bilerek EKLENMEYENLER
 ---------------------
-Bu aracta Defender'i, Windows Update'i, Spectre/Meltdown korumalarini, VBS'yi
-kapatan veya timer/HPET/bcdedit gibi etkisi kanitlanmamis ayarlar YOKTUR.
-Ag karti ayarlarindan sadece guc tasarrufu kapatilir; buffer, interrupt
-moderation gibi karta ozel ayarlar degistirilmez.
+Defender'i, Windows Update'i, Spectre/Meltdown korumalarini, VBS'yi kapatan
+veya CSRSS Realtime / HPET zorlama gibi kanitlanmamis ayarlar YOKTUR.
 
 Notlar
 ------
-- Kullanici ayarlari (fare, oyun modu, oneriler vb.) uygulamayi calistiran
-  kullanici hesabina yazilir. Baska bir kullanici icin o hesapta tekrar calistir.
-- Windows 24 saatte bir geri yukleme noktasi olusturur; daha yeni bir nokta
-  varsa yenisi atlanir. Kendi yedek dosyamiz her durumda alinir.
+- Kullanici ayarlari uygulamayi calistiran kullanici hesabina yazilir.
 - Yedekler klasorunu silme; geri alma bu dosyalarla yapilir.
-- Komut satirindan sadece durumu (ve eksik ayarlari) gormek icin:
+- Komut satirindan sadece durumu gormek icin:
   powershell -ExecutionPolicy Bypass -File .\OyunAyarlari.ps1 -SadeceKontrol -Detay

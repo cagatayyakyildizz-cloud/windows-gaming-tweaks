@@ -1,0 +1,176 @@
+﻿# v3.0 kapsamli birim ve arayuz testi:
+# Hibrit P-Core IRQ plani, X3D/Laptop/Win11 korumalari, tekil ertelenmis ag yeniden baslatma,
+# GeriAl-Yedek AgRsc + Yeniden-BaslatAg, Al-YedekListesi, Ping/Jitter, Saglik Denetimi,
+# Shader Cache temizleyici ve v3.0 arayuz (arama, filtre, yeniden baslatma bandi, araclar).
+# Hicbir gercek sistem ayarini degistirmez.
+# Calistir: powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-V3.ps1
+$ErrorActionPreference = 'Stop'
+$betik = Join-Path (Split-Path -Parent $PSScriptRoot) 'OyunAyarlari.ps1'
+. $betik -ArayuzTesti
+
+function Dogrula([bool]$Kosul, [string]$Mesaj) { if (-not $Kosul) { throw "BAŞARISIZ: $Mesaj" } }
+
+# --- 1. Surum ve modul yapisi
+Dogrula ($script:Surum -eq '3.0') "sürüm 3.0 olmalı: $($script:Surum)"
+foreach ($dosya in 'Motor.ps1', 'Gruplar.ps1', 'Araclar.ps1', 'Arayuz.ps1') {
+    Dogrula (Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) "src\$dosya")) "src\$dosya eksik"
+}
+
+# --- 2. Hibrit Intel P-Core tespiti ve Irq-Plan korumasi
+$origCim = ${function:Get-CimInstance}
+try {
+    # i5-13600K (6P + 8E = 14 fiziksel, 20 mantiksal -> P = 20 - 14 = 6, PIzlek = 12)
+    function Get-CimInstance { param($ClassName, $ErrorAction)
+        if ($ClassName -eq 'Win32_Processor') { return [pscustomobject]@{ Name = '13th Gen Intel(R) Core(TM) i5-13600K'; NumberOfCores = 14; NumberOfLogicalProcessors = 20 } }
+        return @()
+    }
+    Sifirla-Onbellek
+    $t136 = Al-IslemciTopoloji
+    Dogrula ($t136.Hibrit -and $t136.PCekirdek -eq 6 -and $t136.PIzlek -eq 12 -and (-not $t136.CiftCcdX3D)) '13600K topolojisi yanlış'
+    $p136 = Irq-Plan
+    Dogrula ($p136.Gpu -eq 4 -and $p136.Usb -eq 8 -and $p136.Ag -eq 10 -and $p136.RssTavan -eq 10) "13600K E-Core'a taşmamalı: $($p136.Ag)/$($p136.RssTavan)"
+
+    # i9-14900K (8P + 16E = 24 fiziksel, 32 mantiksal -> P = 8, PIzlek = 16)
+    function Get-CimInstance { param($ClassName, $ErrorAction)
+        if ($ClassName -eq 'Win32_Processor') { return [pscustomobject]@{ Name = 'Intel(R) Core(TM) i9-14900K'; NumberOfCores = 24; NumberOfLogicalProcessors = 32 } }
+        return @()
+    }
+    Sifirla-Onbellek
+    $t149 = Al-IslemciTopoloji
+    Dogrula ($t149.Hibrit -and $t149.PCekirdek -eq 8 -and $t149.PIzlek -eq 16) '14900K topolojisi yanlış'
+
+    # AMD Ryzen 9 7950X3D -> cift CCD X3D korumasi, Core Parking atlanmali
+    function Get-CimInstance { param($ClassName, $ErrorAction)
+        if ($ClassName -eq 'Win32_Processor') { return [pscustomobject]@{ Name = 'AMD Ryzen 9 7950X3D 16-Core Processor'; NumberOfCores = 16; NumberOfLogicalProcessors = 32 } }
+        return @()
+    }
+    Sifirla-Onbellek
+    $tX3d = Al-IslemciTopoloji
+    Dogrula ($tX3d.CiftCcdX3D -and (-not $tX3d.Hibrit)) '7950X3D tespiti yanlış'
+    Dogrula ($null -eq (Kontrol-Oge $OzelCoreParking)) '7950X3D işlemcide Core Parking atlanmalı ($null)'
+
+    # Laptop korumasi -> PowerThrottling atlanmali
+    function Get-CimInstance { param($ClassName, $ErrorAction)
+        if ($ClassName -eq 'Win32_Battery') { return @([pscustomobject]@{ Name = 'Pil' }) }
+        return @()
+    }
+    Sifirla-Onbellek
+    Dogrula ((Test-Laptop) -eq $true) 'pil varken Test-Laptop $true olmalı'
+    Dogrula ($null -eq (Kontrol-Oge $OzelPowerThrottling)) 'laptopta PowerThrottling atlanmalı ($null)'
+} finally {
+    Remove-Item function:Get-CimInstance -ErrorAction SilentlyContinue
+    Sifirla-Onbellek
+}
+
+# --- 3. Win11 ozel ogeler ve Birlesik-DxAyari
+$birlesik = Birlesik-DxAyari 'AutoHDREnable=1;SwapEffectUpgradeEnable=0;'
+Dogrula ($birlesik -like '*AutoHDREnable=1*' -and $birlesik -like '*SwapEffectUpgradeEnable=1*' -and $birlesik -like '*VRROptimizeEnable=1*') "Birlesik-DxAyari: $birlesik"
+
+function Test-Win11 { $false }
+Dogrula ($null -eq (Kontrol-Oge $OzelWin11Timer) -and $null -eq (Kontrol-Oge $OzelWin11FlipVrr)) 'Win10 üzerinde Win11 öğeleri $null olmalı'
+Remove-Item function:Test-Win11 -ErrorAction SilentlyContinue
+
+# --- 4. RSC kontrol / uygula / geri al + ertelenmis tekil ag yeniden baslatma
+$script:RscCagrilari = @(); $script:AgYenidenSayac = 0; $script:YedekVarMiAnlik = @()
+$testYedekKlasor = Join-Path $env:TEMP 'oa-test-v3-yedek'
+Remove-Item $testYedekKlasor -Recurse -Force -ErrorAction SilentlyContinue
+$eskiYedekKlasor = $YedekKlasoru; $YedekKlasoru = $testYedekKlasor
+
+function DNS-Kartlari { @([pscustomobject]@{ Name = 'Ethernet'; InterfaceGuid = '{TEST}' }) }
+function Get-NetAdapterRsc { param($Name, $ErrorAction) [pscustomobject]@{ Name = $Name; IPv4Enabled = $true; IPv6Enabled = $true } }
+function Disable-NetAdapterRsc { param($Name, [switch]$IPv4, [switch]$IPv6, [switch]$NoRestart, $ErrorAction) $script:RscCagrilari += "DIS|$Name|$IPv4|$IPv6" }
+function Enable-NetAdapterRsc  { param($Name, [switch]$IPv4, [switch]$IPv6, [switch]$NoRestart, $ErrorAction) $script:RscCagrilari += "EN|$Name|$IPv4|$IPv6" }
+function Yeniden-BaslatAg {
+    $script:AgYenidenSayac++
+    $script:YedekVarMiAnlik += @(Get-ChildItem $YedekKlasoru -Filter *.json -ErrorAction SilentlyContinue).Count
+}
+
+Dogrula ((Kontrol-Oge $OzelAgRsc) -eq $false) 'RSC açıkken ○ olmalı'
+# Toplu uygulamada 2 ozel ag ogesi (RSC + RSS) tek bir Yeniden-BaslatAg yapmali, o da yedek yazildiktan sonra!
+function Get-NetAdapterRss { param($Name, $ErrorAction) [pscustomobject]@{ Name = $Name; Enabled = $true; BaseProcessorNumber = 0; MaxProcessorNumber = 4; MaxProcessors = 2; NumberOfReceiveQueues = 2 } }
+function Set-NetAdapterRss { param($Name, $BaseProcessorNumber, $MaxProcessorNumber, $MaxProcessors, $NumberOfReceiveQueues, [switch]$NoRestart, $ErrorAction) }
+function Irq-Plan([int]$IslemciSayisi = 16) { @{ Gpu = 4; Usb = 8; Ag = 12; RssTaban = 10; RssTavan = 14; RssKuyruk = 2 } }
+
+$gTest = @(
+    @{ Id = 'aggecikme'; Ad = 'Test RSC'; Ogeler = @($OzelAgRsc) },
+    @{ Id = 'irqpinning'; Ad = 'Test RSS'; Ogeler = @($OzelAgRss) }
+)
+Uygula-Gruplar $gTest $false 6>$null
+Dogrula ($script:AgYenidenSayac -eq 1) "toplu uygulamada ağ kartı yalnızca 1 kez yeniden başlamalı, $($script:AgYenidenSayac) kez başladı"
+Dogrula ($script:YedekVarMiAnlik[0] -eq 1) 'ağ kartı yedek JSON yazıldıktan SONRA yeniden başlamalı'
+Dogrula ($script:SonUygulamaYenidenBaslat -eq $true) 'irqpinning/aggecikme sonrası yeniden başlatma bayrağı $true olmalı'
+
+# Al-YedekListesi testi
+$yedekListesi = @(Al-YedekListesi $testYedekKlasor)
+Dogrula ($yedekListesi.Count -eq 1 -and $yedekListesi[0].IlkYedek -eq $true -and $yedekListesi[0].KayitSayisi -eq 2) "Al-YedekListesi: $($yedekListesi.Count)"
+
+# GeriAl-Yedek RSC geri alma ve Yeniden-BaslatAg cagrisi
+$script:RscCagrilari = @(); $script:AgYenidenSayac = 0
+GeriAl-Yedek $yedekListesi[0].Dosya 6>$null
+Dogrula ($script:RscCagrilari -contains 'EN|Ethernet|True|False' -and $script:RscCagrilari -contains 'EN|Ethernet|False|True') "RSC geri alma: $($script:RscCagrilari -join ';')"
+Dogrula ($script:AgYenidenSayac -eq 1) 'GeriAl-Yedek bekleyen Yeniden-BaslatAg kullanmalı'
+
+$YedekKlasoru = $eskiYedekKlasor
+Remove-Item $testYedekKlasor -Recurse -Force -ErrorAction SilentlyContinue
+
+# --- 5. Ping & Jitter istatistikleri
+$pIyi = Hesapla-PingIstatistik @(12, 13, 12, 14, 13) 5
+Dogrula ($pIyi.MinMs -eq 12 -and $pIyi.MaksMs -eq 14 -and $pIyi.KayipYuzde -eq 0 -and $pIyi.JitterMs -le 1.5 -and $pIyi.Durum -eq 'Iyi') "iyi ping: $($pIyi | Out-String)"
+$pKritik = Hesapla-PingIstatistik @(10, 40, 15, 60) 5
+Dogrula ($pKritik.KayipYuzde -eq 20 -and $pKritik.JitterMs -gt 20 -and $pKritik.Durum -eq 'Kritik') "kritik ping: $($pKritik | Out-String)"
+$pYok = Hesapla-PingIstatistik @() 5
+Dogrula ($null -eq $pYok.OrtMs -and $pYok.KayipYuzde -eq 100 -and $pYok.Durum -eq 'Kritik') 'yanıtsız ping'
+
+# --- 6. Shader Cache temizleyici (yalniz gecici klasorde)
+$shaderTmp = Join-Path $env:TEMP 'oa-test-shader'
+New-Item (Join-Path $shaderTmp 'alt') -ItemType Directory -Force | Out-Null
+[IO.File]::WriteAllBytes((Join-Path $shaderTmp 'alt\test.bin'), (New-Object byte[] 4096))
+$silinen = Temizle-ShaderOnbellegi @($shaderTmp)
+Dogrula ($silinen -eq 4096 -and -not (Test-Path (Join-Path $shaderTmp 'alt\test.bin'))) "shader temizliği: $silinen"
+Remove-Item $shaderTmp -Recurse -Force -ErrorAction SilentlyContinue
+
+# --- 7. Sistem Saglik Denetimi (salt okunur)
+$saglik = @(Olc-SistemSagligi)
+Dogrula ($saglik.Count -ge 4) "sağlık denetimi en az 4 başlık dönmeli, $($saglik.Count) döndü"
+foreach ($m in $saglik) {
+    Dogrula ($m.Durum -in 'Iyi', 'Uyari', 'Kritik') "geçersiz sağlık durumu: $($m.Durum)"
+    Dogrula (-not [string]::IsNullOrWhiteSpace($m.Baslik) -and -not [string]::IsNullOrWhiteSpace($m.Ozet)) 'boş sağlık maddesi'
+}
+
+# --- 8. v3.0 Arayuz kontrolleri: arama, filtreler, yeni Araclar bilesenleri, yeniden baslatma bandi
+foreach ($ad in 'SurumMetni','OzetCubugu','AramaCubugu','AramaKutusu','FiltreTumu','FiltreEksik','FiltreSecili',
+                'YenidenBaslatBand','BtnYenidenBaslat','BtnSaglikTara','SaglikSonucListesi',
+                'BtnPingOlc','PingSonucListesi','BtnTemizleShader') {
+    Dogrula ($null -ne $pencere.FindName($ad)) "v3.0 kontrolü bulunamadı: $ad"
+}
+Dogrula ($pencere.FindName('SurumMetni').Text -eq 'v3.0') 'sürüm rozeti v3.0 olmalı'
+
+# Arama testi (Grup adi ve ic oge etiketi ile)
+$pencere.FindName('AramaKutusu').Text = 'IRQ'
+Dogrula ($KartKabi.Children.Count -eq 1 -and $KartKabi.Children[0].Tag -eq 'irqpinning') "IRQ araması: $($KartKabi.Children.Count)"
+$pencere.FindName('AramaKutusu').Text = 'DSCP 46'
+Dogrula ($KartKabi.Children.Count -eq 1 -and $KartKabi.Children[0].Tag -eq 'aggecikme') "öğe etiketi araması (DSCP 46): $($KartKabi.Children.Count)"
+$pencere.FindName('AramaKutusu').Text = ''
+Dogrula ($KartKabi.Children.Count -eq $Gruplar.Count) 'arama temizlenince tüm gruplar dönmeli'
+
+# Filtre testi (Eksikler / Secililer)
+$script:SonDurum = @{
+    oyun = [pscustomobject]@{ Id = 'oyun'; Tamam = 2; Toplam = 2; Ogeler = @() }
+    ag   = [pscustomobject]@{ Id = 'ag';   Tamam = 1; Toplam = 3; Ogeler = @() }
+}
+Ayarla-Filtre 'Eksik'
+Dogrula ($KartKabi.Children.Count -eq 1 -and $KartKabi.Children[0].Tag -eq 'ag') "Eksik filtresi: $($KartKabi.Children.Count)"
+Ayarla-Filtre 'Tumu'
+Dogrula ($KartKabi.Children.Count -eq $Gruplar.Count) 'Tümü filtresi tüm grupları göstermeli'
+
+# Saglik & Ping UI cizim testi
+Ciz-SaglikSonuclari @((Yeni-SaglikMaddesi 'Test GPU' 'Iyi' 'PCIe x16' 'Tamam'), (Yeni-SaglikMaddesi 'Test SSD' 'Kritik' '%95 dolu' 'Yer aç'))
+Dogrula ($pencere.FindName('SaglikSonucListesi').Children.Count -eq 2) 'sağlık listesi çizimi'
+Ciz-PingSonuclari @([pscustomobject]@{ Ad = 'Cloudflare'; Adres = '1.1.1.1'; MinMs = 10; OrtMs = 11.2; MaksMs = 13; JitterMs = 0.8; KayipYuzde = 0; Durum = 'Iyi' })
+Dogrula ($pencere.FindName('PingSonucListesi').Children.Count -eq 1) 'ping listesi çizimi'
+
+# Yeniden baslatma bandi tetikleme testi
+& $script:DurumuIsle @{ Durum = @([pscustomobject]@{ Id = 'oyun'; Tamam = 1; Toplam = 1; Ogeler = @() }); YenidenBaslat = $true }
+Dogrula ($pencere.FindName('YenidenBaslatBand').Visibility -eq 'Visible') 'YenidenBaslat = $true iken band görünmeli'
+
+'TAMAM'
