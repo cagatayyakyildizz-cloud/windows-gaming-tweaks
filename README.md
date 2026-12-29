@@ -9,7 +9,7 @@ Kod tabanı bakım ve test kolaylığı için 4 modüle bölünmüştür:
 - `src\Motor.ps1` — Çekirdek kontrol/uygulama/yedekleme/geri alma motoru, hibrit Intel P-Core / AMD X3D / Laptop / Win11 donanım korumaları
 - `src\Gruplar.ps1` — 39 ayar kartı (ileri gecikme ayarları tekil kartlar halinde), 5 kategori ve rozet tanımları
 - `src\Araclar.ps1` — Sistem & Gecikme Sağlık Denetimi, DNS Hız Testi (+GoodbyeDPI), Ping & Jitter ölçümü ve bakım araçları
-- `src\Arayuz.ps1` — Modern koyu WPF arayüzü (arama/filtreleme, akıllı yedek geçmişi, yeniden başlatma bandı)
+- `src\Arayuz.ps1` — Esports / Gaming HUD WPF arayüzü (özel başlık çubuğu, 4 canlı neon tema, sol durum şeritli ve vektör ikonlu kartlar, arama/filtreleme, akıllı yedek geçmişi, yeniden başlatma bandı)
 
 ## Kullanım
 

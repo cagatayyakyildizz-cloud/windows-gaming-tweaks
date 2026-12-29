@@ -173,4 +173,13 @@ Dogrula ($pencere.FindName('PingSonucListesi').Children.Count -eq 1) 'ping liste
 & $script:DurumuIsle @{ Durum = @([pscustomobject]@{ Id = 'oyun'; Tamam = 1; Toplam = 1; Ogeler = @() }); YenidenBaslat = $true }
 Dogrula ($pencere.FindName('YenidenBaslatBand').Visibility -eq 'Visible') 'YenidenBaslat = $true iken band görünmeli'
 
+# HUD ozel baslik cubugu ve canli tema degistirici testi
+foreach ($ad in 'BtnKucult','BtnBuyut','BtnKapat','BtnTemaKizil','BtnTemaSiyan','BtnTemaZumrut','BtnTemaAmber') {
+    Dogrula ($null -ne $pencere.FindName($ad)) "HUD başlık kontrolü bulunamadı: $ad"
+}
+Uygula-Tema 'Siyan' $false
+Dogrula ($script:AktifTema -eq 'Siyan' -and "$($pencere.Resources['VurguFirca'])" -eq '#FF00E5FF') 'Siyan tema uygulanmalı'
+Uygula-Tema 'Kizil' $false
+Dogrula ($script:AktifTema -eq 'Kizil' -and "$($pencere.Resources['VurguFirca'])" -eq '#FFFF4655') 'Kızıl tema uygulanmalı'
+
 'TAMAM'

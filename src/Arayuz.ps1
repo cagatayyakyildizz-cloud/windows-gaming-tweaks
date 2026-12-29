@@ -1,7 +1,8 @@
 ﻿# =====================================================================
-#  src\Arayuz.ps1 - Modern WPF arayuzu (v3.0)
-#  Kenar menu, arama/filtreleme, kartlar, ayrinti paneli, yedek secici,
-#  yeniden baslatma bandi, Benim ayarlarim ve Araclar (Saglik/DNS/Ping/Bakim)
+#  src\Arayuz.ps1 - Esports / Gaming HUD WPF Arayuzu (v3.0)
+#  Ozel baslik cubugu (WindowChrome), 4 canli neon HUD temasi (Kizil, Siyan,
+#  Zumrut, Amber), sol durum seritli ve vektor ikonlu kartlar, arama/filtre,
+#  akilli yedek secici, yeniden baslatma bandi, Benim ayarlarim ve Araclar.
 # =====================================================================
 
 try {
@@ -25,15 +26,30 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
 [xml]$PencereXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Oyun ve Gizlilik Ayarları" Width="1180" Height="760" MinWidth="880" MinHeight="560"
-        WindowStartupLocation="CenterScreen" Background="#0D1017" Foreground="#F1F5F9"
+        WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
+        WindowStartupLocation="CenterScreen" Background="#08090C" Foreground="#F1F5F9"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True">
+
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+  </shell:WindowChrome.WindowChrome>
+
   <Window.Resources>
+    <!-- Canli degisen HUD vurgu kaynaklari (varsayilan: Kizil Esports) -->
+    <SolidColorBrush x:Key="VurguFirca" Color="#FF4655"/>
+    <SolidColorBrush x:Key="VurguHoverFirca" Color="#E03140"/>
+    <SolidColorBrush x:Key="VurguParlakFirca" Color="#FF8A94"/>
+    <SolidColorBrush x:Key="VurguKoyuFirca" Color="#281116"/>
+    <SolidColorBrush x:Key="VurguKenarFirca" Color="#7F1D2B"/>
+    <SolidColorBrush x:Key="VurguYaziFirca" Color="#FFFFFF"/>
+
     <Style x:Key="Dugme" TargetType="Button">
-      <Setter Property="Background" Value="#1E2534"/>
-      <Setter Property="BorderBrush" Value="#2D374B"/>
+      <Setter Property="Background" Value="#151821"/>
+      <Setter Property="BorderBrush" Value="#252B3B"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Foreground" Value="#E2E8F0"/>
+      <Setter Property="Foreground" Value="#DCE3EE"/>
       <Setter Property="Padding" Value="13,7"/>
       <Setter Property="Margin" Value="0,0,8,0"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -41,42 +57,108 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="Kutu" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Kutu" Property="Background" Value="#283145"/>
-                <Setter TargetName="Kutu" Property="BorderBrush" Value="#3D4B66"/>
+                <Setter TargetName="Kutu" Property="Background" Value="#1D2230"/>
+                <Setter TargetName="Kutu" Property="BorderBrush" Value="{DynamicResource VurguKenarFirca}"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
               </Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Kutu" Property="Opacity" Value="0.8"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Kutu" Property="Opacity" Value="0.4"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Kutu" Property="Opacity" Value="0.78"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Kutu" Property="Opacity" Value="0.38"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
 
-    <Style x:Key="BirincilDugme" TargetType="Button" BasedOn="{StaticResource Dugme}">
-      <Setter Property="Background" Value="#16A34A"/>
-      <Setter Property="BorderBrush" Value="#22C55E"/>
-      <Setter Property="Foreground" Value="#FFFFFF"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+    <Style x:Key="BirincilDugme" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource VurguFirca}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource VurguParlakFirca}"/>
+      <Setter Property="Foreground" Value="{DynamicResource VurguYaziFirca}"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Padding" Value="16,7"/>
       <Setter Property="Margin" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="Kutu" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                    BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Kutu" Property="Background" Value="#15803D"/>
-                <Setter TargetName="Kutu" Property="BorderBrush" Value="#4ADE80"/>
+                <Setter TargetName="Kutu" Property="Background" Value="{DynamicResource VurguHoverFirca}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="Kutu" Property="Opacity" Value="0.82"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Kutu" Property="Opacity" Value="0.4"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Kutu" Property="Opacity" Value="0.38"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="PencereKontrolDugme" TargetType="Button">
+      <Setter Property="Width" Value="42"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#8E98AB"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Kutu" Background="{TemplateBinding Background}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Kutu" Property="Background" Value="#1B202C"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="PencereKapatDugme" TargetType="Button" BasedOn="{StaticResource PencereKontrolDugme}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Kutu" Background="{TemplateBinding Background}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Kutu" Property="Background" Value="#DC2626"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="TemaNoktaDugme" TargetType="Button">
+      <Setter Property="Width" Value="18"/>
+      <Setter Property="Height" Value="18"/>
+      <Setter Property="Margin" Value="5,0,0,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Halka" CornerRadius="3" BorderThickness="1.5" BorderBrush="{TemplateBinding BorderBrush}" Padding="2" Background="#0D0F14">
+              <Border CornerRadius="2" Background="{TemplateBinding Background}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Halka" Property="BorderBrush" Value="#FFFFFF"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -84,11 +166,12 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
     </Style>
 
     <Style x:Key="FiltreDugme" TargetType="Button">
-      <Setter Property="Background" Value="#161C28"/>
-      <Setter Property="BorderBrush" Value="#263042"/>
+      <Setter Property="Background" Value="#11141B"/>
+      <Setter Property="BorderBrush" Value="#212633"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Foreground" Value="#94A3B8"/>
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="#8E98AB"/>
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Margin" Value="4,0,0,0"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -96,14 +179,14 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="Kutu" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Kutu" Property="BorderBrush" Value="#475569"/>
+                <Setter TargetName="Kutu" Property="BorderBrush" Value="{DynamicResource VurguFirca}"/>
               </Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Kutu" Property="Opacity" Value="0.4"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Kutu" Property="Opacity" Value="0.38"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -114,29 +197,30 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
       <Setter Property="Background" Value="#B45309"/>
       <Setter Property="BorderBrush" Value="#F59E0B"/>
       <Setter Property="Foreground" Value="#FFFBEB"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Padding" Value="12,5"/>
       <Setter Property="Margin" Value="12,0,0,0"/>
     </Style>
 
+    <!-- Taktiksel HUD Anahtar -->
     <Style x:Key="Anahtar" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="VerticalAlignment" Value="Top"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="Yol" Width="38" Height="20" CornerRadius="10" Background="#2C3547" BorderBrush="#3A465C" BorderThickness="1">
-              <Ellipse x:Name="Top" Width="14" Height="14" Fill="#CBD5E1" HorizontalAlignment="Left" Margin="2,0,0,0"/>
+            <Border x:Name="Yol" Width="38" Height="19" CornerRadius="4" Background="#1D222E" BorderBrush="#2E3648" BorderThickness="1">
+              <Border x:Name="Top" Width="13" Height="13" CornerRadius="2.5" Background="#6C768A" HorizontalAlignment="Left" Margin="2,0,0,0"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Yol" Property="Background" Value="#2563EB"/>
-                <Setter TargetName="Yol" Property="BorderBrush" Value="#60A5FA"/>
+                <Setter TargetName="Yol" Property="Background" Value="{DynamicResource VurguKoyuFirca}"/>
+                <Setter TargetName="Yol" Property="BorderBrush" Value="{DynamicResource VurguFirca}"/>
                 <Setter TargetName="Top" Property="HorizontalAlignment" Value="Right"/>
                 <Setter TargetName="Top" Property="Margin" Value="0,0,2,0"/>
-                <Setter TargetName="Top" Property="Fill" Value="#FFFFFF"/>
+                <Setter TargetName="Top" Property="Background" Value="{DynamicResource VurguFirca}"/>
               </Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Yol" Property="Opacity" Value="0.4"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Yol" Property="Opacity" Value="0.38"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -144,28 +228,28 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
     </Style>
 
     <Style x:Key="OnayKutusu" TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#94A3B8"/>
+      <Setter Property="Foreground" Value="#8E98AB"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <Border x:Name="Kutu" Width="16" Height="16" CornerRadius="4" Background="#161C28" BorderBrush="#3A465C" BorderThickness="1.2" Margin="0,0,8,0">
-                <TextBlock x:Name="Isaret" Text="✓" Foreground="#FFFFFF" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+              <Border x:Name="Kutu" Width="16" Height="16" CornerRadius="3" Background="#11141B" BorderBrush="#30384B" BorderThickness="1.2" Margin="0,0,8,0">
+                <TextBlock x:Name="Isaret" Text="✓" Foreground="{DynamicResource VurguYaziFirca}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
               </Border>
               <ContentPresenter VerticalAlignment="Center"/>
             </StackPanel>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Kutu" Property="Background" Value="#2563EB"/>
-                <Setter TargetName="Kutu" Property="BorderBrush" Value="#60A5FA"/>
+                <Setter TargetName="Kutu" Property="Background" Value="{DynamicResource VurguFirca}"/>
+                <Setter TargetName="Kutu" Property="BorderBrush" Value="{DynamicResource VurguParlakFirca}"/>
                 <Setter TargetName="Isaret" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Kutu" Property="BorderBrush" Value="#60A5FA"/>
+                <Setter TargetName="Kutu" Property="BorderBrush" Value="{DynamicResource VurguFirca}"/>
               </Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.38"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -173,38 +257,38 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
     </Style>
 
     <Style x:Key="KartStili" TargetType="Border">
-      <Setter Property="Background" Value="#171D2B"/>
+      <Setter Property="Background" Value="#11141C"/>
       <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="#1E2638"/>
+          <Setter Property="Background" Value="#171B26"/>
         </Trigger>
       </Style.Triggers>
     </Style>
 
     <Style x:Key="MenuOgesi" TargetType="ListBoxItem">
-      <Setter Property="Foreground" Value="#94A3B8"/>
+      <Setter Property="Foreground" Value="#8E98AB"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Kutu" Background="Transparent" CornerRadius="7" Padding="10,9" Margin="0,1.5">
+            <Border x:Name="Kutu" Background="Transparent" CornerRadius="4" Padding="8,9" Margin="0,1.5">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="4"/>
                   <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Border x:Name="Cubuk" Grid.Column="0" Width="3" Height="16" CornerRadius="2"
-                        Background="#3B82F6" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                <ContentPresenter Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                <Border x:Name="Cubuk" Grid.Column="0" Width="3" Height="16" CornerRadius="1.5"
+                        Background="{DynamicResource VurguFirca}" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"/>
               </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Kutu" Property="Background" Value="#1A2130"/>
+                <Setter TargetName="Kutu" Property="Background" Value="#151923"/>
                 <Setter Property="Foreground" Value="#E2E8F0"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Kutu" Property="Background" Value="#1E283D"/>
+                <Setter TargetName="Kutu" Property="Background" Value="{DynamicResource VurguKoyuFirca}"/>
                 <Setter TargetName="Cubuk" Property="Visibility" Value="Visible"/>
                 <Setter Property="Foreground" Value="#FFFFFF"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
@@ -216,8 +300,8 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
     </Style>
 
     <Style x:Key="BolumBasligi" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="#64748B"/>
-      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="Foreground" Value="#5C667A"/>
+      <Setter Property="FontSize" Value="10"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Margin" Value="10,0,0,7"/>
     </Style>
@@ -233,7 +317,7 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
               <Track.Thumb>
                 <Thumb>
                   <Thumb.Template>
-                    <ControlTemplate TargetType="Thumb"><Border Background="#334155" CornerRadius="3.5" Margin="1,2"/></ControlTemplate>
+                    <ControlTemplate TargetType="Thumb"><Border Background="#2A3142" CornerRadius="3" Margin="1,2"/></ControlTemplate>
                   </Thumb.Template>
                 </Thumb>
               </Track.Thumb>
@@ -244,353 +328,408 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
     </Style>
   </Window.Resources>
 
-  <Grid Background="#0D1017">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="*"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-    </Grid.RowDefinitions>
+  <Border x:Name="PencereCerceve" Background="#08090C" BorderBrush="#232836" BorderThickness="1">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="2"/>
+        <RowDefinition Height="40"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
 
-    <!-- Ust serit -->
-    <Border Grid.Row="0" Background="#131722" BorderBrush="#222938" BorderThickness="0,0,0,1" Padding="20,13">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="Oyun ve Gizlilik Ayarları" FontSize="17.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-            <Border x:Name="SurumRozeti" Background="#172554" BorderBrush="#1D4ED8" BorderThickness="1" CornerRadius="5"
-                    Padding="7,1.5" Margin="10,0,0,0" VerticalAlignment="Center">
-              <TextBlock x:Name="SurumMetni" Text="v3.0" Foreground="#93C5FD" FontSize="11" FontWeight="SemiBold"/>
+      <!-- 2px Neon HUD Ust Vurgu Cizgisi -->
+      <Border Grid.Row="0" Background="{DynamicResource VurguFirca}"/>
+
+      <!-- Ozel Modern HUD Baslik Cubugu (PowerShell ikonu yok) -->
+      <Border Grid.Row="1" Background="#0D0F14" BorderBrush="#1B1F2B" BorderThickness="0,0,0,1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+            <!-- Ozel Vektor HUD Amblemi -->
+            <Border Width="24" Height="24" CornerRadius="4" Background="{DynamicResource VurguKoyuFirca}" BorderBrush="{DynamicResource VurguKenarFirca}" BorderThickness="1" Margin="0,0,10,0">
+              <Viewbox Width="15" Height="15">
+                <Canvas Width="24" Height="24">
+                  <Path Data="M 13,2 L 5,13.5 H 11.5 L 10.5,22 L 19,10.5 H 12.5 Z" Fill="{DynamicResource VurguFirca}"/>
+                </Canvas>
+              </Viewbox>
             </Border>
+            <TextBlock Text="OYUN &amp; GİZLİLİK" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center"/>
+            <Border x:Name="SurumRozeti" Background="{DynamicResource VurguKoyuFirca}" BorderBrush="{DynamicResource VurguKenarFirca}" BorderThickness="1"
+                    CornerRadius="3" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="SurumMetni" Text="v3.0" Foreground="{DynamicResource VurguParlakFirca}" FontFamily="Consolas" FontSize="11" FontWeight="Bold"/>
+            </Border>
+            <Border Width="1" Height="14" Background="#232836" Margin="12,0,12,0" VerticalAlignment="Center"/>
+            <Ellipse Width="6" Height="6" Fill="#00E676" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBlock x:Name="HudSistemEtiketi" Foreground="#6C768A" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center"/>
           </StackPanel>
-          <TextBlock x:Name="AltBaslik" Foreground="#7C8BA1" FontSize="11.5" Margin="0,3,0,0"/>
-        </StackPanel>
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,18,0" HorizontalAlignment="Right">
-          <TextBlock x:Name="OzetMetni" FontSize="13" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" Text="Durum kontrol ediliyor…"/>
-          <ProgressBar x:Name="OzetCubugu" Width="170" Height="4" Minimum="0" Maximum="100" Value="0" Margin="0,5,0,0"
-                       Foreground="#34D399" Background="#1E2534" BorderThickness="0"/>
-        </StackPanel>
-        <Button x:Name="BtnKontrol" Grid.Column="2" Style="{StaticResource Dugme}" Margin="0" VerticalAlignment="Center" Content="↻  Kontrol et"/>
-      </Grid>
-    </Border>
 
-    <!-- Orta: menu, arama+kartlar / sayfalar, ayrinti -->
-    <Grid Grid.Row="1">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="190"/>
-        <ColumnDefinition Width="*"/>
-        <ColumnDefinition Width="320"/>
-      </Grid.ColumnDefinitions>
-
-      <!-- Sol kenar menu -->
-      <Border Grid.Column="0" Background="#131722" BorderBrush="#222938" BorderThickness="0,0,1,0" Padding="10,14">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource BolumBasligi}" Text="HIZLI ERİŞİM"/>
-          <ListBox x:Name="ProfilGirisi" DockPanel.Dock="Top" Background="Transparent" BorderThickness="0"
-                   ItemContainerStyle="{StaticResource MenuOgesi}" Margin="0,0,0,12"
-                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ListBoxItem>
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="★" Foreground="#FBBF24" Margin="0,0,8,0"/>
-                <TextBlock Text="Benim ayarlarım"/>
-              </StackPanel>
-            </ListBoxItem>
-            <ListBoxItem x:Name="AraclarGirisi">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="⚙" Foreground="#60A5FA" Margin="0,0,8,0"/>
-                <TextBlock Text="Araçlar"/>
-              </StackPanel>
-            </ListBoxItem>
-          </ListBox>
-          <Border DockPanel.Dock="Top" Height="1" Background="#1F2636" Margin="6,0,6,12"/>
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource BolumBasligi}" Text="KATEGORİLER"/>
-          <ListBox x:Name="KategoriListesi" Background="Transparent" BorderThickness="0"
-                   ItemContainerStyle="{StaticResource MenuOgesi}"
-                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
-        </DockPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="TEMA" Foreground="#525B6E" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+            <Button x:Name="BtnTemaKizil"  Style="{StaticResource TemaNoktaDugme}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Background="#FF4655" BorderBrush="#2A3040" ToolTip="Esports Kızıl"/>
+            <Button x:Name="BtnTemaSiyan"  Style="{StaticResource TemaNoktaDugme}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Background="#00E5FF" BorderBrush="#2A3040" ToolTip="Siber Siyan"/>
+            <Button x:Name="BtnTemaZumrut" Style="{StaticResource TemaNoktaDugme}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Background="#00E676" BorderBrush="#2A3040" ToolTip="Taktik Zümrüt"/>
+            <Button x:Name="BtnTemaAmber"  Style="{StaticResource TemaNoktaDugme}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Background="#FFB800" BorderBrush="#2A3040" ToolTip="Apex Amber"/>
+            <Border Width="1" Height="16" Background="#212633" Margin="12,0,4,0" VerticalAlignment="Center"/>
+            <Button x:Name="BtnKucult" Style="{StaticResource PencereKontrolDugme}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Content="─" ToolTip="Küçült"/>
+            <Button x:Name="BtnBuyut"  Style="{StaticResource PencereKontrolDugme}" shell:WindowChrome.IsHitTestVisibleInChrome="True" Content="☐" ToolTip="Büyüt / Küçült"/>
+            <Button x:Name="BtnKapat"  Style="{StaticResource PencereKapatDugme}"   shell:WindowChrome.IsHitTestVisibleInChrome="True" Content="✕" ToolTip="Kapat"/>
+          </StackPanel>
+        </Grid>
       </Border>
 
-      <!-- Orta sutun: Arama/Filtre cubugu + Kart alani -->
-      <Grid Grid.Column="1">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto"/>
-          <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+      <!-- Telemetri & Ozet Seridi -->
+      <Border Grid.Row="2" Background="#0A0C10" BorderBrush="#1B1F2B" BorderThickness="0,0,0,1" Padding="18,10">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0" VerticalAlignment="Center">
+            <TextBlock x:Name="AltBaslik" Foreground="#7C879B" FontSize="11.5"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0" HorizontalAlignment="Right">
+            <TextBlock x:Name="OzetMetni" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="#F1F5F9" HorizontalAlignment="Right" Text="Durum kontrol ediliyor…"/>
+            <ProgressBar x:Name="OzetCubugu" Width="180" Height="4" Minimum="0" Maximum="100" Value="0" Margin="0,5,0,0"
+                         Foreground="#00E676" Background="#191D28" BorderThickness="0"/>
+          </StackPanel>
+          <Button x:Name="BtnKontrol" Grid.Column="2" Style="{StaticResource Dugme}" Margin="0" VerticalAlignment="Center" Content="↻  Kontrol et"/>
+        </Grid>
+      </Border>
 
-        <Border x:Name="AramaCubugu" Grid.Row="0" Background="#10141E" BorderBrush="#1E2534" BorderThickness="0,0,0,1" Padding="16,10">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="#0A0D13" BorderBrush="#252E42" BorderThickness="1" CornerRadius="7" Padding="10,0,6,0" Height="30">
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto"/>
-                  <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="⌕" Foreground="#64748B" FontSize="14" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                <TextBlock x:Name="AramaYerTutucu" Grid.Column="1" Text="Grup veya ayar ara…" Foreground="#475569" FontSize="12.5"
-                           VerticalAlignment="Center" IsHitTestVisible="False"/>
-                <TextBox x:Name="AramaKutusu" Grid.Column="1" Background="Transparent" Foreground="#F1F5F9" CaretBrush="#60A5FA"
-                         BorderThickness="0" VerticalContentAlignment="Center" FontSize="12.5"/>
-                <Button x:Name="BtnAramaTemizle" Grid.Column="2" Content="✕" Visibility="Collapsed" Cursor="Hand"
-                        Background="Transparent" BorderThickness="0" Foreground="#64748B" FontSize="11" Padding="6,2"/>
-              </Grid>
+      <!-- Orta: Kenar menu, Arama+Kartlar / Sayfalar, Sag Ayrinti -->
+      <Grid Grid.Row="3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="192"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="320"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sol kenar menu -->
+        <Border Grid.Column="0" Background="#0D0F14" BorderBrush="#1B1F2B" BorderThickness="0,0,1,0" Padding="10,14">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource BolumBasligi}" Text="HIZLI ERİŞİM"/>
+            <ListBox x:Name="ProfilGirisi" DockPanel.Dock="Top" Background="Transparent" BorderThickness="0"
+                     ItemContainerStyle="{StaticResource MenuOgesi}" Margin="0,0,0,12"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBoxItem>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="★" Foreground="#FFB800" Margin="0,0,8,0"/>
+                  <TextBlock Text="Benim ayarlarım"/>
+                </StackPanel>
+              </ListBoxItem>
+              <ListBoxItem x:Name="AraclarGirisi">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="⚙" Foreground="{DynamicResource VurguParlakFirca}" Margin="0,0,8,0"/>
+                  <TextBlock Text="Araçlar"/>
+                </StackPanel>
+              </ListBoxItem>
+            </ListBox>
+            <Border DockPanel.Dock="Top" Height="1" Background="#1A1F2B" Margin="6,0,6,12"/>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource BolumBasligi}" Text="KATEGORİLER"/>
+            <Border DockPanel.Dock="Bottom" Background="#0A0C10" BorderBrush="#1B1F2B" BorderThickness="1" CornerRadius="4" Padding="10,7" Margin="2,10,2,0">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Width="6" Height="6" Fill="{DynamicResource VurguFirca}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBlock x:Name="YedekSayacMetni" Text="Yedekleme aktif" Foreground="#6C768A" FontFamily="Consolas" FontSize="10.5"/>
+              </StackPanel>
             </Border>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-              <Button x:Name="FiltreTumu" Style="{StaticResource FiltreDugme}" Content="Tümü"/>
-              <Button x:Name="FiltreEksik" Style="{StaticResource FiltreDugme}" Content="Eksikler"/>
-              <Button x:Name="FiltreSecili" Style="{StaticResource FiltreDugme}" Content="Seçililer"/>
-              <TextBlock x:Name="KartSayacMetni" Foreground="#64748B" FontSize="11.5" VerticalAlignment="Center" Margin="10,0,2,0"/>
-            </StackPanel>
-          </Grid>
+            <ListBox x:Name="KategoriListesi" Background="Transparent" BorderThickness="0"
+                     ItemContainerStyle="{StaticResource MenuOgesi}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+          </DockPanel>
         </Border>
 
-        <ScrollViewer x:Name="KartKaydirici" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto" Padding="16,14,6,4">
-          <WrapPanel x:Name="KartKabi"/>
+        <!-- Orta sutun: Arama/Filtre cubugu + Kart alani -->
+        <Grid Grid.Column="1" Background="#08090C">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border x:Name="AramaCubugu" Grid.Row="0" Background="#0B0D12" BorderBrush="#1B1F2B" BorderThickness="0,0,0,1" Padding="14,9">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Background="#06070A" BorderBrush="#212633" BorderThickness="1" CornerRadius="4" Padding="10,0,6,0" Height="30">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="⌕" Foreground="#5C667A" FontSize="14" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                  <TextBlock x:Name="AramaYerTutucu" Grid.Column="1" Text="Grup veya ayar ara…" Foreground="#495264" FontSize="12"
+                             VerticalAlignment="Center" IsHitTestVisible="False"/>
+                  <TextBox x:Name="AramaKutusu" Grid.Column="1" Background="Transparent" Foreground="#F1F5F9" CaretBrush="{DynamicResource VurguFirca}"
+                           BorderThickness="0" VerticalContentAlignment="Center" FontSize="12"/>
+                  <Button x:Name="BtnAramaTemizle" Grid.Column="2" Content="✕" Visibility="Collapsed" Cursor="Hand"
+                          Background="Transparent" BorderThickness="0" Foreground="#64748B" FontSize="11" Padding="6,2"/>
+                </Grid>
+              </Border>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                <Button x:Name="FiltreTumu" Style="{StaticResource FiltreDugme}" Content="Tümü"/>
+                <Button x:Name="FiltreEksik" Style="{StaticResource FiltreDugme}" Content="Eksikler"/>
+                <Button x:Name="FiltreSecili" Style="{StaticResource FiltreDugme}" Content="Seçililer"/>
+                <TextBlock x:Name="KartSayacMetni" Foreground="#5C667A" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Margin="10,0,2,0"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <ScrollViewer x:Name="KartKaydirici" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto" Padding="14,14,6,4">
+            <WrapPanel x:Name="KartKabi"/>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- Benim ayarlarim sayfasi -->
+        <ScrollViewer x:Name="ProfilSayfasi" Grid.Column="1" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#08090C"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="34,26,24,20">
+          <StackPanel MaxWidth="780" HorizontalAlignment="Left">
+            <TextBlock Text="Benim ayarlarım" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+            <TextBlock Foreground="#8E98AB" TextWrapping="Wrap" Margin="0,6,0,20" LineHeight="19"
+                       Text="Kendi bilgisayarında uygulanmış her ayar tek tek bu profile kaydedilir. Başka bir bilgisayarda tek tuşla yalnız bunlar uygulanır; profilde olmayan ayarlara (ör. bilerek kapalı tuttukların) dokunulmaz. Uygulamadan önce yedek alınır, Geri al ile dönülebilir."/>
+            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="0">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="4"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{DynamicResource VurguFirca}" CornerRadius="5,0,0,5"/>
+                <StackPanel Grid.Column="1" Margin="20,18">
+                  <TextBlock x:Name="ProfilBilgi" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                  <TextBlock x:Name="ProfilDurum" Foreground="#8E98AB" FontFamily="Consolas" FontSize="12" Margin="0,5,0,0"/>
+                  <TextBlock x:Name="ProfilEksikler" Foreground="#FFB800" FontSize="12.5" LineHeight="19" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+                  <WrapPanel Margin="0,16,0,0">
+                    <Button x:Name="BtnProfilUygula" Style="{StaticResource BirincilDugme}" Padding="20,10" FontSize="13.5" Margin="0,0,10,6" Content="Benim ayarlarımı uygula"/>
+                    <Button x:Name="BtnProfilYenile" Style="{StaticResource Dugme}" Padding="16,10" Margin="0,0,0,6" Content="Bu bilgisayardan profili yenile"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,24,0,8" Text="PROFİLDEKİ AYARLAR"/>
+            <Border Background="#0D0F14" BorderBrush="#1E2330" BorderThickness="1" CornerRadius="5" Padding="18,14">
+              <TextBlock x:Name="ProfilGrupOzeti" Foreground="#CBD5E1" LineHeight="22" TextWrapping="Wrap"/>
+            </Border>
+          </StackPanel>
         </ScrollViewer>
+
+        <!-- Araclar sayfasi -->
+        <ScrollViewer x:Name="AraclarSayfasi" Grid.Column="1" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#08090C"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="34,26,24,20">
+          <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+            <TextBlock Text="Araçlar &amp; Sağlık Denetimi" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+            <TextBlock Foreground="#8E98AB" TextWrapping="Wrap" Margin="0,6,0,20" LineHeight="19"
+                       Text="Sistemi değiştirmeden gecikme ve donanım darboğazlarını tarayan tanılama araçları, DNS/Ping ölçümleri ve tek tuşla bakım işlemleri."/>
+
+            <!-- 1. Sistem & Gecikme Saglik Denetimi -->
+            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Margin="0,0,0,14">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="4"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{DynamicResource VurguFirca}" CornerRadius="5,0,0,5"/>
+                <StackPanel Grid.Column="1" Margin="20,16">
+                  <DockPanel>
+                    <Button x:Name="BtnSaglikTara" DockPanel.Dock="Right" Style="{StaticResource BirincilDugme}" Padding="18,9" VerticalAlignment="Top" Content="Sistemi tara"/>
+                    <StackPanel Margin="0,0,16,0">
+                      <TextBlock Text="Sistem &amp; gecikme sağlık denetimi" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                      <TextBlock x:Name="SaglikOzetMetni" Foreground="#8E98AB" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"
+                                 Text="Monitör Hz/VRR tavanı, GPU PCIe hattı &amp; ReBAR, RAM çift kanal/frekans, SSD doluluk &amp; SMART, CPU/zamanlayıcı, ağ RSC/IRQ ve son 7 gün WHEA/TDR hatalarını salt okunur denetler."/>
+                    </StackPanel>
+                  </DockPanel>
+                  <StackPanel x:Name="SaglikSonucListesi" Margin="0,12,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- 2. DNS Hiz Testi -->
+            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="20,16" Margin="0,0,0,14">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnDnsOlc" DockPanel.Dock="Right" Style="{StaticResource BirincilDugme}" Padding="20,9" VerticalAlignment="Top" Content="Ölç"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="DNS hız testi" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                    <TextBlock x:Name="DnsModMetni" Foreground="#8E98AB" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"/>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="DnsSonucListesi" Margin="0,12,0,0"/>
+                <TextBlock x:Name="DnsOneriMetni" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="#CBD5E1" LineHeight="19"/>
+                <DockPanel Margin="0,10,0,0">
+                  <Button x:Name="BtnDnsUygula" DockPanel.Dock="Right" Style="{StaticResource BirincilDugme}" Margin="8,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Content="Uygula"/>
+                  <Button x:Name="BtnDnsKopyala" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="8,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Content="Kopyala"/>
+                  <TextBox x:Name="DnsOneriKomutu" IsReadOnly="True" Background="#06070A" Foreground="Gainsboro" BorderBrush="#212633" BorderThickness="1"
+                           FontFamily="Consolas" FontSize="12" Padding="8,6" TextWrapping="Wrap" Visibility="Collapsed"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- 3. Ping & Jitter Testi -->
+            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="20,16">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnPingOlc" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="0" Padding="18,9" VerticalAlignment="Top" Content="Ping ölç"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Ping &amp; Jitter kararlılık testi" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                    <TextBlock x:Name="PingOzetMetni" Foreground="#8E98AB" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"
+                               Text="Cloudflare (1.1.1.1) ve Google (8.8.8.8) sunucularına 15'er ICMP paketi göndererek min/ort/maks gecikme, jitter ve paket kaybını ölçer."/>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="PingSonucListesi" Margin="0,12,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,24,0,10" Text="BAKIM İŞLEMLERİ"/>
+            <UniformGrid Columns="2">
+              <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="18,14" Margin="0,0,12,12">
+                <DockPanel>
+                  <Button x:Name="BtnOnarSistem" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Sistem dosyalarını onar"/>
+                  <StackPanel>
+                    <TextBlock Text="Sistem dosyası onarımı" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                    <TextBlock Foreground="#8E98AB" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="DISM bileşen deposunu, ardından SFC sistem dosyalarını denetleyip onarır. 10-30 dakika sürer."/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="18,14" Margin="0,0,12,12">
+                <DockPanel>
+                  <Button x:Name="BtnOnarPerf" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Performans sayacı ve WMI onarımı"/>
+                  <StackPanel>
+                    <TextBlock Text="Performans sayaçları ve WMI" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                    <TextBlock Foreground="#8E98AB" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Görev Yöneticisi'nde boş görünen CPU / disk grafikleri ve izleme araçlarının hataları için sayaçları yeniden oluşturur."/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="18,14" Margin="0,0,12,12">
+                <DockPanel>
+                  <Button x:Name="BtnSaat" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Saati eşitle"/>
+                  <StackPanel>
+                    <TextBlock Text="Saat eşitleme" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                    <TextBlock Foreground="#8E98AB" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Zaman servisini geçici olarak başlatıp saati eşitler, sonra servisi eski haline bırakır. Zaman sunucusu ayarı değişmez."/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="18,14" Margin="0,0,12,12">
+                <DockPanel>
+                  <Button x:Name="BtnTemizleGecici" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Geçici dosyaları temizle"/>
+                  <StackPanel>
+                    <TextBlock Text="Geçici dosya temizliği" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                    <TextBlock Foreground="#8E98AB" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Temp, Windows\Temp ve çökme dökümleri silinir; kullanımdaki dosyalar atlanır. Geri alınamaz."/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="18,14" Margin="0,0,12,12">
+                <DockPanel>
+                  <Button x:Name="BtnTemizleShader" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Shader önbelleğini temizle"/>
+                  <StackPanel>
+                    <TextBlock Text="Shader önbelleği temizliği" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                    <TextBlock Foreground="#8E98AB" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="DirectX (D3DSCache), NVIDIA (DXCache/GLCache) ve AMD shader önbelleklerini temizler. Oyun güncellemesi sonrası takılmalara iyi gelir."/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="18,14" Margin="0,0,12,12">
+                <DockPanel>
+                  <Button x:Name="BtnDnsOnbellek" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="DNS önbelleğini temizle"/>
+                  <StackPanel>
+                    <TextBlock Text="DNS önbelleği" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                    <TextBlock Foreground="#8E98AB" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Bir site eski adrese gidiyor ya da açılmıyorsa Windows'un DNS önbelleğini temizler."/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </UniformGrid>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- Sag ayrinti paneli -->
+        <Border x:Name="AyrintiPaneli" Grid.Column="2" Background="#0D0F14" BorderBrush="#1B1F2B" BorderThickness="1,0,0,0" Padding="18,16">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+              <TextBlock x:Name="AyrintiBaslik" FontSize="15.5" FontWeight="Bold" Foreground="#F8FAFC" TextWrapping="Wrap" Text="Bir kart seç"/>
+              <StackPanel x:Name="AyrintiMetaSatiri" Orientation="Horizontal" Margin="0,7,0,0" Visibility="Collapsed">
+                <Border x:Name="AyrintiRozetKutu" CornerRadius="3" Padding="7,1.5" Margin="0,0,8,0" Visibility="Collapsed">
+                  <TextBlock x:Name="AyrintiRozetMetni" FontSize="10.5" FontWeight="Bold"/>
+                </Border>
+                <TextBlock x:Name="AyrintiSayac" Foreground="#7C879B" FontFamily="Consolas" FontSize="11.5" VerticalAlignment="Center"/>
+              </StackPanel>
+              <TextBlock x:Name="AyrintiAciklama" Foreground="#8E98AB" FontSize="12.2" TextWrapping="Wrap" Margin="0,10,0,14" LineHeight="18.5"
+                         Text="Bir karta tıklayınca grubun ne yaptığı ve içindeki ayarların durumu burada görünür."/>
+              <Border Height="1" Background="#1B1F2B" Margin="0,0,0,12"/>
+              <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,0,0,8" Text="AYARLAR"/>
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="AyrintiOgeler"/>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
       </Grid>
 
-      <!-- Benim ayarlarim sayfasi -->
-      <ScrollViewer x:Name="ProfilSayfasi" Grid.Column="1" Grid.ColumnSpan="2" Visibility="Collapsed"
-                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="34,26,24,20">
-        <StackPanel MaxWidth="780" HorizontalAlignment="Left">
-          <TextBlock Text="Benim ayarlarım" FontSize="23" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-          <TextBlock Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,6,0,20" LineHeight="19"
-                     Text="Kendi bilgisayarında uygulanmış her ayar tek tek bu profile kaydedilir. Başka bir bilgisayarda tek tuşla yalnız bunlar uygulanır; profilde olmayan ayarlara (ör. bilerek kapalı tuttukların) dokunulmaz. Uygulamadan önce yedek alınır, Geri al ile dönülebilir."/>
-          <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="12" Padding="22,18">
-            <StackPanel>
-              <TextBlock x:Name="ProfilBilgi" FontSize="15" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-              <TextBlock x:Name="ProfilDurum" Foreground="#94A3B8" Margin="0,4,0,0"/>
-              <TextBlock x:Name="ProfilEksikler" Foreground="#FBBF24" FontSize="12.5" LineHeight="19" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
-              <WrapPanel Margin="0,16,0,0">
-                <Button x:Name="BtnProfilUygula" Style="{StaticResource BirincilDugme}" Padding="22,10" FontSize="13.5" Margin="0,0,10,6" Content="Benim ayarlarımı uygula"/>
-                <Button x:Name="BtnProfilYenile" Style="{StaticResource Dugme}" Padding="16,10" Margin="0,0,0,6" Content="Bu bilgisayardan profili yenile"/>
-              </WrapPanel>
-            </StackPanel>
-          </Border>
-          <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,24,0,8" Text="PROFİLDEKİ AYARLAR"/>
-          <Border Background="#131722" BorderBrush="#222938" BorderThickness="1" CornerRadius="10" Padding="18,14">
-            <TextBlock x:Name="ProfilGrupOzeti" Foreground="#CBD5E1" LineHeight="22" TextWrapping="Wrap"/>
-          </Border>
-        </StackPanel>
-      </ScrollViewer>
-
-      <!-- Araclar sayfasi (Saglik Denetimi, DNS Hiz Testi, Ping & Jitter, Bakim) -->
-      <ScrollViewer x:Name="AraclarSayfasi" Grid.Column="1" Grid.ColumnSpan="2" Visibility="Collapsed"
-                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="34,26,24,20">
-        <StackPanel MaxWidth="860" HorizontalAlignment="Left">
-          <TextBlock Text="Araçlar &amp; Sağlık Denetimi" FontSize="23" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-          <TextBlock Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,6,0,20" LineHeight="19"
-                     Text="Sistemi değiştirmeden gecikme ve donanım darboğazlarını tarayan tanılama araçları, DNS/Ping ölçümleri ve tek tuşla bakım işlemleri."/>
-
-          <!-- 1. Sistem & Gecikme Saglik Denetimi -->
-          <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="12" Padding="22,18" Margin="0,0,0,14">
-            <StackPanel>
-              <DockPanel>
-                <Button x:Name="BtnSaglikTara" DockPanel.Dock="Right" Style="{StaticResource BirincilDugme}" Padding="18,9" VerticalAlignment="Top" Content="Sistemi tara"/>
-                <StackPanel Margin="0,0,16,0">
-                  <TextBlock Text="Sistem &amp; gecikme sağlık denetimi" FontSize="15" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock x:Name="SaglikOzetMetni" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"
-                             Text="Monitör Hz/VRR tavanı, GPU PCIe hattı &amp; ReBAR, RAM çift kanal/frekans, SSD doluluk &amp; SMART, CPU/zamanlayıcı, ağ RSC/IRQ ve son 7 gün WHEA/TDR hatalarını salt okunur denetler."/>
-                </StackPanel>
-              </DockPanel>
-              <StackPanel x:Name="SaglikSonucListesi" Margin="0,12,0,0"/>
-            </StackPanel>
-          </Border>
-
-          <!-- 2. DNS Hiz Testi -->
-          <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="12" Padding="22,18" Margin="0,0,0,14">
-            <StackPanel>
-              <DockPanel>
-                <Button x:Name="BtnDnsOlc" DockPanel.Dock="Right" Style="{StaticResource BirincilDugme}" Padding="20,9" VerticalAlignment="Top" Content="Ölç"/>
-                <StackPanel Margin="0,0,16,0">
-                  <TextBlock Text="DNS hız testi" FontSize="15" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock x:Name="DnsModMetni" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"/>
-                </StackPanel>
-              </DockPanel>
-              <StackPanel x:Name="DnsSonucListesi" Margin="0,12,0,0"/>
-              <TextBlock x:Name="DnsOneriMetni" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="#CBD5E1" LineHeight="19"/>
-              <DockPanel Margin="0,10,0,0">
-                <Button x:Name="BtnDnsUygula" DockPanel.Dock="Right" Style="{StaticResource BirincilDugme}" Margin="8,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Content="Uygula"/>
-                <Button x:Name="BtnDnsKopyala" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="8,0,0,0" VerticalAlignment="Top" Visibility="Collapsed" Content="Kopyala"/>
-                <TextBox x:Name="DnsOneriKomutu" IsReadOnly="True" Background="#0A0D13" Foreground="Gainsboro" BorderBrush="#252E42" BorderThickness="1"
-                         FontFamily="Consolas" FontSize="12" Padding="8,6" TextWrapping="Wrap" Visibility="Collapsed"/>
-              </DockPanel>
-            </StackPanel>
-          </Border>
-
-          <!-- 3. Ping & Jitter Testi -->
-          <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="12" Padding="22,18">
-            <StackPanel>
-              <DockPanel>
-                <Button x:Name="BtnPingOlc" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="0" Padding="18,9" VerticalAlignment="Top" Content="Ping ölç"/>
-                <StackPanel Margin="0,0,16,0">
-                  <TextBlock Text="Ping &amp; Jitter kararlılık testi" FontSize="15" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock x:Name="PingOzetMetni" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"
-                             Text="Cloudflare (1.1.1.1) ve Google (8.8.8.8) sunucularına 15'er ICMP paketi göndererek min/ort/maks gecikme, jitter ve paket kaybını ölçer."/>
-                </StackPanel>
-              </DockPanel>
-              <StackPanel x:Name="PingSonucListesi" Margin="0,12,0,0"/>
-            </StackPanel>
-          </Border>
-
-          <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,24,0,10" Text="BAKIM İŞLEMLERİ"/>
-          <UniformGrid Columns="2">
-            <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,12,12">
-              <DockPanel>
-                <Button x:Name="BtnOnarSistem" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Sistem dosyalarını onar"/>
-                <StackPanel>
-                  <TextBlock Text="Sistem dosyası onarımı" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="DISM bileşen deposunu, ardından SFC sistem dosyalarını denetleyip onarır. 10-30 dakika sürer."/>
-                </StackPanel>
-              </DockPanel>
-            </Border>
-            <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,12,12">
-              <DockPanel>
-                <Button x:Name="BtnOnarPerf" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Performans sayacı ve WMI onarımı"/>
-                <StackPanel>
-                  <TextBlock Text="Performans sayaçları ve WMI" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Görev Yöneticisi'nde boş görünen CPU / disk grafikleri ve izleme araçlarının hataları için sayaçları yeniden oluşturur."/>
-                </StackPanel>
-              </DockPanel>
-            </Border>
-            <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,12,12">
-              <DockPanel>
-                <Button x:Name="BtnSaat" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Saati eşitle"/>
-                <StackPanel>
-                  <TextBlock Text="Saat eşitleme" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Zaman servisini geçici olarak başlatıp saati eşitler, sonra servisi eski haline bırakır. Zaman sunucusu ayarı değişmez."/>
-                </StackPanel>
-              </DockPanel>
-            </Border>
-            <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,12,12">
-              <DockPanel>
-                <Button x:Name="BtnTemizleGecici" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Geçici dosyaları temizle"/>
-                <StackPanel>
-                  <TextBlock Text="Geçici dosya temizliği" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Temp, Windows\Temp ve çökme dökümleri silinir; kullanımdaki dosyalar atlanır. Geri alınamaz."/>
-                </StackPanel>
-              </DockPanel>
-            </Border>
-            <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,12,12">
-              <DockPanel>
-                <Button x:Name="BtnTemizleShader" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Shader önbelleğini temizle"/>
-                <StackPanel>
-                  <TextBlock Text="Shader önbelleği temizliği" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="DirectX (D3DSCache), NVIDIA (DXCache/GLCache) ve AMD shader önbelleklerini temizler. Oyun güncellemesi sonrası takılmalara iyi gelir."/>
-                </StackPanel>
-              </DockPanel>
-            </Border>
-            <Border Background="#171D2B" BorderBrush="#263044" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,12,12">
-              <DockPanel>
-                <Button x:Name="BtnDnsOnbellek" DockPanel.Dock="Bottom" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="DNS önbelleğini temizle"/>
-                <StackPanel>
-                  <TextBlock Text="DNS önbelleği" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                  <TextBlock Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="Bir site eski adrese gidiyor ya da açılmıyorsa Windows'un DNS önbelleğini temizler."/>
-                </StackPanel>
-              </DockPanel>
-            </Border>
-          </UniformGrid>
-        </StackPanel>
-      </ScrollViewer>
-
-      <!-- Sag ayrinti paneli -->
-      <Border x:Name="AyrintiPaneli" Grid.Column="2" Background="#131722" BorderBrush="#222938" BorderThickness="1,0,0,0" Padding="20,16">
+      <!-- Yeniden baslatma gerekli bandi -->
+      <Border x:Name="YenidenBaslatBand" Grid.Row="4" Visibility="Collapsed" Background="#251A0A" BorderBrush="#854D0E" BorderThickness="0,1,0,0" Padding="18,9">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Top">
-            <TextBlock x:Name="AyrintiBaslik" FontSize="15.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" Text="Bir kart seç"/>
-            <StackPanel x:Name="AyrintiMetaSatiri" Orientation="Horizontal" Margin="0,6,0,0" Visibility="Collapsed">
-              <Border x:Name="AyrintiRozetKutu" CornerRadius="4" Padding="7,1.5" Margin="0,0,8,0" Visibility="Collapsed">
-                <TextBlock x:Name="AyrintiRozetMetni" FontSize="11" FontWeight="SemiBold"/>
-              </Border>
-              <TextBlock x:Name="AyrintiSayac" Foreground="#64748B" FontSize="11.5" VerticalAlignment="Center"/>
-            </StackPanel>
-            <TextBlock x:Name="AyrintiAciklama" Foreground="#94A3B8" FontSize="12.5" TextWrapping="Wrap" Margin="0,10,0,14" LineHeight="18.5"
-                       Text="Bir karta tıklayınca grubun ne yaptığı ve içindeki ayarların durumu burada görünür."/>
-            <Border Height="1" Background="#1F2636" Margin="0,0,0,12"/>
-            <TextBlock Style="{StaticResource BolumBasligi}" Margin="0,0,0,8" Text="AYARLAR"/>
+          <Button x:Name="BtnYenidenBaslatKapat" DockPanel.Dock="Right" Content="✕" Cursor="Hand" Margin="10,0,0,0"
+                  Background="Transparent" BorderThickness="0" Foreground="#FCD34D" FontSize="12" Padding="6,2"/>
+          <Button x:Name="BtnYenidenBaslat" DockPanel.Dock="Right" Style="{StaticResource UyariDugme}" Content="Şimdi yeniden başlat"/>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="⚠" Foreground="#FFB800" FontSize="14" Margin="0,0,9,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="YenidenBaslatMetni" Foreground="#FEF3C7" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="Uygulanan bazı ayarların tam geçerli olması için bilgisayarı yeniden başlatman gerekiyor."/>
           </StackPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel x:Name="AyrintiOgeler"/>
-          </ScrollViewer>
         </DockPanel>
       </Border>
-    </Grid>
 
-    <!-- Yeniden baslatma gerekli bandi -->
-    <Border x:Name="YenidenBaslatBand" Grid.Row="2" Visibility="Collapsed" Background="#271E0F" BorderBrush="#78350F" BorderThickness="0,1,0,0" Padding="20,9">
-      <DockPanel>
-        <Button x:Name="BtnYenidenBaslatKapat" DockPanel.Dock="Right" Content="✕" Cursor="Hand" Margin="10,0,0,0"
-                Background="Transparent" BorderThickness="0" Foreground="#FCD34D" FontSize="12" Padding="6,2"/>
-        <Button x:Name="BtnYenidenBaslat" DockPanel.Dock="Right" Style="{StaticResource UyariDugme}" Content="Şimdi yeniden başlat"/>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="⚠" Foreground="#FBBF24" FontSize="14" Margin="0,0,9,0" VerticalAlignment="Center"/>
-          <TextBlock x:Name="YenidenBaslatMetni" Foreground="#FEF3C7" FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap"
-                     Text="Uygulanan bazı ayarların tam geçerli olması için bilgisayarı yeniden başlatman gerekiyor."/>
-        </StackPanel>
-      </DockPanel>
-    </Border>
+      <!-- Alt arac cubugu -->
+      <Border Grid.Row="5" Background="#0D0F14" BorderBrush="#1B1F2B" BorderThickness="0,1,0,0" Padding="18,11">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel x:Name="SecimDugmeleri" Orientation="Horizontal">
+            <Button x:Name="BtnVarsayilan" Style="{StaticResource Dugme}" Content="Varsayılan"/>
+            <Button x:Name="BtnTumu" Style="{StaticResource Dugme}" Content="Tümü"/>
+            <Button x:Name="BtnTemizle" Style="{StaticResource Dugme}" Content="Temizle"/>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal">
+            <CheckBox x:Name="ChkGeriYukleme" Style="{StaticResource OnayKutusu}" IsChecked="True" Margin="0,0,16,0"
+                      Content="Önce geri yükleme noktası oluştur"/>
+            <Button x:Name="BtnGeriAl" Style="{StaticResource Dugme}" Content="Geri al"/>
+            <Button x:Name="BtnUygula" Style="{StaticResource BirincilDugme}" Content="Seçilenleri uygula"/>
+          </StackPanel>
+        </Grid>
+      </Border>
 
-    <!-- Alt arac cubugu -->
-    <Border Grid.Row="3" Background="#131722" BorderBrush="#222938" BorderThickness="0,1,0,0" Padding="20,11">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel x:Name="SecimDugmeleri" Orientation="Horizontal">
-          <Button x:Name="BtnVarsayilan" Style="{StaticResource Dugme}" Content="Varsayılan"/>
-          <Button x:Name="BtnTumu" Style="{StaticResource Dugme}" Content="Tümü"/>
-          <Button x:Name="BtnTemizle" Style="{StaticResource Dugme}" Content="Temizle"/>
-        </StackPanel>
-        <StackPanel Grid.Column="2" Orientation="Horizontal">
-          <CheckBox x:Name="ChkGeriYukleme" Style="{StaticResource OnayKutusu}" IsChecked="True" Margin="0,0,16,0"
-                    Content="Önce geri yükleme noktası oluştur"/>
-          <Button x:Name="BtnGeriAl" Style="{StaticResource Dugme}" Content="Geri al"/>
-          <Button x:Name="BtnUygula" Style="{StaticResource BirincilDugme}" Content="Seçilenleri uygula"/>
+      <!-- Kayit ve ilerleme -->
+      <Grid Grid.Row="6" Background="#06070A">
+        <Expander x:Name="LogAlani" Header="Kayıt" IsExpanded="False" Foreground="#7C879B" Margin="18,5,18,5">
+          <RichTextBox x:Name="LogKutusu" Height="170" IsReadOnly="True" Background="#040507" Foreground="Gainsboro"
+                       BorderBrush="#1B1F2B" BorderThickness="1" FontFamily="Consolas" FontSize="12" Margin="0,6,0,2" Padding="8"
+                       VerticalScrollBarVisibility="Auto"/>
+        </Expander>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,18,0">
+          <TextBlock x:Name="DurumMetni" Foreground="#6C768A" FontFamily="Consolas" FontSize="11.5" Margin="0,0,10,0" Text="Hazır."/>
+          <ProgressBar x:Name="Ilerleme" Width="150" Height="4" IsIndeterminate="True" Visibility="Collapsed"
+                       Foreground="{DynamicResource VurguFirca}" Background="#191D28" BorderThickness="0" VerticalAlignment="Center"/>
         </StackPanel>
       </Grid>
-    </Border>
-
-    <!-- Kayit ve ilerleme -->
-    <Grid Grid.Row="4" Background="#0A0D13">
-      <Expander x:Name="LogAlani" Header="Kayıt" IsExpanded="False" Foreground="#94A3B8" Margin="20,6,20,6">
-        <RichTextBox x:Name="LogKutusu" Height="170" IsReadOnly="True" Background="#07090E" Foreground="Gainsboro"
-                     BorderBrush="#1E2534" BorderThickness="1" FontFamily="Consolas" FontSize="12" Margin="0,6,0,2" Padding="8"
-                     VerticalScrollBarVisibility="Auto"/>
-      </Expander>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,9,20,0">
-        <TextBlock x:Name="DurumMetni" Foreground="#7C8BA1" FontSize="12" Margin="0,0,10,0" Text="Hazır."/>
-        <ProgressBar x:Name="Ilerleme" Width="150" Height="4" IsIndeterminate="True" Visibility="Collapsed"
-                     Foreground="#3B82F6" Background="#1E2534" BorderThickness="0" VerticalAlignment="Center"/>
-      </StackPanel>
     </Grid>
-  </Grid>
+  </Border>
 </Window>
 '@
 
 $pencere = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $PencereXaml))
 $pencere.Title = "Oyun ve Gizlilik Ayarları  v$($script:Surum)"
-$pencere.Add_SourceInitialized({
-    try {
-        $hwnd = (New-Object Windows.Interop.WindowInteropHelper($pencere)).Handle
-        $koyu = 1
-        [void][OyunAyarlari.Win32]::DwmSetWindowAttribute($hwnd, 20, [ref]$koyu, 4)
-        [void][OyunAyarlari.Win32]::DwmSetWindowAttribute($hwnd, 19, [ref]$koyu, 4)
-    } catch {}
-})
-foreach ($ad in 'SurumMetni','AltBaslik','OzetMetni','OzetCubugu','BtnKontrol','KategoriListesi','KartKaydirici','KartKabi',
+
+foreach ($ad in 'PencereCerceve','SurumMetni','HudSistemEtiketi','AltBaslik','OzetMetni','OzetCubugu','BtnKontrol',
+                'BtnTemaKizil','BtnTemaSiyan','BtnTemaZumrut','BtnTemaAmber','BtnKucult','BtnBuyut','BtnKapat','YedekSayacMetni',
+                'KategoriListesi','KartKaydirici','KartKabi',
                 'AramaCubugu','AramaKutusu','AramaYerTutucu','BtnAramaTemizle','FiltreTumu','FiltreEksik','FiltreSecili','KartSayacMetni',
                 'AyrintiBaslik','AyrintiAciklama','AyrintiOgeler','AyrintiMetaSatiri','AyrintiRozetKutu','AyrintiRozetMetni','AyrintiSayac',
                 'YenidenBaslatBand','YenidenBaslatMetni','BtnYenidenBaslat','BtnYenidenBaslatKapat',
@@ -604,12 +743,78 @@ foreach ($ad in 'SurumMetni','AltBaslik','OzetMetni','OzetCubugu','BtnKontrol','
     Set-Variable -Name $ad -Value $pencere.FindName($ad)
 }
 $SurumMetni.Text = "v$($script:Surum)"
-$AltBaslik.Text = "$env:COMPUTERNAME · her uygulamadan önce eski değerler Yedekler klasörüne kaydedilir"
+$HudSistemEtiketi.Text = "$env:COMPUTERNAME"
+$AltBaslik.Text = "Her uygulamadan önce eski değerler Yedekler klasörüne JSON olarak kaydedilir"
+
+# Pencere buyutuldugunde cerceve tasmasi olmasin
+$pencere.Add_StateChanged({
+    if ($pencere.WindowState -eq 'Maximized') {
+        $PencereCerceve.Padding = New-Object Windows.Thickness(7)
+        $PencereCerceve.BorderThickness = New-Object Windows.Thickness(0)
+        $BtnBuyut.Content = '❐'
+    } else {
+        $PencereCerceve.Padding = New-Object Windows.Thickness(0)
+        $PencereCerceve.BorderThickness = New-Object Windows.Thickness(1)
+        $BtnBuyut.Content = '☐'
+    }
+})
+$BtnKucult.Add_Click({ $pencere.WindowState = 'Minimized' })
+$BtnBuyut.Add_Click({ $pencere.WindowState = $(if ($pencere.WindowState -eq 'Maximized') { 'Normal' } else { 'Maximized' }) })
+$BtnKapat.Add_Click({ $pencere.Close() })
 
 # ---------------------------------------------------------------------
-#  Durum, filtre, cizim ve log
+#  4 Canli Neon HUD Temasi (Kizil, Siyan, Zumrut, Amber)
 # ---------------------------------------------------------------------
 $script:Firca = New-Object Windows.Media.BrushConverter
+$script:TemaDosyasi = Join-Path $env:LOCALAPPDATA 'OyunAyarlari\tema.txt'
+$script:HudTemalari = @{
+    'Kizil'  = @{ Vurgu = '#FF4655'; Hover = '#E03140'; Parlak = '#FF8A94'; Koyu = '#281116'; Kenar = '#7F1D2B'; Yazi = '#FFFFFF' }
+    'Siyan'  = @{ Vurgu = '#00E5FF'; Hover = '#00B8D4'; Parlak = '#80F2FF'; Koyu = '#0C242C'; Kenar = '#0E6B7D'; Yazi = '#07090D' }
+    'Zumrut' = @{ Vurgu = '#00E676'; Hover = '#00C853'; Parlak = '#69F0AE'; Koyu = '#0C2419'; Kenar = '#146B43'; Yazi = '#07090D' }
+    'Amber'  = @{ Vurgu = '#FFB800'; Hover = '#E0A100'; Parlak = '#FFD566'; Koyu = '#29200A'; Kenar = '#7A5908'; Yazi = '#07090D' }
+}
+$script:AktifTema = 'Kizil'
+
+function Uygula-Tema([string]$Ad, [bool]$Kaydet = $true) {
+    if (-not $script:HudTemalari.ContainsKey($Ad)) { $Ad = 'Kizil' }
+    $script:AktifTema = $Ad
+    $t = $script:HudTemalari[$Ad]
+    $pencere.Resources['VurguFirca']       = $script:Firca.ConvertFromString($t.Vurgu)
+    $pencere.Resources['VurguHoverFirca']  = $script:Firca.ConvertFromString($t.Hover)
+    $pencere.Resources['VurguParlakFirca'] = $script:Firca.ConvertFromString($t.Parlak)
+    $pencere.Resources['VurguKoyuFirca']   = $script:Firca.ConvertFromString($t.Koyu)
+    $pencere.Resources['VurguKenarFirca']  = $script:Firca.ConvertFromString($t.Kenar)
+    $pencere.Resources['VurguYaziFirca']   = $script:Firca.ConvertFromString($t.Yazi)
+
+    $noktalar = @{ Kizil = $BtnTemaKizil; Siyan = $BtnTemaSiyan; Zumrut = $BtnTemaZumrut; Amber = $BtnTemaAmber }
+    foreach ($kv in $noktalar.GetEnumerator()) {
+        $kv.Value.BorderBrush = $script:Firca.ConvertFromString($(if ($kv.Key -eq $Ad) { '#FFFFFF' } else { '#262C3B' }))
+    }
+    if (Get-Command Guncelle-FiltreStili -ErrorAction SilentlyContinue) { Guncelle-FiltreStili }
+    if ($KartKabi) {
+        foreach ($c in $KartKabi.Children) {
+            if ($c -is [Windows.Controls.Border] -and $c.Tag -and $c.Tag -eq $script:SeciliKart) {
+                $c.BorderBrush = $pencere.Resources['VurguFirca']
+            }
+        }
+    }
+    if ($Kaydet -and -not $ArayuzTesti) {
+        try {
+            $dir = Split-Path -Parent $script:TemaDosyasi
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item $dir -ItemType Directory -Force | Out-Null }
+            Set-Content -LiteralPath $script:TemaDosyasi -Value $Ad -Encoding ASCII
+        } catch {}
+    }
+}
+
+$BtnTemaKizil.Add_Click({ Uygula-Tema 'Kizil' })
+$BtnTemaSiyan.Add_Click({ Uygula-Tema 'Siyan' })
+$BtnTemaZumrut.Add_Click({ Uygula-Tema 'Zumrut' })
+$BtnTemaAmber.Add_Click({ Uygula-Tema 'Amber' })
+
+# ---------------------------------------------------------------------
+#  Durum, kategori ikonlari, filtre, cizim ve log
+# ---------------------------------------------------------------------
 $script:Secili = @{}
 foreach ($g in $Gruplar) { $script:Secili[$g.Id] = [bool]$g.Varsayilan }
 $script:SonDurum = @{}
@@ -620,7 +825,21 @@ $script:AktifFiltre = 'Tumu'
 $script:GrupHaritasi = @{}
 foreach ($g in $Gruplar) { $script:GrupHaritasi[$g.Id] = $g }
 
-$Renkler = @{ Yesil = '#34D399'; Sari = '#FBBF24'; Kirmizi = '#F87171'; Gri = '#8B93A1'; Vurgu = '#3B82F6'; Kart = '#171D2B'; KartKenar = '#242D40' }
+$script:GrupKategorisi = @{}
+foreach ($kat in $Kategoriler) {
+    foreach ($id in $kat.Idler) { $script:GrupKategorisi[$id] = $kat.Ad }
+}
+
+# Kategoriye ozel vektor ikonlar (24x24 Viewbox)
+$KategoriIkonlari = @{
+    'Gizlilik'           = @{ Path = 'M 12,3 L 5,6 V 11.5 C 5,16.2 8,19.9 12,21 C 16,19.9 19,16.2 19,11.5 V 6 Z'; Renk = '#A78BFA' }
+    'Oyun ve gecikme'    = @{ Path = 'M 13,2.5 L 5.5,13 H 12 L 11,21.5 L 18.5,11 H 12 Z'; Renk = '#FF6B78' }
+    'Ağ'                 = @{ Path = 'M 2.5,12 H 6.5 L 9.5,5 L 14,19 L 17,12 H 21.5'; Renk = '#38BDF8' }
+    'Sistem'             = @{ Path = 'M 7,7 H 17 V 17 H 7 Z M 10,10 H 14 V 14 H 10 Z M 9,3 V 7 M 15,3 V 7 M 9,17 V 21 M 15,17 V 21 M 3,9 H 7 M 3,15 H 7 M 17,9 H 21 M 17,15 H 21'; Renk = '#34D399' }
+    'İleri ve tercihler' = @{ Path = 'M 4,7 H 20 M 4,12 H 20 M 4,17 H 20 M 9,5 V 9 M 15,10 V 14 M 11,15 V 19'; Renk = '#FBBF24' }
+}
+
+$Renkler = @{ Yesil = '#00E676'; Sari = '#FFB800'; Kirmizi = '#FF4655'; Gri = '#6C768A'; SeritBos = '#262D3D'; KartKenar = '#1F2432' }
 
 $LogKutusu.Document.Blocks.Clear()
 $script:LogParagraf = New-Object Windows.Documents.Paragraph
@@ -643,31 +862,39 @@ function Kac([string]$s) { [Security.SecurityElement]::Escape($s) }
 
 function Kisa-Ozet([string]$Aciklama) {
     $ilk = ($Aciklama -split '(?<=\.)\s', 2)[0].Trim()
-    if ($ilk.Length -gt 86) { $ilk = $ilk.Substring(0, 85).TrimEnd() + '…' }
+    if ($ilk.Length -gt 88) { $ilk = $ilk.Substring(0, 87).TrimEnd() + '…' }
     return $ilk
 }
 
 function Kart-DurumBilgisi([string]$Id) {
     $d = $script:SonDurum[$Id]
-    if ($null -eq $d)          { return @{ Metin = 'Kontrol edilmedi';     Renk = $Renkler.Gri } }
-    if ($d.Toplam -eq 0)       { return @{ Metin = 'bu bilgisayarda yok';  Renk = $Renkler.Gri } }
-    if ($d.Tamam -eq $d.Toplam){ return @{ Metin = "$($d.Tamam)/$($d.Toplam) uygulanmış"; Renk = $Renkler.Yesil } }
-    return @{ Metin = "$($d.Tamam)/$($d.Toplam) uygulanmış"; Renk = $Renkler.Sari }
+    if ($null -eq $d)          { return @{ Metin = 'Kontrol edilmedi';     Renk = $Renkler.Gri;   Serit = $Renkler.SeritBos } }
+    if ($d.Toplam -eq 0)       { return @{ Metin = 'bu bilgisayarda yok';  Renk = $Renkler.Gri;   Serit = $Renkler.SeritBos } }
+    if ($d.Tamam -eq $d.Toplam){ return @{ Metin = "$($d.Tamam)/$($d.Toplam) uygulanmış"; Renk = $Renkler.Yesil; Serit = $Renkler.Yesil } }
+    return @{ Metin = "$($d.Tamam)/$($d.Toplam) uygulanmış"; Renk = $Renkler.Sari; Serit = $Renkler.Sari }
 }
 
 $RozetRenkleri = @{
-    'riskli'     = @{ Yazi = '#FCA5A5'; Zemin = '#381B21'; Kenar = '#7F1D1D' }
-    'ölçülmemiş' = @{ Yazi = '#FCD34D'; Zemin = '#332814'; Kenar = '#78350F' }
-    'tercih'     = @{ Yazi = '#93C5FD'; Zemin = '#1B2840'; Kenar = '#1E3A5F' }
+    'riskli'     = @{ Yazi = '#FF8A94'; Zemin = '#2B1217'; Kenar = '#7F1D2B' }
+    'ölçülmemiş' = @{ Yazi = '#FFD566'; Zemin = '#29200A'; Kenar = '#7A5908' }
+    'tercih'     = @{ Yazi = '#93C5FD'; Zemin = '#121F33'; Kenar = '#1E3A5F' }
+}
+
+function Guncelle-YedekSayaci {
+    try {
+        $n = @(Al-YedekListesi $YedekKlasoru).Count
+        $YedekSayacMetni.Text = if ($n -gt 0) { "$n yedek kayıtlı" } else { 'Yedekleme aktif' }
+    } catch { $YedekSayacMetni.Text = 'Yedekleme aktif' }
 }
 
 function Guncelle-FiltreStili {
+    $t = $script:HudTemalari[$script:AktifTema]
     $harita = @{ Tumu = $FiltreTumu; Eksik = $FiltreEksik; Secili = $FiltreSecili }
     foreach ($kv in $harita.GetEnumerator()) {
         $aktif = ($kv.Key -eq $script:AktifFiltre)
-        $kv.Value.Background  = $script:Firca.ConvertFromString($(if ($aktif) { '#1D3557' } else { '#161C28' }))
-        $kv.Value.BorderBrush = $script:Firca.ConvertFromString($(if ($aktif) { '#3B82F6' } else { '#263042' }))
-        $kv.Value.Foreground  = $script:Firca.ConvertFromString($(if ($aktif) { '#EFF6FF' } else { '#94A3B8' }))
+        $kv.Value.Background  = $script:Firca.ConvertFromString($(if ($aktif) { $t.Koyu } else { '#11141B' }))
+        $kv.Value.BorderBrush = $script:Firca.ConvertFromString($(if ($aktif) { $t.Vurgu } else { '#212633' }))
+        $kv.Value.Foreground  = $script:Firca.ConvertFromString($(if ($aktif) { '#FFFFFF' } else { '#8E98AB' }))
     }
 }
 
@@ -688,29 +915,49 @@ function Yeni-Kart($Grup) {
     $rozetXaml = ''
     if ($rozet) {
         $rr = $RozetRenkleri[$rozet]
-        $rozetXaml = "<Border DockPanel.Dock='Right' Background='$($rr.Zemin)' BorderBrush='$($rr.Kenar)' BorderThickness='1' CornerRadius='4' Padding='6,1' VerticalAlignment='Center'><TextBlock Text='$(Kac $rozet)' Foreground='$($rr.Yazi)' FontSize='10.5' FontWeight='SemiBold'/></Border>"
+        $rozetXaml = "<Border DockPanel.Dock='Right' Background='$($rr.Zemin)' BorderBrush='$($rr.Kenar)' BorderThickness='1' CornerRadius='3' Padding='6,1' VerticalAlignment='Center'><TextBlock Text='$(Kac $rozet)' Foreground='$($rr.Yazi)' FontSize='10' FontWeight='Bold'/></Border>"
     }
+    $katAdi = $script:GrupKategorisi[$Grup.Id]
+    $ikon = if ($katAdi -and $KategoriIkonlari.ContainsKey($katAdi)) { $KategoriIkonlari[$katAdi] } else { $KategoriIkonlari['Sistem'] }
     $seciliMi = ($script:SeciliKart -eq $Grup.Id)
-    $kenar = if ($seciliMi) { $Renkler.Vurgu } else { $Renkler.KartKenar }
+    $t = $script:HudTemalari[$script:AktifTema]
+    $kenar = if ($seciliMi) { $t.Vurgu } else { $Renkler.KartKenar }
     $kalin = if ($seciliMi) { '1.5' } else { '1' }
+
     $xaml = @"
-<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="288" MinHeight="128" Margin="0,0,12,12" Padding="15,13"
-        CornerRadius="11" BorderBrush="$kenar" BorderThickness="$kalin" Cursor="Hand">
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="292" MinHeight="134" Margin="0,0,12,12"
+        CornerRadius="5" BorderBrush="$kenar" BorderThickness="$kalin" Cursor="Hand" ClipToBounds="True">
   <Grid>
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <TextBlock Text="$(Kac $Grup.Ad)" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextWrapping="Wrap" Margin="0,0,10,0"/>
-    <CheckBox Name="KartAnahtar" Grid.Column="1"/>
-    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="$(Kac (Kisa-Ozet $Grup.Aciklama))" Foreground="#8B9BB2" FontSize="11.5"
-               TextWrapping="Wrap" MaxHeight="34" VerticalAlignment="Top" TextTrimming="CharacterEllipsis" LineHeight="16" Margin="0,6,0,0"/>
-    <Border Grid.Row="2" Grid.ColumnSpan="2" Height="1" Background="#21293B" Margin="0,10,0,8"/>
-    <DockPanel Grid.Row="3" Grid.ColumnSpan="2">
-      $rozetXaml
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <Ellipse Width="7" Height="7" Fill="$($db.Renk)" VerticalAlignment="Center" Margin="0,0,7,0"/>
-        <TextBlock Name="KartDurum" Text="$(Kac $db.Metin)" Foreground="$($db.Renk)" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      </StackPanel>
-    </DockPanel>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="4"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+    <!-- Sol durum renk seridi -->
+    <Border Grid.Column="0" Background="$($db.Serit)" CornerRadius="4,0,0,4"/>
+    <Grid Grid.Column="1" Margin="13,12,13,11">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <!-- Kategori vektor ikonu -->
+      <Border Grid.Column="0" Width="24" Height="24" CornerRadius="4" Background="#191D28" BorderBrush="#252B3B" BorderThickness="1" VerticalAlignment="Top" Margin="0,0,9,0">
+        <Viewbox Width="13" Height="13">
+          <Canvas Width="24" Height="24">
+            <Path Data="$($ikon.Path)" Stroke="$($ikon.Renk)" StrokeThickness="2.1" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+          </Canvas>
+        </Viewbox>
+      </Border>
+      <TextBlock Grid.Column="1" Text="$(Kac $Grup.Ad)" FontSize="13.2" FontWeight="SemiBold" Foreground="#F1F5F9" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+      <CheckBox Name="KartAnahtar" Grid.Column="2"/>
+      <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="$(Kac (Kisa-Ozet $Grup.Aciklama))" Foreground="#818B9E" FontSize="11.5"
+                 TextWrapping="Wrap" MaxHeight="34" VerticalAlignment="Top" TextTrimming="CharacterEllipsis" LineHeight="16.5" Margin="0,8,0,0"/>
+      <Border Grid.Row="2" Grid.ColumnSpan="3" Height="1" Background="#1D2230" Margin="0,9,0,8"/>
+      <DockPanel Grid.Row="3" Grid.ColumnSpan="3">
+        $rozetXaml
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse Width="6" Height="6" Fill="$($db.Renk)" VerticalAlignment="Center" Margin="0,0,7,0"/>
+          <TextBlock Name="KartDurum" Text="$(Kac $db.Metin)" Foreground="$($db.Renk)" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+        </StackPanel>
+      </DockPanel>
+    </Grid>
   </Grid>
 </Border>
 "@
@@ -751,11 +998,11 @@ function Ciz-Kartlar([string]$KategoriAdi) {
         [void]$KartKabi.Children.Add((Yeni-Kart $g))
         $gorunen++
     }
-    $KartSayacMetni.Text = if ($gorunen -eq $toplamKat) { "$toplamKat grup" } else { "$gorunen / $toplamKat" }
+    $KartSayacMetni.Text = if ($gorunen -eq $toplamKat) { "$toplamKat kart" } else { "$gorunen / $toplamKat" }
     if ($gorunen -eq 0 -and ($sorgu -or $script:AktifFiltre -ne 'Tumu')) {
         $bos = New-Object Windows.Controls.TextBlock
-        $bos.Text = 'Bu arama veya filtreyle eşleşen ayar grubu bulunamadı.'
-        $bos.Foreground = $script:Firca.ConvertFromString('#64748B')
+        $bos.Text = 'Bu arama veya filtreyle eşleşen ayar kartı bulunamadı.'
+        $bos.Foreground = $script:Firca.ConvertFromString('#5C667A')
         $bos.Margin = New-Object Windows.Thickness(6, 18, 6, 6)
         $bos.FontSize = 13
         [void]$KartKabi.Children.Add($bos)
@@ -766,10 +1013,11 @@ function Goster-Ayrinti([string]$Id) {
     $g = $script:GrupHaritasi[$Id]
     if (-not $g) { return }
     $script:SeciliKart = $Id
+    $t = $script:HudTemalari[$script:AktifTema]
     foreach ($c in $KartKabi.Children) {
         if (-not $c.Tag) { continue }
         $sec = ($c.Tag -eq $Id)
-        $c.BorderBrush = $script:Firca.ConvertFromString($(if ($sec) { $Renkler.Vurgu } else { $Renkler.KartKenar }))
+        $c.BorderBrush = $script:Firca.ConvertFromString($(if ($sec) { $t.Vurgu } else { $Renkler.KartKenar }))
         $c.BorderThickness = New-Object Windows.Thickness($(if ($sec) { 1.5 } else { 1 }))
     }
     $AyrintiBaslik.Text = $g.Ad
@@ -792,22 +1040,22 @@ function Goster-Ayrinti([string]$Id) {
     $AyrintiAciklama.Text = "$($g.Aciklama)`n`n$ek"
     $AyrintiOgeler.Children.Clear()
     if ($null -eq $d -or $d.Toplam -eq 0) {
-        $t = New-Object Windows.Controls.TextBlock
-        $t.Text = if ($null -eq $d) { 'Kontrol edilmedi' } else { 'Bu bilgisayarda uygulanacak bir ayar yok.' }
-        $t.Foreground = $script:Firca.ConvertFromString($Renkler.Gri)
-        [void]$AyrintiOgeler.Children.Add($t)
+        $tb = New-Object Windows.Controls.TextBlock
+        $tb.Text = if ($null -eq $d) { 'Kontrol edilmedi' } else { 'Bu bilgisayarda uygulanacak bir ayar yok.' }
+        $tb.Foreground = $script:Firca.ConvertFromString($Renkler.Gri)
+        [void]$AyrintiOgeler.Children.Add($tb)
         return
     }
     foreach ($o in $d.Ogeler) {
-        $t = New-Object Windows.Controls.TextBlock
+        $tb = New-Object Windows.Controls.TextBlock
         $detayEk = ''
         if (($o.PSObject.Properties.Name -contains 'Detay') -and -not [string]::IsNullOrWhiteSpace($o.Detay)) {
             $detayEk = "  · $($o.Detay)"
         }
-        $t.Text = $(if ($o.Durum) { '✓  ' } else { '○  ' }) + $o.Etiket + $detayEk
-        $t.TextWrapping = 'Wrap'; $t.FontSize = 12.2; $t.Margin = New-Object Windows.Thickness(0, 3, 0, 3)
-        $t.Foreground = $script:Firca.ConvertFromString($(if ($o.Durum) { '#A7F3D0' } else { $Renkler.Sari }))
-        [void]$AyrintiOgeler.Children.Add($t)
+        $tb.Text = $(if ($o.Durum) { '✓  ' } else { '○  ' }) + $o.Etiket + $detayEk
+        $tb.TextWrapping = 'Wrap'; $tb.FontSize = 12.2; $tb.Margin = New-Object Windows.Thickness(0, 3, 0, 3)
+        $tb.Foreground = $script:Firca.ConvertFromString($(if ($o.Durum) { '#69F0AE' } else { $Renkler.Sari }))
+        [void]$AyrintiOgeler.Children.Add($tb)
     }
 }
 
@@ -820,10 +1068,19 @@ function Guncelle-Ozet {
     $yuzde = [int][Math]::Round(100.0 * $tamam / $toplam)
     $OzetMetni.Text = "%$yuzde uygulanmış · $($toplam - $tamam) eksik"
     $OzetCubugu.Value = $yuzde
-    $OzetCubugu.Foreground = $script:Firca.ConvertFromString($(if ($yuzde -ge 80) { '#34D399' } elseif ($yuzde -ge 45) { '#3B82F6' } else { '#FBBF24' }))
+    $OzetCubugu.Foreground = $script:Firca.ConvertFromString($(if ($yuzde -ge 80) { '#00E676' } elseif ($yuzde -ge 45) { '#00E5FF' } else { '#FFB800' }))
 }
 
-Guncelle-FiltreStili
+# Kayitli tema tercihini yukle
+$kayitliTema = 'Kizil'
+if (-not $ArayuzTesti -and (Test-Path -LiteralPath $script:TemaDosyasi)) {
+    try {
+        $okunan = (Get-Content -LiteralPath $script:TemaDosyasi -Raw -ErrorAction Stop).Trim()
+        if ($script:HudTemalari.ContainsKey($okunan)) { $kayitliTema = $okunan }
+    } catch {}
+}
+Uygula-Tema $kayitliTema $false
+Guncelle-YedekSayaci
 $KategoriListesi.SelectedIndex = 0
 Ciz-Kartlar 'Tümü'
 
@@ -921,7 +1178,12 @@ $script:DurumuIsle = {
     foreach ($d in $durumDizisi) { $script:SonDurum[$d.Id] = $d }
     Ciz-Kartlar ([string]$KategoriListesi.SelectedItem)
     Guncelle-Ozet
-    if ($script:SeciliKart) { Goster-Ayrinti $script:SeciliKart }
+    Guncelle-YedekSayaci
+    if ($script:SeciliKart) {
+        Goster-Ayrinti $script:SeciliKart
+    } elseif (-not $ArayuzTesti -and $KartKabi.Children.Count -gt 0 -and $KartKabi.Children[0].Tag) {
+        Goster-Ayrinti ([string]$KartKabi.Children[0].Tag)
+    }
     Guncelle-ProfilSayfasi
 }
 
@@ -930,7 +1192,7 @@ function Baslat-Kontrol([string]$OnKod = '') {
 }
 
 # ---------------------------------------------------------------------
-#  Akilli yedek gecmisi secici pencere
+#  Akilli yedek gecmisi secici pencere (HUD temali)
 # ---------------------------------------------------------------------
 function Sec-YedekDosyaDiyalog {
     $ac = New-Object Microsoft.Win32.OpenFileDialog
@@ -943,39 +1205,47 @@ function Sec-YedekDosyaDiyalog {
 function Goster-YedekSecici([string]$Klasor = $YedekKlasoru) {
     $yedekler = @(Al-YedekListesi $Klasor)
     if ($yedekler.Count -eq 0) { return (Sec-YedekDosyaDiyalog) }
+    $t = $script:HudTemalari[$script:AktifTema]
 
-    [xml]$mx = @'
+    [xml]$mx = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Yedek Geçmişinden Geri Al" Width="640" Height="460" MinWidth="520" MinHeight="340"
-        WindowStartupLocation="CenterOwner" Background="#0D1017" Foreground="#F1F5F9"
+        WindowStartupLocation="CenterOwner" Background="#08090C" Foreground="#F1F5F9"
         FontFamily="Segoe UI" FontSize="13" ResizeMode="CanResizeWithGrip">
-  <Grid Margin="18">
+  <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="2"/>
       <RowDefinition Height="*"/>
-      <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <StackPanel Grid.Row="0" Margin="0,0,0,12">
-      <TextBlock Text="Yedek geçmişi" FontSize="18" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-      <TextBlock Foreground="#94A3B8" FontSize="12" Margin="0,3,0,0"
-                 Text="Geri almak istediğin yedeği seç. En eski kayıt 'İlk yedek' olarak işaretlenmiştir."/>
-    </StackPanel>
-    <ListBox x:Name="YedekListesi" Grid.Row="1" Background="#131722" BorderBrush="#242D40" BorderThickness="1"
-             ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="6"/>
-    <DockPanel Grid.Row="2" Margin="0,14,0,0">
-      <Button x:Name="BtnBaskaDosya" DockPanel.Dock="Left" Content="Başka dosya seç…" Padding="12,7" Cursor="Hand"
-              Background="#1E2534" Foreground="#E2E8F0" BorderBrush="#2D374B" BorderThickness="1"/>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button x:Name="BtnIptal" Content="İptal" Padding="14,7" Margin="0,0,8,0" Cursor="Hand"
-                Background="#1E2534" Foreground="#E2E8F0" BorderBrush="#2D374B" BorderThickness="1"/>
-        <Button x:Name="BtnSecGeriAl" Content="Seçili yedeği geri al" Padding="16,7" Cursor="Hand"
-                Background="#16A34A" Foreground="#FFFFFF" BorderBrush="#22C55E" BorderThickness="1" FontWeight="SemiBold"/>
+    <Border Grid.Row="0" Background="$($t.Vurgu)"/>
+    <Grid Grid.Row="1" Margin="18">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <StackPanel Grid.Row="0" Margin="0,0,0,12">
+        <TextBlock Text="Yedek geçmişi" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
+        <TextBlock Foreground="#8E98AB" FontSize="12" Margin="0,3,0,0"
+                   Text="Geri almak istediğin yedeği seç. En eski kayıt 'İlk yedek' olarak işaretlenmiştir."/>
       </StackPanel>
-    </DockPanel>
+      <ListBox x:Name="YedekListesi" Grid.Row="1" Background="#0D0F14" BorderBrush="#212633" BorderThickness="1"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="6"/>
+      <DockPanel Grid.Row="2" Margin="0,14,0,0">
+        <Button x:Name="BtnBaskaDosya" DockPanel.Dock="Left" Content="Başka dosya seç…" Padding="12,7" Cursor="Hand"
+                Background="#151821" Foreground="#DCE3EE" BorderBrush="#252B3B" BorderThickness="1"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button x:Name="BtnIptal" Content="İptal" Padding="14,7" Margin="0,0,8,0" Cursor="Hand"
+                  Background="#151821" Foreground="#DCE3EE" BorderBrush="#252B3B" BorderThickness="1"/>
+          <Button x:Name="BtnSecGeriAl" Content="Seçili yedeği geri al" Padding="16,7" Cursor="Hand"
+                  Background="$($t.Vurgu)" Foreground="$($t.Yazi)" BorderBrush="$($t.Parlak)" BorderThickness="1" FontWeight="Bold"/>
+        </StackPanel>
+      </DockPanel>
+    </Grid>
   </Grid>
 </Window>
-'@
+"@
     $m = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $mx))
     $m.Owner = $pencere
     $m.Add_SourceInitialized({
@@ -992,21 +1262,21 @@ function Goster-YedekSecici([string]$Klasor = $YedekKlasoru) {
     $btnIptal = $m.FindName('BtnIptal')
 
     foreach ($y in $yedekler) {
-        $ilkRozet = if ($y.IlkYedek) { "<Border Background='#332814' BorderBrush='#78350F' BorderThickness='1' CornerRadius='4' Padding='6,1' Margin='8,0,0,0'><TextBlock Text='İlk yedek' Foreground='#FCD34D' FontSize='10.5' FontWeight='SemiBold'/></Border>" } else { '' }
+        $ilkRozet = if ($y.IlkYedek) { "<Border Background='#29200A' BorderBrush='#7A5908' BorderThickness='1' CornerRadius='3' Padding='6,1' Margin='8,0,0,0'><TextBlock Text='İlk yedek' Foreground='#FFD566' FontSize='10' FontWeight='Bold'/></Border>" } else { '' }
         $ozet = if ($y.Gruplar.Length -gt 95) { $y.Gruplar.Substring(0, 94) + '…' } else { $y.Gruplar }
         $ix = @"
-<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="#171D2B" BorderBrush="#242D40" BorderThickness="1"
-        CornerRadius="8" Padding="12,9" Margin="0,0,0,6">
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="#11141C" BorderBrush="#212633" BorderThickness="1"
+        CornerRadius="4" Padding="12,9" Margin="0,0,0,6">
   <StackPanel>
     <DockPanel>
-      <TextBlock DockPanel.Dock="Right" Text="$($y.KayitSayisi) kayıt" Foreground="#60A5FA" FontSize="12" FontWeight="SemiBold"/>
+      <TextBlock DockPanel.Dock="Right" Text="$($y.KayitSayisi) kayıt" Foreground="$($t.Parlak)" FontFamily="Consolas" FontSize="12" FontWeight="Bold"/>
       <StackPanel Orientation="Horizontal">
-        <TextBlock Text="$(Kac $y.Tarih)" Foreground="#F8FAFC" FontWeight="SemiBold" FontSize="13"/>
-        <TextBlock Text="  ·  $(Kac $y.Bilgisayar)" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center"/>
+        <TextBlock Text="$(Kac $y.Tarih)" Foreground="#F8FAFC" FontFamily="Consolas" FontWeight="Bold" FontSize="12.5"/>
+        <TextBlock Text="  ·  $(Kac $y.Bilgisayar)" Foreground="#8E98AB" FontSize="12" VerticalAlignment="Center"/>
         $ilkRozet
       </StackPanel>
     </DockPanel>
-    <TextBlock Text="$(Kac $ozet)" Foreground="#8B9BB2" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+    <TextBlock Text="$(Kac $ozet)" Foreground="#7C879B" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
   </StackPanel>
 </Border>
 "@
@@ -1076,9 +1346,9 @@ $BtnUygula.Add_Click({
     $riskliler = @($secilen | Where-Object { (Al-Rozet $_.Id) -eq 'riskli' })
     $uyari = ''
     if ($riskliler.Count -gt 0) {
-        $uyari = "`n`n⚠ DİKKAT — Riskli grup(lar) dahil:`n• " + (($riskliler | ForEach-Object { $_.Ad }) -join "`n• ") + "`nDonanım kesmesi/MSI değişiklikleri yeniden başlatma ister; sorun olursa Güvenli Mod'dan Geri Al ile dönülebilir."
+        $uyari = "`n`n⚠ DİKKAT — Riskli kart(lar) dahil:`n• " + (($riskliler | ForEach-Object { $_.Ad }) -join "`n• ") + "`nDonanım kesmesi/MSI değişiklikleri yeniden başlatma ister; sorun olursa Güvenli Mod'dan Geri Al ile dönülebilir."
     }
-    $metin = "Şu gruplar uygulanacak:`n`n- " + (($secilen | ForEach-Object { $_.Ad }) -join "`n- ") + $uyari + "`n`nDevam edilsin mi?"
+    $metin = "Şu ayarlar uygulanacak:`n`n- " + (($secilen | ForEach-Object { $_.Ad }) -join "`n- ") + $uyari + "`n`nDevam edilsin mi?"
     $ikon = if ($riskliler.Count -gt 0) { 'Warning' } else { 'Question' }
     if ([System.Windows.MessageBox]::Show($pencere, $metin, 'Oyun Ayarları', 'YesNo', $ikon) -ne 'Yes') { return }
     $LogAlani.IsExpanded = $true
@@ -1172,7 +1442,7 @@ $BtnProfilUygula.Add_Click({
     if ($adet -eq 0) { Uyar 'Profilde ayar yok.'; return }
     $grupIdleri = @($p.Ogeler | ForEach-Object { $_.Grup } | Select-Object -Unique)
     $riskliAdlar = @($grupIdleri | Where-Object { (Al-Rozet $_) -eq 'riskli' } | ForEach-Object { if ($script:GrupHaritasi.ContainsKey($_)) { $script:GrupHaritasi[$_].Ad } else { $_ } })
-    $uyari = if ($riskliAdlar.Count -gt 0) { "`n`n⚠ DİKKAT — Profil riskli grup içeriyor: $($riskliAdlar -join ', ')." } else { '' }
+    $uyari = if ($riskliAdlar.Count -gt 0) { "`n`n⚠ DİKKAT — Profil riskli kart(lar) içeriyor: $($riskliAdlar -join ', ')." } else { '' }
     $metin = "Profildeki $adet ayar ($($grupIdleri.Count) grup) bu bilgisayara uygulanacak.`nProfilde olmayan ayarlara dokunulmaz; önce yedek alınır.$uyari`n`nDevam edilsin mi?"
     $ikon = if ($riskliAdlar.Count -gt 0) { 'Warning' } else { 'Question' }
     if ([System.Windows.MessageBox]::Show($pencere, $metin, 'Benim ayarlarım', 'YesNo', $ikon) -ne 'Yes') { return }
@@ -1232,31 +1502,38 @@ function Yeni-Metin([string]$Metin, [string]$Renk = '#E2E8F0', [double]$Boyut = 
 function Ciz-SaglikSonuclari($Maddeler) {
     $SaglikSonucListesi.Children.Clear()
     $stiller = @{
-        'Iyi'    = @{ Zemin = '#10241F'; Kenar = '#14532D'; Rozet = '#34D399'; Etiket = 'İYİ' }
-        'Uyari'  = @{ Zemin = '#261E10'; Kenar = '#78350F'; Rozet = '#FBBF24'; Etiket = 'UYARI' }
-        'Kritik' = @{ Zemin = '#2B1519'; Kenar = '#7F1D1D'; Rozet = '#F87171'; Etiket = 'KRİTİK' }
+        'Iyi'    = @{ Zemin = '#0C1E17'; Kenar = '#14532D'; Serit = '#00E676'; Rozet = '#00E676'; Etiket = 'İYİ' }
+        'Uyari'  = @{ Zemin = '#241B0A'; Kenar = '#78350F'; Serit = '#FFB800'; Rozet = '#FFB800'; Etiket = 'UYARI' }
+        'Kritik' = @{ Zemin = '#281116'; Kenar = '#7F1D2B'; Serit = '#FF4655'; Rozet = '#FF4655'; Etiket = 'KRİTİK' }
     }
     $kritik = @($Maddeler | Where-Object { $_.Durum -eq 'Kritik' }).Count
     $uyari  = @($Maddeler | Where-Object { $_.Durum -eq 'Uyari' }).Count
     $SaglikOzetMetni.Text = "Tarama tamamlandı: $($Maddeler.Count) denetim · $kritik kritik · $uyari uyarı."
     foreach ($m in @($Maddeler)) {
         $st = if ($stiller.ContainsKey($m.Durum)) { $stiller[$m.Durum] } else { $stiller['Iyi'] }
-        $oneriXaml = if ($m.Oneri) { "<TextBlock Text='$(Kac $m.Oneri)' Foreground='#94A3B8' FontSize='11.5' TextWrapping='Wrap' Margin='0,4,0,0'/>" } else { '' }
+        $oneriXaml = if ($m.Oneri) { "<TextBlock Text='$(Kac $m.Oneri)' Foreground='#8E98AB' FontSize='11.5' TextWrapping='Wrap' Margin='0,4,0,0'/>" } else { '' }
         $sx = @"
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="$($st.Zemin)" BorderBrush="$($st.Kenar)"
-        BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,0,0,6">
-  <StackPanel>
-    <DockPanel>
-      <Border DockPanel.Dock="Right" Background="#0D1017" BorderBrush="$($st.Kenar)" BorderThickness="1" CornerRadius="4" Padding="7,1.5" Margin="10,0,0,0" VerticalAlignment="Top">
-        <TextBlock Text="$($st.Etiket)" Foreground="$($st.Rozet)" FontSize="10.5" FontWeight="Bold"/>
-      </Border>
-      <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="18">
-        <Run Text="$(Kac $m.Baslik)" Foreground="#F8FAFC" FontWeight="SemiBold" FontSize="13"/>
-        <Run Text="  ·  $(Kac $m.Ozet)" Foreground="#CBD5E1" FontSize="12.5"/>
-      </TextBlock>
-    </DockPanel>
-    $oneriXaml
-  </StackPanel>
+        BorderThickness="1" CornerRadius="4" Margin="0,0,0,6" ClipToBounds="True">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="3.5"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Background="$($st.Serit)"/>
+    <StackPanel Grid.Column="1" Margin="12,9">
+      <DockPanel>
+        <Border DockPanel.Dock="Right" Background="#08090C" BorderBrush="$($st.Kenar)" BorderThickness="1" CornerRadius="3" Padding="7,1.5" Margin="10,0,0,0" VerticalAlignment="Top">
+          <TextBlock Text="$($st.Etiket)" Foreground="$($st.Rozet)" FontFamily="Consolas" FontSize="10" FontWeight="Bold"/>
+        </Border>
+        <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="18">
+          <Run Text="$(Kac $m.Baslik)" Foreground="#F8FAFC" FontWeight="SemiBold" FontSize="13"/>
+          <Run Text="  ·  $(Kac $m.Ozet)" Foreground="#CBD5E1" FontSize="12.5"/>
+        </TextBlock>
+      </DockPanel>
+      $oneriXaml
+    </StackPanel>
+  </Grid>
 </Border>
 "@
         [void]$SaglikSonucListesi.Children.Add([Windows.Markup.XamlReader]::Parse($sx))
@@ -1266,9 +1543,9 @@ function Ciz-SaglikSonuclari($Maddeler) {
 function Ciz-PingSonuclari($Sonuclar) {
     $PingSonucListesi.Children.Clear()
     $stiller = @{
-        'Iyi'    = @{ Renk = '#34D399'; Zemin = '#10241F'; Kenar = '#14532D'; Etiket = 'STABİL' }
-        'Uyari'  = @{ Renk = '#FBBF24'; Zemin = '#261E10'; Kenar = '#78350F'; Etiket = 'DALGALI' }
-        'Kritik' = @{ Renk = '#F87171'; Zemin = '#2B1519'; Kenar = '#7F1D1D'; Etiket = 'SORUNLU' }
+        'Iyi'    = @{ Renk = '#00E676'; Zemin = '#0C1E17'; Kenar = '#14532D'; Etiket = 'STABİL' }
+        'Uyari'  = @{ Renk = '#FFB800'; Zemin = '#241B0A'; Kenar = '#78350F'; Etiket = 'DALGALI' }
+        'Kritik' = @{ Renk = '#FF4655'; Zemin = '#281116'; Kenar = '#7F1D2B'; Etiket = 'SORUNLU' }
     }
     foreach ($p in @($Sonuclar)) {
         $st = if ($stiller.ContainsKey($p.Durum)) { $stiller[$p.Durum] } else { $stiller['Uyari'] }
@@ -1276,17 +1553,17 @@ function Ciz-PingSonuclari($Sonuclar) {
                   else { "Min $($p.MinMs) ms  ·  Ort $($p.OrtMs) ms  ·  Maks $($p.MaksMs) ms  ·  Jitter $($p.JitterMs) ms  ·  Kayıp %$($p.KayipYuzde)" }
         $px = @"
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="$($st.Zemin)" BorderBrush="$($st.Kenar)"
-        BorderThickness="1" CornerRadius="8" Padding="12,9" Margin="0,0,0,6">
+        BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,0,0,6">
   <DockPanel>
-    <Border DockPanel.Dock="Right" Background="#0D1017" BorderBrush="$($st.Kenar)" BorderThickness="1" CornerRadius="4" Padding="7,1.5" VerticalAlignment="Center">
-      <TextBlock Text="$($st.Etiket)" Foreground="$($st.Renk)" FontSize="10.5" FontWeight="Bold"/>
+    <Border DockPanel.Dock="Right" Background="#08090C" BorderBrush="$($st.Kenar)" BorderThickness="1" CornerRadius="3" Padding="7,1.5" VerticalAlignment="Center">
+      <TextBlock Text="$($st.Etiket)" Foreground="$($st.Renk)" FontFamily="Consolas" FontSize="10" FontWeight="Bold"/>
     </Border>
     <StackPanel>
       <StackPanel Orientation="Horizontal">
         <TextBlock Text="$(Kac $p.Ad)" Foreground="#F8FAFC" FontWeight="SemiBold" FontSize="13"/>
-        <TextBlock Text="  ($($p.Adres))" Foreground="#64748B" FontSize="12" VerticalAlignment="Center"/>
+        <TextBlock Text="  ($($p.Adres))" Foreground="#6C768A" FontFamily="Consolas" FontSize="11.5" VerticalAlignment="Center"/>
       </StackPanel>
-      <TextBlock Text="$(Kac $metrik)" Foreground="$($st.Renk)" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,0"/>
+      <TextBlock Text="$(Kac $metrik)" Foreground="$($st.Renk)" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Margin="0,3,0,0"/>
     </StackPanel>
   </DockPanel>
 </Border>
@@ -1300,20 +1577,20 @@ function Ciz-DnsSonuclari($Sonuclar, [string]$Mevcut) {
     $enHizli = Sec-EnHizli $Sonuclar
     foreach ($s in @($Sonuclar)) {
         $satir = New-Object Windows.Controls.Border
-        $satir.Padding = New-Object Windows.Thickness(12, 8, 12, 8); $satir.CornerRadius = New-Object Windows.CornerRadius(7)
+        $satir.Padding = New-Object Windows.Thickness(12, 8, 12, 8); $satir.CornerRadius = New-Object Windows.CornerRadius(4)
         $satir.Margin = New-Object Windows.Thickness(0, 0, 0, 5)
         $enMi = ($enHizli -and $s.Adres -eq $enHizli.Adres -and $s.Port -eq $enHizli.Port)
-        $satir.Background = $script:Firca.ConvertFromString($(if ($enMi) { '#10241F' } else { '#131722' }))
-        $satir.BorderBrush = $script:Firca.ConvertFromString($(if ($enMi) { '#14532D' } else { '#222938' }))
+        $satir.Background = $script:Firca.ConvertFromString($(if ($enMi) { '#0C1E17' } else { '#0D0F14' }))
+        $satir.BorderBrush = $script:Firca.ConvertFromString($(if ($enMi) { '#14532D' } else { '#1E2330' }))
         $satir.BorderThickness = New-Object Windows.Thickness(1)
         $g = New-Object Windows.Controls.Grid
         foreach ($w in '*', 'Auto') { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = (New-Object Windows.GridLengthConverter).ConvertFromString($w); $g.ColumnDefinitions.Add($cd) }
         $sol = New-Object Windows.Controls.StackPanel; $sol.Orientation = 'Horizontal'
         [void]$sol.Children.Add((Yeni-Metin $s.Ad '#F8FAFC' 13 'SemiBold'))
-        [void]$sol.Children.Add((Yeni-Metin ("   {0}:{1}{2}" -f $s.Adres, $s.Port, $(if ($s.Yontem -eq 'TCP') { ' (TCP)' } else { '' })) '#64748B' 12))
-        if ($s.Adres -eq $Mevcut) { [void]$sol.Children.Add((Yeni-Metin '   · şu an kullanılan' '#FBBF24' 12)) }
+        [void]$sol.Children.Add((Yeni-Metin ("   {0}:{1}{2}" -f $s.Adres, $s.Port, $(if ($s.Yontem -eq 'TCP') { ' (TCP)' } else { '' })) '#6C768A' 12))
+        if ($s.Adres -eq $Mevcut) { [void]$sol.Children.Add((Yeni-Metin '   · şu an kullanılan' '#FFB800' 12)) }
         if ($s.Not) { [void]$sol.Children.Add((Yeni-Metin "   · $($s.Not)" '#93C5FD' 12)) }
-        $ms = if ($null -eq $s.Ms) { Yeni-Metin 'yanıt yok' '#F87171' 13 } else { Yeni-Metin "$($s.Ms) ms" $(if ($s.Ms -le 20) { '#34D399' } elseif ($s.Ms -le 60) { '#FBBF24' } else { '#F87171' }) 13 'SemiBold' }
+        $ms = if ($null -eq $s.Ms) { Yeni-Metin 'yanıt yok' '#FF4655' 13 } else { Yeni-Metin "$($s.Ms) ms" $(if ($s.Ms -le 20) { '#00E676' } elseif ($s.Ms -le 60) { '#FFB800' } else { '#FF4655' }) 13 'Bold' }
         [Windows.Controls.Grid]::SetColumn($ms, 1)
         [void]$g.Children.Add($sol); [void]$g.Children.Add($ms)
         $satir.Child = $g
