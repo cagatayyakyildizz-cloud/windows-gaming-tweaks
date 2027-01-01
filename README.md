@@ -1,14 +1,14 @@
-# windows-gaming-tweaks (v3.2)
+# windows-gaming-tweaks (v3.3)
 
 Windows 10/11 için oyun, gizlilik ve düşük gecikme ayarlarını tek tıkla uygulayan, kontrol eden, sistem darboğazlarını tarayan ve yedekten birebir geri alan masaüstü aracı.
 
-## Mimari (v3.2)
+## Mimari (v3.3)
 
 Kod tabanı bakım ve test kolaylığı için 4 modüle bölünmüştür:
 - `OyunAyarlari.ps1` — İnce giriş noktası (Win32 P/Invoke + CLI/GUI başlatıcı)
 - `src\Motor.ps1` — Çekirdek kontrol/uygulama/yedekleme/geri alma motoru, hibrit Intel P-Core / AMD X3D / Laptop / Win11 / NVMe donanım korumaları
 - `src\Gruplar.ps1` — 57 ayar kartı (tüm ileri gecikme, güç, MSI, 2025–2026 tarayıcı gizliliği ve servis ayarları tekil kartlar halinde), 5 kategori ve rozet tanımları
-- `src\Araclar.ps1` — 11 noktalı Sistem & Gecikme Sağlık Denetimi, Disk Alanı Röntgeni, DNS Hız Testi (+GoodbyeDPI), Ping & Jitter ölçümü ve bakım araçları
+- `src\Araclar.ps1` — 11 noktalı Sistem & Gecikme Sağlık Denetimi, Disk Alanı Röntgeni, **Sürücü Deposu (DriverStore) Temizleyici**, DNS Hız Testi (+GoodbyeDPI), Ping & Jitter ölçümü ve bakım araçları
 - `src\Arayuz.ps1` — Esports / Gaming HUD WPF arayüzü (özel başlık çubuğu, 4 canlı neon tema, **Kart / Kompakt Liste** görünümü, arama/filtreleme, akıllı yedek geçmişi, yeniden başlatma bandı)
 
 ## Kullanım
@@ -33,11 +33,12 @@ Sol menüdeki **⚙ Araçlar** sayfası:
 - **DNS hız testi (+GoodbyeDPI):** Sunucuların gecikmesini ölçer, en hızlısını önerir ve tek tıkla uygular (yedekli). GoodbyeDPI aktifse kendi portlarından (UDP araya girilmişse TCP üzerinden) ölçer.
 - **Ping & Jitter kararlılık testi:** Cloudflare (`1.1.1.1`) ve Google (`8.8.8.8`) sunucularına 15'er ICMP paketi gönderip Min/Ort/Maks ms, Jitter ve paket kaybını ölçer.
 - **Disk alanı röntgeni (salt okunur):** Sistem diskindeki temizlenebilir önbellekleri (Temp, Windows Update, Shader Cache, NVIDIA paket artıkları, CrashDumps) ve en çok yer kaplayan ilk 8 büyük klasörü GB/MB olarak analiz eder.
+- **Sürücü deposu (DriverStore) temizleyici (v3.3):** Windows `FileRepository` içindeki üçüncü parti sürücü paketlerini tarar; yalnızca aktif donanıma bağlı olmayan ve daha yeni sürümü kurulu eski/kopya sürücüleri (özellikle biriken eski NVIDIA/AMD/Intel sürücülerini) zorlamasız `pnputil /delete-driver` ile güvenle temizler ve en büyük kurulu paketleri listeler.
 - **Bakım işlemleri:** Sistem dosyası onarımı (DISM + SFC), performans sayacı ve WMI onarımı, saat eşitleme, geçici dosya temizliği, **Shader önbelleği temizliği** (DirectX `D3DSCache`, NVIDIA `DXCache`/`GLCache`, AMD `DxCache`/`GLCache`) ve DNS önbelleği temizliği.
 
 ### Pencere
 
-- **Üst şerit:** Sürüm rozeti (`v3.0`), canlı uygulanma yüzdesi + ilerleme çubuğu ve **Kontrol et** düğmesi.
+- **Üst şerit:** Sürüm rozeti (`v3.3`), canlı uygulanma yüzdesi + ilerleme çubuğu ve **Kontrol et** düğmesi.
 - **Arama ve filtre çubuğu:** Grup adı, açıklaması veya içindeki tekil ayar adına göre anlık arama + **Tümü / Eksikler / Seçililer** hızlı filtreleri.
 - **Solda kategoriler:** Tümü, Gizlilik, Oyun ve gecikme, Ağ, Sistem, İleri ve tercihler.
 - **Ortada kartlar:** Her grup için anahtar, kısa özet, durum noktası ve `riskli` / `ölçülmemiş` / `tercih` rozeti.

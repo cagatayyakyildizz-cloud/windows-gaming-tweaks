@@ -589,7 +589,7 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
             </Border>
 
             <!-- 4. Disk Alani Rontgeni (v3.2, salt okunur) -->
-            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="20,16">
+            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="20,16" Margin="0,0,0,14">
               <StackPanel>
                 <DockPanel>
                   <Button x:Name="BtnDiskAnaliz" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="0" Padding="18,9" VerticalAlignment="Top" Content="Diski tara"/>
@@ -600,6 +600,24 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
                   </StackPanel>
                 </DockPanel>
                 <StackPanel x:Name="DiskSonucListesi" Margin="0,12,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <!-- 5. Surucu Deposu (DriverStore) Temizleyici (v3.3) -->
+            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="20,16">
+              <StackPanel>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button x:Name="BtnSurucuTara" Style="{StaticResource Dugme}" Margin="0" Padding="16,9" Content="Sürücüleri tara"/>
+                    <Button x:Name="BtnSurucuTemizle" Style="{StaticResource BirincilDugme}" Margin="8,0,0,0" Padding="16,9" Visibility="Collapsed" Content="Eskileri temizle"/>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Sürücü deposu (DriverStore) temizleyici" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                    <TextBlock x:Name="SurucuOzetMetni" Foreground="#8E98AB" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"
+                               Text="Windows DriverStore içindeki eski/kopya üçüncü parti sürücüleri (özellikle biriken eski NVIDIA/AMD/Intel paketlerini) tarar. Yalnız aktif donanıma bağlı olmayan ve daha yeni sürümü kurulu eski kopyaları zorlamasız (pnputil) temizler."/>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="SurucuSonucListesi" Margin="0,12,0,0"/>
               </StackPanel>
             </Border>
 
@@ -755,6 +773,7 @@ foreach ($ad in 'PencereCerceve','SurumMetni','HudSistemEtiketi','AltBaslik','Oz
                 'AraclarGirisi','AraclarSayfasi','DnsModMetni','DnsSonucListesi','DnsOneriMetni','DnsOneriKomutu','BtnDnsOlc',
                 'BtnDnsKopyala','BtnDnsUygula','BtnSaglikTara','SaglikOzetMetni','SaglikSonucListesi',
                 'BtnPingOlc','PingOzetMetni','PingSonucListesi','BtnDiskAnaliz','DiskOzetMetni','DiskSonucListesi',
+                'BtnSurucuTara','BtnSurucuTemizle','SurucuOzetMetni','SurucuSonucListesi',
                 'BtnOnarSistem','BtnOnarPerf','BtnSaat','BtnTemizleGecici','BtnTemizleShader','BtnDnsOnbellek') {
     Set-Variable -Name $ad -Value $pencere.FindName($ad)
 }
@@ -1146,6 +1165,7 @@ function Kilitle([bool]$k, [string]$Durum = 'Hazır.') {
     $script:Kilitli = $k
     foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme,
                    $BtnProfilUygula, $BtnProfilYenile, $BtnDnsOlc, $BtnDnsUygula, $BtnSaglikTara, $BtnPingOlc, $BtnDiskAnaliz,
+                   $BtnSurucuTara, $BtnSurucuTemizle,
                    $BtnOnarSistem, $BtnOnarPerf, $BtnSaat, $BtnTemizleGecici, $BtnTemizleShader, $BtnDnsOnbellek,
                    $AramaKutusu, $FiltreTumu, $FiltreEksik, $FiltreSecili, $BtnGorunumModu) {
         if ($b) { $b.IsEnabled = -not $k }
@@ -1709,6 +1729,119 @@ $BtnDiskAnaliz.Add_Click({
         if (-not $r) { $DiskOzetMetni.Text = 'Disk analizi tamamlanamadı.'; return }
         Ciz-DiskSonuclari $r
         Yaz-Log ("> Disk Röntgeni ($($r.Surucu)): %$($r.Yuzde) dolu, $($r.BosGb) GB boş." ) 'DeepSkyBlue'
+    }
+})
+
+$script:SurucuRaporu = $null
+
+function Bicimle-Mb([double]$Mb) {
+    if ($Mb -ge 1024) { return ("{0:N2} GB" -f ($Mb / 1024.0)) }
+    return ("{0:N1} MB" -f $Mb)
+}
+
+function Ciz-SurucuSonuclari($Rapor) {
+    $SurucuSonucListesi.Children.Clear()
+    $script:SurucuRaporu = $Rapor
+    if (-not $Rapor) { $BtnSurucuTemizle.Visibility = 'Collapsed'; return }
+
+    $eskiSayi = @($Rapor.Eskiler).Count
+    $eskiMetin = if ($eskiSayi -gt 0) { "$eskiSayi eski kopya (" + (Bicimle-Mb $Rapor.EskiMb) + " temizlenebilir)" } else { '0 eski kopya (temiz)' }
+    $SurucuOzetMetni.Text = "FileRepository: $($Rapor.ToplamGb) GB · $($Rapor.PaketSayisi) üçüncü parti paket ($($Rapor.AktifSayisi) aktif) · $eskiMetin."
+    $BtnSurucuTemizle.Visibility = if ($eskiSayi -gt 0) { 'Visible' } else { 'Collapsed' }
+
+    if ($eskiSayi -gt 0) {
+        [void]$SurucuSonucListesi.Children.Add((Yeni-Metin ("SİLİNEBİLİR ESKİ SÜRÜCÜ KOPYALARI ($eskiSayi PAKET · " + (Bicimle-Mb $Rapor.EskiMb) + ')') '#FFB800' 10.5 'Bold'))
+        foreach ($e in @($Rapor.Eskiler)) {
+            $boy = Bicimle-Mb $e.Mb
+            $tarihEk = if ($e.Tarih) { " · $($e.Tarih)" } else { '' }
+            $ex = @"
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="#241B0A" BorderBrush="#78350F" BorderThickness="1" CornerRadius="4" Padding="11,8" Margin="0,4,0,0">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+      <TextBlock Text="$(Kac $boy)" Foreground="#FFB800" FontFamily="Consolas" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+      <Border Background="#08090C" BorderBrush="#78350F" BorderThickness="1" CornerRadius="3" Padding="6,1">
+        <TextBlock Text="ESKİ" Foreground="#FFB800" FontFamily="Consolas" FontSize="10" FontWeight="Bold"/>
+      </Border>
+    </StackPanel>
+    <StackPanel>
+      <TextBlock TextWrapping="Wrap">
+        <Run Text="$(Kac $e.OrigInf)" Foreground="#F8FAFC" FontFamily="Consolas" FontWeight="SemiBold" FontSize="12.2"/>
+        <Run Text="  ($(Kac $e.Oem))  ·  $(Kac $e.Saglayici)" Foreground="#94A3B8" FontSize="11.5"/>
+      </TextBlock>
+      <TextBlock Text="v$(Kac $e.Surum) → yeni: v$(Kac $e.YeniSurum)$(Kac $tarihEk)" Foreground="#CBD5E1" FontFamily="Consolas" FontSize="11" Margin="0,2,0,0"/>
+    </StackPanel>
+  </DockPanel>
+</Border>
+"@
+            [void]$SurucuSonucListesi.Children.Add([Windows.Markup.XamlReader]::Parse($ex))
+        }
+    } else {
+        $temizX = @"
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="#0C1E17" BorderBrush="#14532D" BorderThickness="1" CornerRadius="4" Padding="12,8" Margin="0,2,0,0">
+  <TextBlock Text="✓  Eski veya çakışan kopya sürücü bulunmadı — sürücü depon temiz." Foreground="#69F0AE" FontSize="12.2" FontWeight="SemiBold"/>
+</Border>
+"@
+        [void]$SurucuSonucListesi.Children.Add([Windows.Markup.XamlReader]::Parse($temizX))
+    }
+
+    if (@($Rapor.EnBuyukler).Count -gt 0) {
+        $bBaslik = Yeni-Metin 'EN BÜYÜK KURULU SÜRÜCÜ PAKETLERİ (İLK 5)' '#6C768A' 10.5 'Bold'
+        $bBaslik.Margin = New-Object Windows.Thickness(0, 12, 0, 0)
+        [void]$SurucuSonucListesi.Children.Add($bBaslik)
+        foreach ($b in @($Rapor.EnBuyukler)) {
+            $boy = Bicimle-Mb $b.Mb
+            $etiket = if ($b.Aktif) { 'AKTİF' } else { 'PASİF' }
+            $etiketRenk = if ($b.Aktif) { '#00E676' } else { '#7C879B' }
+            $etiketKenar = if ($b.Aktif) { '#14532D' } else { '#262D3D' }
+            $bx = @"
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="#0D0F14" BorderBrush="#1E2330" BorderThickness="1" CornerRadius="4" Padding="11,7" Margin="0,4,0,0">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+      <TextBlock Text="$(Kac $boy)" Foreground="#CBD5E1" FontFamily="Consolas" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+      <Border Background="#08090C" BorderBrush="$etiketKenar" BorderThickness="1" CornerRadius="3" Padding="6,1">
+        <TextBlock Text="$etiket" Foreground="$etiketRenk" FontFamily="Consolas" FontSize="10" FontWeight="Bold"/>
+      </Border>
+    </StackPanel>
+    <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+      <Run Text="$(Kac $b.OrigInf)" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="12"/>
+      <Run Text="  ($(Kac $b.Oem))  ·  $(Kac $b.Saglayici)  ·  v$(Kac $b.Surum)" Foreground="#7C879B" FontSize="11.5"/>
+    </TextBlock>
+  </DockPanel>
+</Border>
+"@
+            [void]$SurucuSonucListesi.Children.Add([Windows.Markup.XamlReader]::Parse($bx))
+        }
+    }
+}
+
+$BtnSurucuTara.Add_Click({
+    $SurucuSonucListesi.Children.Clear()
+    $BtnSurucuTemizle.Visibility = 'Collapsed'
+    $SurucuOzetMetni.Text = 'DriverStore taranıyor (üçüncü parti paketler ve eski kopyalar kontrol ediliyor)…'
+    Calistir-ArkaPlan 'Sürücü deposu taranıyor…' $false @{} '$ArkaPlanSonuc = Tara-SurucuDeposu' {
+        param($r)
+        if (-not $r) { $SurucuOzetMetni.Text = 'Sürücü deposu taraması tamamlanamadı.'; return }
+        Ciz-SurucuSonuclari $r
+        Yaz-Log ("> Sürücü deposu: $($r.ToplamGb) GB, $($r.PaketSayisi) paket, $($r.EskiSayisi) eski kopya (" + (Bicimle-Mb $r.EskiMb) + ").") 'DeepSkyBlue'
+    }
+})
+
+$BtnSurucuTemizle.Add_Click({
+    $r = $script:SurucuRaporu
+    if (-not $r -or @($r.Eskiler).Count -eq 0) { return }
+    $oemler = @($r.Eskiler | ForEach-Object { $_.Oem })
+    $boyutMetin = Bicimle-Mb $r.EskiMb
+    $soru = "$($oemler.Count) adet eski sürücü kopyası (yaklaşık $boyutMetin) DriverStore'dan temizlenecek.`nAktif donanımların sürücülerine dokunulmaz; pnputil zorlamasız (/force olmadan) çalışır.`n`nDevam edilsin mi?"
+    if (-not (Onayla $soru 'Sürücü deposu temizliği')) { return }
+    $LogAlani.IsExpanded = $true
+    Calistir-ArkaPlan 'Eski sürücüler temizleniyor…' $true @{ HedefOemler = $oemler } @'
+Yaz-Log "> Eski sürücü kopyaları temizleniyor ($($HedefOemler.Count) paket)..." 'DeepSkyBlue'
+$son = Temizle-EskiSuruculer $HedefOemler
+Yaz-Log ("    Tamamlandı: $($son.Silinen) silindi, $($son.Atlanan) atlandı, $($son.Basarisiz) başarısız (~$($son.AcilanMb) MB açıldı).") $(if ($son.Basarisiz -eq 0) { 'LightGreen' } else { 'Gold' })
+$ArkaPlanSonuc = @{ Sonuc = $son; Rapor = (Tara-SurucuDeposu) }
+'@ {
+        param($x)
+        if ($x -and $x.Rapor) { Ciz-SurucuSonuclari $x.Rapor }
     }
 })
 

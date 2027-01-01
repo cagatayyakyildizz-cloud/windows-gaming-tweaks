@@ -11,7 +11,7 @@ $betik = Join-Path (Split-Path -Parent $PSScriptRoot) 'OyunAyarlari.ps1'
 function Dogrula([bool]$Kosul, [string]$Mesaj) { if (-not $Kosul) { throw "BAŞARISIZ: $Mesaj" } }
 
 # --- 1. Surum ve modul yapisi
-Dogrula ($script:Surum -eq '3.2') "sürüm 3.2 olmalı: $($script:Surum)"
+Dogrula ($script:Surum -eq '3.3') "sürüm 3.3 olmalı: $($script:Surum)"
 foreach ($dosya in 'Motor.ps1', 'Gruplar.ps1', 'Araclar.ps1', 'Arayuz.ps1') {
     Dogrula (Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) "src\$dosya")) "src\$dosya eksik"
 }
@@ -163,13 +163,14 @@ foreach ($m in $saglik) {
     Dogrula (-not [string]::IsNullOrWhiteSpace($m.Baslik) -and -not [string]::IsNullOrWhiteSpace($m.Ozet)) 'boş sağlık maddesi'
 }
 
-# --- 8. v3.0/v3.1/v3.2 Arayuz kontrolleri: arama, filtreler, Kompakt Liste, Disk Rontgeni, yeniden baslatma bandi
+# --- 8. v3.0/v3.1/v3.2/v3.3 Arayuz kontrolleri: arama, filtreler, Kompakt Liste, Disk Rontgeni, DriverStore, yeniden baslatma bandi
 foreach ($ad in 'SurumMetni','OzetCubugu','AramaCubugu','AramaKutusu','FiltreTumu','FiltreEksik','FiltreSecili','BtnGorunumModu',
                 'YenidenBaslatBand','BtnYenidenBaslat','BtnSaglikTara','SaglikSonucListesi',
-                'BtnPingOlc','PingSonucListesi','BtnDiskAnaliz','DiskSonucListesi','BtnTemizleShader') {
-    Dogrula ($null -ne $pencere.FindName($ad)) "v3.2 kontrolü bulunamadı: $ad"
+                'BtnPingOlc','PingSonucListesi','BtnDiskAnaliz','DiskSonucListesi',
+                'BtnSurucuTara','BtnSurucuTemizle','SurucuOzetMetni','SurucuSonucListesi','BtnTemizleShader') {
+    Dogrula ($null -ne $pencere.FindName($ad)) "v3.3 kontrolü bulunamadı: $ad"
 }
-Dogrula ($pencere.FindName('SurumMetni').Text -eq 'v3.2') 'sürüm rozeti v3.2 olmalı'
+Dogrula ($pencere.FindName('SurumMetni').Text -eq 'v3.3') 'sürüm rozeti v3.3 olmalı'
 
 # Kompakt Liste / Kart gecisi testi
 Ayarla-GorunumModu 'Liste'
@@ -185,6 +186,52 @@ Dogrula ((Olc-KlasorBayt $diskTmp) -eq 8192) 'Olc-KlasorBayt'
 Remove-Item $diskTmp -Recurse -Force -ErrorAction SilentlyContinue
 Ciz-DiskSonuclari ([pscustomobject]@{ Surucu='C:'; ToplamGb=500; DoluGb=450; BosGb=50; Yuzde=90; Onbellekler=@([pscustomobject]@{ Ad='Temp'; Mb=250 }); Buyukler=@([pscustomobject]@{ Yol='C:\Games'; Gb=120 }) })
 Dogrula ($pencere.FindName('DiskSonucListesi').Children.Count -ge 4) 'DiskSonucListesi çizimi'
+
+# --- 8b. v3.3 Surucu Deposu (DriverStore) Temizleyici birim ve arayuz testleri
+Dogrula ((Coz-SurucuSurum '32.0.16.2101') -gt (Coz-SurucuSurum '31.0.15.4601')) 'Coz-SurucuSurum karşılaştırma'
+Dogrula ((Coz-SurucuSurum 'bozuk') -eq [version]'0.0.0.0') 'Coz-SurucuSurum hatalı giriş'
+
+$sahteSuruculer = @(
+    # Normal guncelleme: oem14 (yeni, aktif) + oem10 (eski, pasif) -> yalniz oem10 eski sayilmali
+    [pscustomobject]@{ Oem='oem14.inf'; OrigInf='nv_dispi.inf'; Sinif='Display'; Saglayici='NVIDIA'; Surum='32.0.16.2101'; Tarih='2026-10-19'; Bayt=3000MB },
+    [pscustomobject]@{ Oem='oem10.inf'; OrigInf='nv_dispi.inf'; Sinif='Display'; Saglayici='NVIDIA'; Surum='31.0.15.4601'; Tarih='2025-11-01'; Bayt=2500MB },
+    # Kullanici eski surume geri donmus (rollback): oem21 (eski, AKTIF) + oem22 (yeni, pasif) -> HICBIRI silinmemeli!
+    [pscustomobject]@{ Oem='oem22.inf'; OrigInf='audio.inf'; Sinif='MEDIA'; Saglayici='Realtek'; Surum='6.0.9700.1'; Tarih='2026-08-01'; Bayt=50MB },
+    [pscustomobject]@{ Oem='oem21.inf'; OrigInf='audio.inf'; Sinif='MEDIA'; Saglayici='Realtek'; Surum='6.0.9500.1'; Tarih='2025-05-01'; Bayt=45MB },
+    # Tek surum (pasif): silinmemeli
+    [pscustomobject]@{ Oem='oem30.inf'; OrigInf='xbox.inf'; Sinif='USB'; Saglayici='XBOX'; Surum='21.0.0.1'; Tarih='2026-01-01'; Bayt=2MB }
+)
+$secilenEskiler = @(Sec-EskiSuruculer $sahteSuruculer @('oem14.inf', 'oem21.inf'))
+Dogrula ($secilenEskiler.Count -eq 1 -and $secilenEskiler[0].Oem -eq 'oem10.inf' -and $secilenEskiler[0].YeniSurum -eq '32.0.16.2101') "Sec-EskiSuruculer rollback/aktif koruması: $($secilenEskiler.Count)"
+
+# Temizle-EskiSuruculer: /force ASLA kullanmamali, aktif OEM ve gecersiz ad atlanmali
+$script:PnpCagrilari = @()
+function Get-CimInstance { param($ClassName, $ErrorAction)
+    if ($ClassName -eq 'Win32_PnPSignedDriver') { return @([pscustomobject]@{ InfName = 'oem14.inf' }) }
+    return @()
+}
+function Calistir-Komut([string]$Exe, [string]$Argumanlar, $Kodlama = $null) {
+    $script:PnpCagrilari += "$Exe $Argumanlar"
+    return @{ Kod = 0; Cikti = 'Driver package deleted successfully.' }
+}
+try {
+    $temSon = Temizle-EskiSuruculer @('oem10.inf', 'oem14.inf', 'nv_dispi.inf')
+    Dogrula ($temSon.Silinen -eq 1 -and $temSon.Atlanan -eq 2 -and $temSon.Basarisiz -eq 0) "Temizle-EskiSuruculer sayılar: $($temSon | Out-String)"
+    Dogrula ($script:PnpCagrilari.Count -eq 1 -and $script:PnpCagrilari[0] -eq 'pnputil.exe /delete-driver oem10.inf') "pnputil zorlamasız çağrılmalı: $($script:PnpCagrilari -join ';')"
+} finally {
+    Remove-Item function:Get-CimInstance, function:Calistir-Komut -ErrorAction SilentlyContinue
+    . $betik -SadeceFonksiyonlar
+}
+
+# DriverStore UI cizim testi (eski varken ve yokken)
+Ciz-SurucuSonuclari ([pscustomobject]@{
+    ToplamGb = 5.5; PaketSayisi = 120; AktifSayisi = 20; EskiSayisi = 1; EskiMb = 2500
+    Eskiler = @([pscustomobject]@{ Oem='oem10.inf'; OrigInf='nv_dispi.inf'; Saglayici='NVIDIA'; Surum='31.0.15.4601'; YeniSurum='32.0.16.2101'; Tarih='2025-11-01'; Mb=2500 })
+    EnBuyukler = @([pscustomobject]@{ Oem='oem14.inf'; OrigInf='nv_dispi.inf'; Saglayici='NVIDIA'; Surum='32.0.16.2101'; Mb=2967; Aktif=$true })
+})
+Dogrula ($pencere.FindName('BtnSurucuTemizle').Visibility -eq 'Visible' -and $pencere.FindName('SurucuSonucListesi').Children.Count -ge 4) 'DriverStore eski varken UI'
+Ciz-SurucuSonuclari ([pscustomobject]@{ ToplamGb = 3.5; PaketSayisi = 119; AktifSayisi = 20; EskiSayisi = 0; EskiMb = 0; Eskiler = @(); EnBuyukler = @() })
+Dogrula ($pencere.FindName('BtnSurucuTemizle').Visibility -eq 'Collapsed' -and $pencere.FindName('SurucuSonucListesi').Children.Count -eq 1) 'DriverStore temizken UI'
 
 # Arama testi (Grup adi ve ic oge etiketi ile)
 $pencere.FindName('AramaKutusu').Text = 'IRQ'

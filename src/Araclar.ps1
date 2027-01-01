@@ -701,3 +701,142 @@ function Analiz-DiskAlani([string]$Surucu = $env:SystemDrive) {
         Buyukler    = @($buyukler | Sort-Object Bayt -Descending | Select-Object -First 8)
     }
 }
+
+# ---------------------------------------------------------------------
+#  Yeni Arac 4 (v3.3): Surucu Deposu (DriverStore) Tarayici & Temizleyici
+# ---------------------------------------------------------------------
+function Coz-SurucuSurum([string]$Metin) {
+    if ([string]::IsNullOrWhiteSpace($Metin)) { return [version]'0.0.0.0' }
+    $temiz = ($Metin -replace '[^0-9.]', '').Trim('.')
+    $parcalar = @($temiz -split '\.' | Where-Object { $_ -ne '' } | Select-Object -First 4)
+    if ($parcalar.Count -eq 0) { return [version]'0.0.0.0' }
+    while ($parcalar.Count -lt 4) { $parcalar += '0' }
+    try { return [version]($parcalar -join '.') } catch { return [version]'0.0.0.0' }
+}
+
+function Sec-EskiSuruculer($Suruculer, [string[]]$AktifOemler = @()) {
+    $aktifSet = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($a in @($AktifOemler)) {
+        if (-not [string]::IsNullOrWhiteSpace($a)) { [void]$aktifSet.Add($a.Trim()) }
+    }
+    $zengin = foreach ($s in @($Suruculer)) {
+        if (-not $s -or -not $s.Oem -or -not $s.OrigInf) { continue }
+        [pscustomobject]@{
+            Oem       = [string]$s.Oem
+            OrigInf   = [string]$s.OrigInf
+            Sinif     = [string]$s.Sinif
+            Saglayici = [string]$s.Saglayici
+            Surum     = [string]$s.Surum
+            SurumObj  = (Coz-SurucuSurum ([string]$s.Surum))
+            Tarih     = [string]$s.Tarih
+            Bayt      = [long]$s.Bayt
+            Mb        = [math]::Round(([long]$s.Bayt) / 1MB, 1)
+            Aktif     = $aktifSet.Contains([string]$s.Oem)
+        }
+    }
+    $eskiler = New-Object System.Collections.ArrayList
+    foreach ($g in (@($zengin) | Group-Object { $_.OrigInf.ToLowerInvariant() })) {
+        if ($g.Count -lt 2) { continue }
+        $sirali = @($g.Group | Sort-Object @{ Expression = { $_.SurumObj }; Descending = $true },
+                                           @{ Expression = { $_.Tarih }; Descending = $true },
+                                           @{ Expression = { if ($_.Aktif) { 1 } else { 0 } }; Descending = $true })
+        $enYeni = $sirali[0]
+        for ($i = 1; $i -lt $sirali.Count; $i++) {
+            $x = $sirali[$i]
+            if ($x.Aktif) { continue }
+            if ($x.Oem -notmatch '(?i)^oem\d+\.inf$') { continue }
+            $dahaYeniVar = ($enYeni.SurumObj -gt $x.SurumObj) -or (($enYeni.SurumObj -eq $x.SurumObj) -and ($enYeni.Aktif -or ($enYeni.Tarih -gt $x.Tarih)))
+            if (-not $dahaYeniVar) { continue }
+            [void]$eskiler.Add([pscustomobject]@{
+                Oem       = $x.Oem
+                OrigInf   = $x.OrigInf
+                Sinif     = $x.Sinif
+                Saglayici = $x.Saglayici
+                Surum     = $x.Surum
+                YeniSurum = $enYeni.Surum
+                YeniOem   = $enYeni.Oem
+                Tarih     = $x.Tarih
+                Bayt      = $x.Bayt
+                Mb        = $x.Mb
+            })
+        }
+    }
+    return @($eskiler.ToArray() | Sort-Object Bayt -Descending)
+}
+
+function Tara-SurucuDeposu {
+    $depoYolu = "$env:SystemRoot\System32\DriverStore\FileRepository"
+    $toplamBayt = Olc-KlasorBayt $depoYolu
+    $ham = @(Get-WindowsDriver -Online -All:$false -ErrorAction SilentlyContinue)
+    $aktifOemler = @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue |
+        Where-Object { $_.InfName } | Select-Object -ExpandProperty InfName -Unique)
+    $aktifSet = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($a in $aktifOemler) { [void]$aktifSet.Add([string]$a) }
+
+    $suruculer = foreach ($d in $ham) {
+        $origInf = if ($d.OriginalFileName) { [IO.Path]::GetFileName([string]$d.OriginalFileName) } else { '' }
+        $klasor  = if ($d.OriginalFileName) { Split-Path -Path ([string]$d.OriginalFileName) -Parent } else { '' }
+        $bayt = if ($klasor -and (Test-Path -LiteralPath $klasor -PathType Container)) { Olc-KlasorBayt $klasor } else { [long]0 }
+        [pscustomobject]@{
+            Oem       = [string]$d.Driver
+            OrigInf   = $origInf
+            Sinif     = [string]$d.ClassName
+            Saglayici = [string]$d.ProviderName
+            Surum     = [string]$d.Version
+            Tarih     = if ($d.Date) { ([datetime]$d.Date).ToString('yyyy-MM-dd') } else { '' }
+            Bayt      = $bayt
+            Mb        = [math]::Round($bayt / 1MB, 1)
+            Aktif     = $aktifSet.Contains([string]$d.Driver)
+        }
+    }
+    $suruculer = @($suruculer)
+    $eskiler = @(Sec-EskiSuruculer $suruculer $aktifOemler)
+    [long]$eskiBayt = if ($eskiler.Count -gt 0) { [long](($eskiler | Measure-Object Bayt -Sum).Sum) } else { 0 }
+    $enBuyukler = @($suruculer | Sort-Object Bayt -Descending | Select-Object -First 5)
+
+    [pscustomobject]@{
+        ToplamBayt  = $toplamBayt
+        ToplamGb    = [math]::Round($toplamBayt / 1GB, 2)
+        PaketSayisi = $suruculer.Count
+        AktifSayisi = @($suruculer | Where-Object { $_.Aktif }).Count
+        Eskiler     = $eskiler
+        EskiSayisi  = $eskiler.Count
+        EskiBayt    = $eskiBayt
+        EskiMb      = [math]::Round($eskiBayt / 1MB, 1)
+        EnBuyukler  = $enBuyukler
+    }
+}
+
+function Temizle-EskiSuruculer([string[]]$OemAdlari) {
+    $aktifOemler = @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue |
+        Where-Object { $_.InfName } | Select-Object -ExpandProperty InfName -Unique)
+    $aktifSet = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($a in $aktifOemler) { [void]$aktifSet.Add([string]$a) }
+
+    $depoYolu = "$env:SystemRoot\System32\DriverStore\FileRepository"
+    $onceBayt = Olc-KlasorBayt $depoYolu
+    $silinen = 0; $atlanan = 0; $basarisiz = 0
+    foreach ($oem in @($OemAdlari | Where-Object { $_ } | Select-Object -Unique)) {
+        $temiz = $oem.Trim()
+        if ($temiz -notmatch '(?i)^oem\d+\.inf$') {
+            Yaz-Log "    Atlandı (geçersiz paket adı): $temiz" 'Gold'
+            $atlanan++; continue
+        }
+        if ($aktifSet.Contains($temiz)) {
+            Yaz-Log "    Atlandı (aktif donanıma bağlı): $temiz" 'Gold'
+            $atlanan++; continue
+        }
+        # Zorlamasiz (/force olmadan) siler: Windows cihaza bagli paketi korur
+        $r = Calistir-Komut 'pnputil.exe' "/delete-driver $temiz"
+        if ($r.Kod -eq 0) {
+            Yaz-Log "    Silindi: $temiz" 'LightGreen'
+            $silinen++
+        } else {
+            Yaz-Log "    Silinemedi ($temiz, kod $($r.Kod)) — kullanımda olabilir." 'Gold'
+            $basarisiz++
+        }
+    }
+    $sonraBayt = Olc-KlasorBayt $depoYolu
+    [long]$acilan = [Math]::Max([long]0, ($onceBayt - $sonraBayt))
+    [pscustomobject]@{ Silinen = $silinen; Atlanan = $atlanan; Basarisiz = $basarisiz; AcilanBayt = $acilan; AcilanMb = [math]::Round($acilan / 1MB, 1) }
+}

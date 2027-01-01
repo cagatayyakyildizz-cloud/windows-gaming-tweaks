@@ -1,4 +1,4 @@
-OYUN VE GIZLILIK AYARLARI (v3.2)
+OYUN VE GIZLILIK AYARLARI (v3.3)
 ================================
 
 Kullanim
@@ -32,6 +32,9 @@ Sol menudeki "Araclar" sayfasi:
   maks ms, jitter ve paket kaybini olcer.
 - Disk alani rontgeni (salt okunur): Temp, Windows Update, Shader Cache ve en
   buyuk klasorleri GB/MB olarak analiz eder.
+- Surucu deposu (DriverStore) temizleyici: eski/kopya ucuncu parti surucu
+  paketlerini (NVIDIA/AMD/Intel) tarar, yalniz aktif olmayan eski kopyalari
+  zorlamasiz pnputil ile guvenle temizler.
 - Bakim: DISM + SFC onarimi, performans sayaci/WMI onarimi, saat esitleme,
   gecici dosya temizligi, Shader onbellegi temizligi (DirectX/NVIDIA/AMD) ve
   DNS onbellegini temizleme.
