@@ -132,11 +132,8 @@ $Gruplar = @(
        Ogeler = @( $OzelUsb, $OzelPcie, $OzelGirisCihazi ) },
 
     @{ Id = 'guvenlik'; Varsayilan = $true; Ad = 'Güvenlik ve sistem düzeltmeleri'
-       Aciklama = 'Kullanıcı Hesabı Denetimi (UAC) varsayılan seviyede açılır, sunucu ayarı LargeSystemCache kapatılır, bellek sıkıştırma açılır, Internet Explorer 11 / Work Folders / PowerShell 2.0 kaldırılır. UAC ve özellikler yeniden başlatma ister.'
+       Aciklama = 'Sunucu ayarı LargeSystemCache kapatılır, bellek sıkıştırma açılır, Internet Explorer 11 / Work Folders / PowerShell 2.0 kaldırılır. Özellik değişiklikleri yeniden başlatma ister.'
        Ogeler = @(
-        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'EnableLUA' 1),
-        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'ConsentPromptBehaviorAdmin' 5),
-        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'PromptOnSecureDesktop' 1),
         (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management' 'LargeSystemCache' 0),
         $OzelBellekSikistirma,
         (Ok 'Internet-Explorer-Optional-amd64'), (Ok 'WorkFolders-Client'), (Ok 'MicrosoftWindowsPowerShellV2Root')

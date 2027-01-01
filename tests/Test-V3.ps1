@@ -32,6 +32,8 @@ foreach ($k in 'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Edge|HubsSidebarEnabled',
     Dogrula ($trKeys -contains $k) "tarayici içinde yok: $k"
 }
 $oyunKeys = @(($Gruplar | Where-Object Id -eq 'oyun').Ogeler | ForEach-Object { Oge-Anahtari $_ })
+$guvKeys = @(($Gruplar | Where-Object Id -eq 'guvenlik').Ogeler | ForEach-Object { Oge-Anahtari $_ })
+Dogrula ($guvKeys -notcontains 'Reg|HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System|EnableLUA') 'UAC guvenlik grubundan çıkarılmış olmalı'
 Dogrula ($oyunKeys -notcontains 'Reg|HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers|HwSchMode') 'HAGS oyun grubundan ayrılmış olmalı'
 Dogrula ((Al-Rozet 'acilis') -eq '') 'acilis rozetsiz düzeltme olmalı'
 Dogrula ((Al-Rozet 'hagskapali') -eq 'tercih' -and (Al-Rozet 'fso') -eq 'ölçülmemiş' -and (Al-Rozet 'netthrottling') -eq 'ölçülmemiş') 'v3.1 rozetleri'

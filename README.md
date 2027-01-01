@@ -94,7 +94,7 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-V3.ps1
 | Veri toplayan zamanlanmış görevler | ✅ |
 | Ağ: NetBIOS, LLMNR, ağ kartı güç tasarrufu | ✅ |
 | USB ve PCIe güç tasarrufu (fare/klavye, PCIe ASPM) | ✅ |
-| Güvenlik: UAC açık, bellek sıkıştırma, LargeSystemCache, eski özellikler | ✅ |
+| Güvenlik ve sistem düzeltmeleri (bellek sıkıştırma, `LargeSystemCache = 0`, eski özellikler kapalı) | ✅ |
 | Ağ kartı gecikme ayarları (Interrupt Moderation, LSO, Flow Control, 512 tamponlar, Wake-on-LAN) — uygularken internet birkaç saniye kesilir | ☐ |
 | Ağ kartı RSS çekirdek yerleşimi (Core 0 dışında, P-Core korumalı) — tekil kart | ☐ |
 | Ağ kartı paket birleştirme (RSC) kapalı — tekil kart | ☐ |
