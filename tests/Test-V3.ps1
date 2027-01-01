@@ -11,10 +11,20 @@ $betik = Join-Path (Split-Path -Parent $PSScriptRoot) 'OyunAyarlari.ps1'
 function Dogrula([bool]$Kosul, [string]$Mesaj) { if (-not $Kosul) { throw "BAŞARISIZ: $Mesaj" } }
 
 # --- 1. Surum ve modul yapisi
-Dogrula ($script:Surum -eq '3.0') "sürüm 3.0 olmalı: $($script:Surum)"
+Dogrula ($script:Surum -eq '3.1') "sürüm 3.1 olmalı: $($script:Surum)"
 foreach ($dosya in 'Motor.ps1', 'Gruplar.ps1', 'Araclar.ps1', 'Arayuz.ps1') {
     Dogrula (Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) "src\$dosya")) "src\$dosya eksik"
 }
+
+# --- 1b. v3.1 yeni tekil kartlari, HAGS/ileri ayrimi ve acilis rozeti
+foreach ($id in 'hagskapali','fso','netthrottling','mpodisable','audiomsi','gameinput','gamebarwriter','nvmeguc','usb3lpm','defenderoyun','sysmain','wsearch','hibernation') {
+    $g = $Gruplar | Where-Object Id -eq $id
+    Dogrula ($null -ne $g -and (-not $g.Varsayilan)) "v3.1 kartı eksik veya varsayılan açık: $id"
+}
+$oyunKeys = @(($Gruplar | Where-Object Id -eq 'oyun').Ogeler | ForEach-Object { Oge-Anahtari $_ })
+Dogrula ($oyunKeys -notcontains 'Reg|HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers|HwSchMode') 'HAGS oyun grubundan ayrılmış olmalı'
+Dogrula ((Al-Rozet 'acilis') -eq '') 'acilis rozetsiz düzeltme olmalı'
+Dogrula ((Al-Rozet 'hagskapali') -eq 'tercih' -and (Al-Rozet 'fso') -eq 'ölçülmemiş' -and (Al-Rozet 'netthrottling') -eq 'ölçülmemiş') 'v3.1 rozetleri'
 
 # --- 2. Hibrit Intel P-Core tespiti ve Irq-Plan korumasi
 $origCim = ${function:Get-CimInstance}
@@ -129,21 +139,25 @@ $silinen = Temizle-ShaderOnbellegi @($shaderTmp)
 Dogrula ($silinen -eq 4096 -and -not (Test-Path (Join-Path $shaderTmp 'alt\test.bin'))) "shader temizliği: $silinen"
 Remove-Item $shaderTmp -Recurse -Force -ErrorAction SilentlyContinue
 
-# --- 7. Sistem Saglik Denetimi (salt okunur)
+# --- 7. Sistem Saglik Denetimi (salt okunur, v3.1 genisletilmis 11 madde)
 $saglik = @(Olc-SistemSagligi)
-Dogrula ($saglik.Count -ge 4) "sağlık denetimi en az 4 başlık dönmeli, $($saglik.Count) döndü"
+Dogrula ($saglik.Count -ge 8) "sağlık denetimi en az 8 başlık dönmeli, $($saglik.Count) döndü"
+$saglikBasliklar = @($saglik | ForEach-Object { $_.Baslik })
+foreach ($b in 'Arka plan takılma servisleri', 'Sanal bellek (Pagefile)', 'Bellek Bütünlüğü (HVCI)') {
+    Dogrula ($saglikBasliklar -contains $b) "v3.1 sağlık başlığı eksik: $b"
+}
 foreach ($m in $saglik) {
     Dogrula ($m.Durum -in 'Iyi', 'Uyari', 'Kritik') "geçersiz sağlık durumu: $($m.Durum)"
     Dogrula (-not [string]::IsNullOrWhiteSpace($m.Baslik) -and -not [string]::IsNullOrWhiteSpace($m.Ozet)) 'boş sağlık maddesi'
 }
 
-# --- 8. v3.0 Arayuz kontrolleri: arama, filtreler, yeni Araclar bilesenleri, yeniden baslatma bandi
+# --- 8. v3.0/v3.1 Arayuz kontrolleri: arama, filtreler, yeni Araclar bilesenleri, yeniden baslatma bandi
 foreach ($ad in 'SurumMetni','OzetCubugu','AramaCubugu','AramaKutusu','FiltreTumu','FiltreEksik','FiltreSecili',
                 'YenidenBaslatBand','BtnYenidenBaslat','BtnSaglikTara','SaglikSonucListesi',
                 'BtnPingOlc','PingSonucListesi','BtnTemizleShader') {
-    Dogrula ($null -ne $pencere.FindName($ad)) "v3.0 kontrolü bulunamadı: $ad"
+    Dogrula ($null -ne $pencere.FindName($ad)) "v3.1 kontrolü bulunamadı: $ad"
 }
-Dogrula ($pencere.FindName('SurumMetni').Text -eq 'v3.0') 'sürüm rozeti v3.0 olmalı'
+Dogrula ($pencere.FindName('SurumMetni').Text -eq 'v3.1') 'sürüm rozeti v3.1 olmalı'
 
 # Arama testi (Grup adi ve ic oge etiketi ile)
 $pencere.FindName('AramaKutusu').Text = 'IRQ'

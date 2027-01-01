@@ -24,6 +24,7 @@ $script:AgOnbellek = $null
 $script:BcdOnbellek = $null
 $script:IslemciOnbellek = $null
 $script:LaptopOnbellek = $null
+$script:NvmeOnbellek = $null
 $script:TopluUygulama = $false
 $script:AgDegistiOzel = $false
 $script:SonUygulamaYenidenBaslat = $false
@@ -35,6 +36,14 @@ function Sifirla-Onbellek {
     $script:BcdOnbellek = $null
     $script:IslemciOnbellek = $null
     $script:LaptopOnbellek = $null
+    $script:NvmeOnbellek = $null
+}
+
+function Test-NvmeVar {
+    if ($null -eq $script:NvmeOnbellek) {
+        $script:NvmeOnbellek = (@(Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.BusType -eq 'NVMe' }).Count -gt 0)
+    }
+    return [bool]$script:NvmeOnbellek
 }
 
 function Test-Win11 { return ([Environment]::OSVersion.Version.Build -ge 22000) }
@@ -457,19 +466,39 @@ function Uygula-GucAyari([string]$Grup, [string]$Ayar, [int]$Hedef, $Yedek) {
     return $true
 }
 
-function Aktif-GucPlaniGuid {
+function Aktif-GucPlaniBilgisi {
     $c = (powercfg /getactivescheme 2>$null) -join ' '
-    if ($c -match '([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})') { return $Matches[1].ToLowerInvariant() }
+    if ($c -match '([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})') {
+        $guid = $Matches[1].ToLowerInvariant()
+        $ad = if ($c -match '\(([^)]+)\)') { $Matches[1] } else { '' }
+        return @{ Guid = $guid; Ad = $ad }
+    }
+    return $null
+}
+function Aktif-GucPlaniGuid {
+    $b = Aktif-GucPlaniBilgisi
+    if ($b) { return $b.Guid }
     return $null
 }
 function Oku-GizliGucAyari([string]$Grup, [string]$Ayar) {
-    if (-not (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$Grup\$Ayar")) { return $null }
-    $plan = Aktif-GucPlaniGuid
-    if (-not $plan) { return $null }
+    $temel = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$Grup\$Ayar"
+    if (-not (Test-Path $temel)) { return $null }
+    $pb = Aktif-GucPlaniBilgisi
+    if (-not $pb) { return $null }
+    $plan = $pb.Guid
     $yol = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\$plan\$Grup\$Ayar"
     $o = Oku-Reg $yol 'ACSettingIndex'
     if ($o.Vardi) { return @{ Plan = $plan; Vardi = $true; Deger = [int]$o.Deger } }
     $v = Oku-GucAyari $Grup $Ayar
+    if ($null -eq $v) {
+        $def = Oku-Reg "$temel\DefaultPowerSchemeValues\$plan" 'AcSettingIndex'
+        if ($def.Vardi) { $v = [int]$def.Deger }
+        else {
+            $sablon = if ($pb.Ad -match 'Ultra|High|Ultimate|Yüksek|Nihai|Revision') { '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' } else { '381b4222-f694-41f0-9685-ff5bb260df2e' }
+            $def2 = Oku-Reg "$temel\DefaultPowerSchemeValues\$sablon" 'AcSettingIndex'
+            if ($def2.Vardi) { $v = [int]$def2.Deger }
+        }
+    }
     return @{ Plan = $plan; Vardi = $false; Deger = $v }
 }
 
@@ -503,12 +532,15 @@ $OzelPcie = @{
     }
 }
 
-$IslemciGrup = '54533251-82be-4824-96c1-47b60b740d00'
+$IslemciGrup    = '54533251-82be-4824-96c1-47b60b740d00'
 $MinIslemciAyar = '893dee8e-2bef-41e0-89c6-b55d0929964c'
 $CoreParkAyar   = '0cc5b647-c1df-4637-891a-dec35c318583'
 $EppAyar        = '36687f9e-e3a5-4dbf-b1dc-15eb381c6863'
 $DiskGrup       = '0012ee47-9041-4b5d-9b77-535fba8b1442'
 $DiskUykuAyar   = '6738e2c4-e8a5-4a42-b16a-e040e769756e'
+$NvmePriLatAyar = 'fc95af4d-40e7-4b6d-835a-56d131dbc80e'
+$NvmeSecLatAyar = 'dbc9e238-6de9-49e3-92cd-8c2b4946b472'
+$Usb3LpmAyar    = 'd4e98f31-5ffe-4ce1-be31-1b38b384c009'
 
 $OzelMinIslemci = @{
     Tur = 'Ozel'; Kimlik = 'MinIslemciDurumu'; Etiket = 'Minimum işlemci durumu %100 (AC)'
@@ -540,6 +572,191 @@ $OzelGpuMsi = @{
             if (Uygula-Reg (Rk $g.Yol 'MSISupported' 1) $Yedek) { Yaz-Log "    $($g.Ad): MSI modu açıldı" 'Gray'; $d = $true }
         }
         return $d
+    }
+}
+
+function AudioMsi-Yollari {
+    Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue |
+        Where-Object { $_.InstanceId -like 'PCI\*' -and $_.FriendlyName -match 'Audio|Ses' } |
+        ForEach-Object {
+            $yol = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($_.InstanceId)\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
+            if (Test-Path -LiteralPath $yol) { [pscustomobject]@{ Ad = $_.FriendlyName; InstanceId = $_.InstanceId; Yol = $yol } }
+        }
+}
+$OzelAudioMsi = @{
+    Tur = 'Ozel'; Kimlik = 'AudioMsi'; Etiket = 'HD Audio denetleyicileri MSI modu (MSISupported = 1)'
+    Detay   = { $y = @(AudioMsi-Yollari); if ($y.Count -gt 0) { "$($y.Count) aygıt" } else { '' } }
+    Kontrol = {
+        $y = @(AudioMsi-Yollari); if (-not $y) { return $null }
+        return (-not ($y | Where-Object { (Get-ItemProperty -LiteralPath $_.Yol -ErrorAction SilentlyContinue).MSISupported -ne 1 }))
+    }
+    Uygula = {
+        param($Yedek)
+        $d = $false
+        foreach ($g in @(AudioMsi-Yollari)) {
+            if (Uygula-Reg (Rk $g.Yol 'MSISupported' 1) $Yedek) { Yaz-Log "    $($g.Ad): MSI modu açıldı" 'Gray'; $d = $true }
+        }
+        return $d
+    }
+}
+
+# NVMe uyku gecis gecikme toleransi = 0 ms (StorNVMe resmi anahtarlari: Primary + Secondary = 0)
+$OzelNvmeGuc = @{
+    Tur = 'Ozel'; Kimlik = 'NvmeGucYonetimi'; Etiket = 'NVMe güç geçiş toleransı 0 ms (PS3/PS4 uykusu kapalı, AC)'
+    Detay   = {
+        $p1 = Oku-GizliGucAyari $DiskGrup $NvmePriLatAyar
+        if ($p1 -and $null -ne $p1.Deger) { "Tolerans: $($p1.Deger) ms" } else { '' }
+    }
+    Kontrol = {
+        if (-not (Test-NvmeVar)) { return $null }
+        $p1 = Oku-GizliGucAyari $DiskGrup $NvmePriLatAyar
+        $p2 = Oku-GizliGucAyari $DiskGrup $NvmeSecLatAyar
+        if ($null -eq $p1 -and $null -eq $p2) { return $null }
+        $ok1 = ($null -eq $p1 -or $p1.Deger -eq 0)
+        $ok2 = ($null -eq $p2 -or $p2.Deger -eq 0)
+        return ($ok1 -and $ok2)
+    }
+    Uygula = {
+        param($Yedek)
+        if (-not (Test-NvmeVar)) { return $false }
+        $degisti = $false
+        foreach ($id in $NvmePriLatAyar, $NvmeSecLatAyar) {
+            $o = Oku-GizliGucAyari $DiskGrup $id
+            if ($null -eq $o -or $o.Deger -eq 0) { continue }
+            $Yedek.Add(@{ Tur = 'GizliGucAyari'; Plan = $o.Plan; Grup = $DiskGrup; Ayar = $id; Vardi = $o.Vardi; Deger = $o.Deger }) | Out-Null
+            powercfg /setacvalueindex SCHEME_CURRENT $DiskGrup $id 0 | Out-Null
+            $degisti = $true
+        }
+        if ($degisti) { powercfg /setactive SCHEME_CURRENT | Out-Null }
+        return $degisti
+    }
+}
+
+# USB 3 Baglanti Guc Yonetimi kapali (AC)
+$OzelUsb3Lpm = @{
+    Tur = 'Ozel'; Kimlik = 'Usb3Lpm'; Etiket = 'USB 3 bağlantı güç yönetimi (LPM) kapalı (AC)'
+    Kontrol = {
+        $o = Oku-GizliGucAyari $UsbGrup $Usb3LpmAyar
+        if ($null -eq $o) { return $null }
+        return ($o.Deger -eq 0)
+    }
+    Uygula = {
+        param($Yedek)
+        $o = Oku-GizliGucAyari $UsbGrup $Usb3LpmAyar
+        if ($null -eq $o -or $o.Deger -eq 0) { return $false }
+        $Yedek.Add(@{ Tur = 'GizliGucAyari'; Plan = $o.Plan; Grup = $UsbGrup; Ayar = $Usb3LpmAyar; Vardi = $o.Vardi; Deger = $o.Deger }) | Out-Null
+        powercfg /setacvalueindex SCHEME_CURRENT $UsbGrup $Usb3LpmAyar 0 | Out-Null
+        powercfg /setactive SCHEME_CURRENT | Out-Null
+        return $true
+    }
+}
+
+# TrustedInstaller sahipli tek bir HKLM alt anahtarina yonetici yazma izni verir
+function Ac-KayitYetkisi([string]$AltYol) {
+    [void][OyunAyarlari.Win32]::EnablePrivilege('SeTakeOwnershipPrivilege')
+    [void][OyunAyarlari.Win32]::EnablePrivilege('SeRestorePrivilege')
+    $admin = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')
+    $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($AltYol, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::TakeOwnership)
+    if (-not $k) { return }
+    try {
+        $acl = $k.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Owner)
+        $acl.SetOwner($admin); $k.SetAccessControl($acl)
+    } finally { $k.Close() }
+    $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($AltYol, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::ChangePermissions)
+    if (-not $k) { return }
+    try {
+        $acl = $k.GetAccessControl()
+        $rule = New-Object System.Security.AccessControl.RegistryAccessRule($admin, [System.Security.AccessControl.RegistryRights]::FullControl, 'Allow')
+        $acl.SetAccessRule($rule); $k.SetAccessControl($acl)
+    } finally { $k.Close() }
+}
+
+$GameBarPresenceAlt = 'SOFTWARE\Microsoft\WindowsRuntime\ActivatableClassId\Windows.Gaming.GameBar.PresenceServer.Internal.PresenceWriter'
+$GameBarPresenceYol = "HKLM:\$GameBarPresenceAlt"
+$OzelGameBarPresence = @{
+    Tur = 'Ozel'; Kimlik = 'GameBarPresence'; Etiket = 'GameBarPresenceWriter aktivasyonu kapalı (ActivationType = 0)'
+    Kontrol = {
+        if (-not (Test-Path -LiteralPath $GameBarPresenceYol)) { return $null }
+        return (Esit-Reg (Oku-Reg $GameBarPresenceYol 'ActivationType') (Rk $GameBarPresenceYol 'ActivationType' 0))
+    }
+    Uygula = {
+        param($Yedek)
+        if (-not (Test-Path -LiteralPath $GameBarPresenceYol)) { return $false }
+        if (Esit-Reg (Oku-Reg $GameBarPresenceYol 'ActivationType') (Rk $GameBarPresenceYol 'ActivationType' 0)) { return $false }
+        Ac-KayitYetkisi $GameBarPresenceAlt
+        return (Uygula-Reg (Rk $GameBarPresenceYol 'ActivationType' 0) $Yedek)
+    }
+}
+
+# Hazirda bekletme kapali (powercfg /h off — hiberfil.sys silinir)
+$GucAnahtarYolu = 'HKLM:\SYSTEM\CurrentControlSet\Control\Power'
+$OzelHibernation = @{
+    Tur = 'Ozel'; Kimlik = 'HazirdaBekletmeKapali'; Etiket = 'Hazırda bekletme kapalı (powercfg /h off, hiberfil.sys yok)'
+    Kontrol = {
+        $o = Oku-Reg $GucAnahtarYolu 'HibernateEnabled'
+        if (-not $o.Vardi) { return $null }
+        return ([int]$o.Deger -eq 0)
+    }
+    Uygula = {
+        param($Yedek)
+        $o = Oku-Reg $GucAnahtarYolu 'HibernateEnabled'
+        if (-not $o.Vardi -or [int]$o.Deger -eq 0) { return $false }
+        $Yedek.Add(@{ Tur = 'HazirdaBekletme'; Once = [int]$o.Deger }) | Out-Null
+        powercfg /h off | Out-Null
+        return $true
+    }
+}
+
+# Windows Defender oyun klasoru istisnasi (Defender kapatilmaz; yalniz mevcut oyun klasorleri eklenir)
+function Bul-OyunKlasorleri {
+    $adaylar = @(
+        'Program Files (x86)\Steam\steamapps\common',
+        'Program Files\Steam\steamapps\common',
+        'SteamLibrary\steamapps\common',
+        'Program Files\Epic Games',
+        'Epic Games',
+        'Riot Games',
+        'XboxGames'
+    )
+    $bulunan = New-Object System.Collections.ArrayList
+    $suruculer = @(Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue | Where-Object { $_.Root -match '^[A-Z]:\\$' })
+    foreach ($s in $suruculer) {
+        foreach ($a in $adaylar) {
+            $tam = Join-Path $s.Root $a
+            if (Test-Path -LiteralPath $tam -PathType Container) { [void]$bulunan.Add($tam) }
+        }
+    }
+    return @($bulunan | Select-Object -Unique)
+}
+$OzelDefenderOyun = @{
+    Tur = 'Ozel'; Kimlik = 'DefenderOyunIstisna'; Etiket = 'Windows Defender oyun klasörleri tarama dışı (Steam/Epic/Riot)'
+    Kontrol = {
+        if (-not (Get-Command Get-MpPreference -ErrorAction SilentlyContinue)) { return $null }
+        try { $pref = Get-MpPreference -ErrorAction Stop } catch { return $null }
+        if ($null -eq $pref) { return $null }
+        $klasorler = @(Bul-OyunKlasorleri)
+        if ($klasorler.Count -eq 0) { return $null }
+        $mevcut = @($pref.ExclusionPath | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\').ToLowerInvariant() })
+        foreach ($k in $klasorler) {
+            if ($mevcut -notcontains $k.TrimEnd('\').ToLowerInvariant()) { return $false }
+        }
+        return $true
+    }
+    Uygula = {
+        param($Yedek)
+        if (-not (Get-Command Add-MpPreference -ErrorAction SilentlyContinue)) { return $false }
+        try { $pref = Get-MpPreference -ErrorAction Stop } catch { return $false }
+        $mevcut = @($pref.ExclusionPath | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\').ToLowerInvariant() })
+        $eklenen = New-Object System.Collections.ArrayList
+        foreach ($k in @(Bul-OyunKlasorleri)) {
+            if ($mevcut -contains $k.TrimEnd('\').ToLowerInvariant()) { continue }
+            Add-MpPreference -ExclusionPath $k -ErrorAction Stop
+            [void]$eklenen.Add($k)
+            Yaz-Log "    Defender istisnası eklendi: $k" 'Gray'
+        }
+        if ($eklenen.Count -eq 0) { return $false }
+        $Yedek.Add(@{ Tur = 'DefenderIstisna'; Yollar = @($eklenen.ToArray()) }) | Out-Null
+        return $true
     }
 }
 
@@ -1008,7 +1225,7 @@ $OzelAmdKullanim = @{
 # ---------------------------------------------------------------------
 #  Kontrol / Durum / Profil / Yedekleme / Geri Alma
 # ---------------------------------------------------------------------
-$YenidenBaslatGruplari = @('irqgpu', 'irqusb', 'irqag', 'gpumsi', 'afdudp', 'nagle', 'powerthrottling', 'win11timer', 'win11flip', 'acilis', 'ntfs', 'oyun', 'guvenlik')
+$YenidenBaslatGruplari = @('irqgpu', 'irqusb', 'irqag', 'gpumsi', 'audiomsi', 'hagskapali', 'mpodisable', 'afdudp', 'nagle', 'powerthrottling', 'win11timer', 'win11flip', 'acilis', 'ntfs', 'oyun', 'guvenlik', 'ileri')
 
 function Kontrol-Grup($Grup) {
     $tamam = 0; $toplam = 0; $eksikler = New-Object System.Collections.ArrayList
@@ -1358,6 +1575,14 @@ function GeriAl-Yedek($Dosya) {
                 'TrimGorevi' {
                     if ($k.Durum -eq 'Kapaliydi') { Disable-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -ErrorAction SilentlyContinue | Out-Null }
                     else { Unregister-ScheduledTask -TaskPath '\' -TaskName $TrimGorevAdi -Confirm:$false -ErrorAction SilentlyContinue }
+                }
+                'HazirdaBekletme' {
+                    if ([int]$k.Once -ne 0) { powercfg /h on | Out-Null }
+                }
+                'DefenderIstisna' {
+                    if (Get-Command Remove-MpPreference -ErrorAction SilentlyContinue) {
+                        foreach ($y in @($k.Yollar)) { Remove-MpPreference -ExclusionPath $y -ErrorAction SilentlyContinue }
+                    }
                 }
             }
         } catch { Yaz-Log "    Hata ($($k.Tur) $($k.Ad)): $($_.Exception.Message)" 'Salmon' }

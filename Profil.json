@@ -1,6 +1,6 @@
 ﻿{
-    "Surum":  "3.0",
-    "Tarih":  "2026-12-28 21:19",
+    "Surum":  "3.1",
+    "Tarih":  "2027-01-01 04:02",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -185,10 +185,6 @@
                    },
                    {
                        "Grup":  "oyun",
-                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers|HwSchMode"
-                   },
-                   {
-                       "Grup":  "oyun",
                        "Anahtar":  "Reg|HKCU:\\Control Panel\\Mouse|MouseSpeed"
                    },
                    {
@@ -218,6 +214,10 @@
                    {
                        "Grup":  "oyun",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games|SFIO Priority"
+                   },
+                   {
+                       "Grup":  "hagskapali",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers|HwSchMode"
                    },
                    {
                        "Grup":  "servis",
@@ -324,8 +324,16 @@
                        "Anahtar":  "Ozel|Cs2QosDscp"
                    },
                    {
+                       "Grup":  "netthrottling",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile|NetworkThrottlingIndex"
+                   },
+                   {
                        "Grup":  "acilis",
                        "Anahtar":  "Bcd|useplatformtick"
+                   },
+                   {
+                       "Grup":  "acilis",
+                       "Anahtar":  "Bcd|disabledynamictick"
                    },
                    {
                        "Grup":  "acilis",
@@ -350,10 +358,6 @@
                    {
                        "Grup":  "guvenlik",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management|LargeSystemCache"
-                   },
-                   {
-                       "Grup":  "guvenlik",
-                       "Anahtar":  "Ozel|BellekSikistirma"
                    },
                    {
                        "Grup":  "guvenlik",
@@ -1077,26 +1081,6 @@
                    },
                    {
                        "Grup":  "ileri",
-                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_FSEBehaviorMode"
-                   },
-                   {
-                       "Grup":  "ileri",
-                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_HonorUserFSEBehaviorMode"
-                   },
-                   {
-                       "Grup":  "ileri",
-                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_DXGIHonorFSEWindowsCompatible"
-                   },
-                   {
-                       "Grup":  "ileri",
-                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_EFSEFeatureFlags"
-                   },
-                   {
-                       "Grup":  "ileri",
-                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile|NetworkThrottlingIndex"
-                   },
-                   {
-                       "Grup":  "ileri",
                        "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management|DisablePagingExecutive"
                    },
                    {
@@ -1104,8 +1088,56 @@
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CurrentVersion\\PushNotifications|NoCloudApplicationNotification"
                    },
                    {
+                       "Grup":  "fso",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_FSEBehaviorMode"
+                   },
+                   {
+                       "Grup":  "fso",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_HonorUserFSEBehaviorMode"
+                   },
+                   {
+                       "Grup":  "fso",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_DXGIHonorFSEWindowsCompatible"
+                   },
+                   {
+                       "Grup":  "fso",
+                       "Anahtar":  "Reg|HKCU:\\System\\GameConfigStore|GameDVR_EFSEFeatureFlags"
+                   },
+                   {
                        "Grup":  "gpumsi",
                        "Anahtar":  "Ozel|GpuMsi"
+                   },
+                   {
+                       "Grup":  "audiomsi",
+                       "Anahtar":  "Ozel|AudioMsi"
+                   },
+                   {
+                       "Grup":  "gameinput",
+                       "Anahtar":  "Servis|GameInputRedistService"
+                   },
+                   {
+                       "Grup":  "gamebarwriter",
+                       "Anahtar":  "Ozel|GameBarPresence"
+                   },
+                   {
+                       "Grup":  "nvmeguc",
+                       "Anahtar":  "Ozel|NvmeGucYonetimi"
+                   },
+                   {
+                       "Grup":  "usb3lpm",
+                       "Anahtar":  "Ozel|Usb3Lpm"
+                   },
+                   {
+                       "Grup":  "sysmain",
+                       "Anahtar":  "Servis|SysMain"
+                   },
+                   {
+                       "Grup":  "wsearch",
+                       "Anahtar":  "Servis|WSearch"
+                   },
+                   {
+                       "Grup":  "hibernation",
+                       "Anahtar":  "Ozel|HazirdaBekletmeKapali"
                    },
                    {
                        "Grup":  "irqgpu",

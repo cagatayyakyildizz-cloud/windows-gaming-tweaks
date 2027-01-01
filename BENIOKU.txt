@@ -1,4 +1,4 @@
-OYUN VE GIZLILIK AYARLARI (v3.0)
+OYUN VE GIZLILIK AYARLARI (v3.1)
 ================================
 
 Kullanim
@@ -23,9 +23,9 @@ bir bilgisayara tek tusla tasir.
 Araclar & Saglik Denetimi
 -------------------------
 Sol menudeki "Araclar" sayfasi:
-- Sistem & gecikme saglik denetimi (salt okunur): Monitor Hz/VRR tavani,
-  GPU PCIe x16 & ReBAR, RAM cift kanal/frekans, SSD doluluk & SMART,
-  CPU/zamanlayici ms, ag RSC/IRQ ve son 7 gun WHEA/TDR/BSOD olaylarini tarar.
+- Sistem & gecikme saglik denetimi (11 nokta, salt okunur): Monitor Hz/VRR,
+  GPU PCIe x16 & ReBAR, RAM, SSD doluluk & SMART, CPU/zamanlayici ms, ag
+  RSC/IRQ, son 7 gun WHEA/TDR/BSOD, PCI MSI, GameInput/SysMain, Pagefile, HVCI.
 - DNS hiz testi: sunuculari olcer, en hizlisini onerir ve yedekli uygular.
   GoodbyeDPI aktifse kendi portlarindan (gerekirse TCP ile) olcer.
 - Ping & Jitter testi: Cloudflare (1.1.1.1) ve Google (8.8.8.8) icin min/ort/
@@ -71,7 +71,17 @@ Varsayilan olarak isaretli OLMAYAN gruplar
                              otomatik isaretli gelir.
 - Sistem tepkisi (ReviOS) -> Laptopta pil tuketir; Xbox / Game Pass bozulur.
 - Gorunum ve tercihler    -> saydamlik, gizli dosyalar, pano gecmisi.
-- Ileri seviye            -> FSO, NetworkThrottlingIndex, DisablePagingExecutive.
+- HAGS / FSO / MPO        -> HAGS kapali (CPU-limitli oyunlar), Global FSO
+                             ve MPO devre disi (cift monitor/Alt-Tab) ayri tekil kartlar.
+- HD Audio MSI / GameInput-> Ses denetleyicisi MSI modu, cift GameInput servisi
+                             ve GameBarPresenceWriter kapatma ayri tekil kartlar.
+- NVMe / USB 3 guc        -> StorNVMe uyku gecis toleransi 0 ms ve USB 3 LPM
+                             kapali (AC) ayri tekil kartlar.
+- Defender oyun istisnasi -> Defender'i kapatmadan yalniz Steam/Epic/Riot
+                             klasorlerini tarama disi birakir.
+- SysMain/WSearch/Hiber.  -> SSD'de SysMain, WSearch ve Hazirda Bekletme kapali
+                             ayri tekil kartlar.
+- Ag hiz siniri           -> NetworkThrottlingIndex kapali ayri tekil kart.
 - Ekran karti MSI modu    -> desteklemeyen kartta siyah ekran yapabilir; Guvenli
                              Mod'dan Geri Al ile duzelir. DDU sonrasi sifirlanir.
 

@@ -462,6 +462,53 @@ function Olc-SistemSagligi {
         [void]$liste.Add((Yeni-SaglikMaddesi 'Son 7 gün kararlılık' 'Iyi' 'WHEA: 0 · GPU zaman aşımı: 0 · Mavi ekran: 0' 'Son 7 günde kritik donanım veya sürücü hatası kaydedilmedi.'))
     }
 
+    # 8. PCI donanim MSI modu (GPU, NVMe, USB, Ag, HD Audio)
+    $pciKontrol = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object {
+        $_.InstanceId -like 'PCI\*' -and ($_.Class -in 'Display','SCSIAdapter','USB','Net' -or $_.FriendlyName -match 'Audio|Ses')
+    })
+    $msiKapali = @()
+    foreach ($d in $pciKontrol) {
+        $mp = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($d.InstanceId)\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
+        if (Test-Path -LiteralPath $mp) {
+            if ((Get-ItemProperty -LiteralPath $mp -ErrorAction SilentlyContinue).MSISupported -ne 1) { $msiKapali += $d.FriendlyName }
+        }
+    }
+    if ($msiKapali.Count -gt 0) {
+        [void]$liste.Add((Yeni-SaglikMaddesi 'PCI kesme modu (MSI)' 'Uyari' ("MSI kapalı ($($msiKapali.Count)): " + (($msiKapali | Select-Object -Unique) -join ', ')) 'Oyun ve gecikme kategorisindeki MSI kartları ile paylaşımlı kesme hattından çıkarabilirsin.'))
+    } elseif ($pciKontrol.Count -gt 0) {
+        [void]$liste.Add((Yeni-SaglikMaddesi 'PCI kesme modu (MSI)' 'Iyi' "Tüm temel PCI aygıtları ($($pciKontrol.Count)) MSI modunda" 'GPU, NVMe, USB, ağ ve HD Audio denetleyicileri paylaşımlı IRQ hattında değil.'))
+    }
+
+    # 9. Arka plan stutter kaynaklari (Cift GameInput + SSD'de SysMain)
+    $giSvc = Get-Service -Name 'GameInputRedistService' -ErrorAction SilentlyContinue
+    $smSvc = Get-Service -Name 'SysMain' -ErrorAction SilentlyContinue
+    $uyarilar = @()
+    if ($giSvc -and $giSvc.StartType -ne 'Disabled') { $uyarilar += 'GameInputRedistService aktif' }
+    if ($smSvc -and $smSvc.StartType -ne 'Disabled' -and (Test-NvmeVar)) { $uyarilar += 'NVMe üzerinde SysMain açık' }
+    if ($uyarilar.Count -gt 0) {
+        [void]$liste.Add((Yeni-SaglikMaddesi 'Arka plan takılma servisleri' 'Uyari' ($uyarilar -join ' · ') 'Oyun ve gecikme / Sistem kategorilerinden ilgili tekil kartlarla kapatabilirsin.'))
+    } else {
+        [void]$liste.Add((Yeni-SaglikMaddesi 'Arka plan takılma servisleri' 'Iyi' 'Çift GameInput ve NVMe SysMain kapalı' 'Bilinen arka plan stutter servisleri temiz.'))
+    }
+
+    # 10. Sanal bellek (Pagefile)
+    $pf = @(Get-CimInstance Win32_PageFileUsage -ErrorAction SilentlyContinue)
+    if ($pf.Count -eq 0) {
+        [void]$liste.Add((Yeni-SaglikMaddesi 'Sanal bellek (Pagefile)' 'Kritik' 'Sayfa dosyası devre dışı görünüyor' 'Pagefile tamamen kapatıldığında modern oyunlar anlık masaüstüne atabilir (CTD); sistem yönetimli veya sabit boyut aç.'))
+    } else {
+        $pfMb = ($pf | Measure-Object AllocatedBaseSize -Sum).Sum
+        [void]$liste.Add((Yeni-SaglikMaddesi 'Sanal bellek (Pagefile)' 'Iyi' ("Aktif ({0:N0} MB ayrılmış)" -f $pfMb) 'Sanal bellek tanımlı; oyunlarda commit bellek hatası riski düşük.'))
+    }
+
+    # 11. Bellek Butunlugu (HVCI / VBS - bilgi)
+    $hvci = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' -Name Enabled -ErrorAction SilentlyContinue).Enabled
+    $hvciAcik = ($hvci -eq 1)
+    if ($hvciAcik) {
+        [void]$liste.Add((Yeni-SaglikMaddesi 'Bellek Bütünlüğü (HVCI)' 'Iyi' 'Açık (ek güvenlik aktif)' 'CPU-limitli oyunlarda %1-5 ek yük yapabilir; ancak Vanguard/FACEIT gibi bazı hile korumaları ve güvenlik için açık tutulması tercih edilir.'))
+    } else {
+        [void]$liste.Add((Yeni-SaglikMaddesi 'Bellek Bütünlüğü (HVCI)' 'Iyi' 'Kapalı (ek sanallaştırma yükü yok)' 'Ham oyun performansı için ek çekirdek yükü yok; hile koruması isterse Windows Güvenliği''nden açabilirsin.'))
+    }
+
     return @($liste.ToArray())
 }
 

@@ -543,7 +543,7 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
                     <StackPanel Margin="0,0,16,0">
                       <TextBlock Text="Sistem &amp; gecikme sağlık denetimi" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
                       <TextBlock x:Name="SaglikOzetMetni" Foreground="#8E98AB" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"
-                                 Text="Monitör Hz/VRR tavanı, GPU PCIe hattı &amp; ReBAR, RAM çift kanal/frekans, SSD doluluk &amp; SMART, CPU/zamanlayıcı, ağ RSC/IRQ ve son 7 gün WHEA/TDR hatalarını salt okunur denetler."/>
+                                 Text="11 noktalı salt okunur denetim: Monitör Hz/VRR tavanı, GPU PCIe/ReBAR, RAM, SSD doluluk &amp; SMART, CPU/zamanlayıcı, ağ RSC/IRQ, son 7 gün WHEA/TDR, PCI MSI, GameInput/SysMain, Pagefile ve HVCI."/>
                     </StackPanel>
                   </DockPanel>
                   <StackPanel x:Name="SaglikSonucListesi" Margin="0,12,0,0"/>

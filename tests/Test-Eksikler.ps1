@@ -24,7 +24,7 @@ $ak = Grup 'agkarti'; $ac = Grup 'acilis'
 Dogrula ($null -ne $ak -and $null -ne $ac) 'agkarti / acilis grubu yok'
 Dogrula (-not $ak.Varsayilan -and -not $ac.Varsayilan) 'yeni gruplar varsayılan seçili olmamalı'
 Dogrula ((Kategori-Idleri 'Ağ') -contains 'agkarti' -and (Kategori-Idleri 'Sistem') -contains 'acilis') 'yeni grupların kategorisi'
-Dogrula ((Al-Rozet 'agkarti') -eq 'tercih' -and (Al-Rozet 'acilis') -eq 'ölçülmemiş') 'yeni rozetler'
+Dogrula ((Al-Rozet 'agkarti') -eq 'tercih' -and (Al-Rozet 'acilis') -eq '') 'yeni rozetler'
 $akA = @($ak.Ogeler | ForEach-Object { Oge-Anahtari $_ })
 foreach ($k in '*InterruptModeration', '*FlowControl', '*LsoV2IPv4', '*LsoV2IPv6', '*ReceiveBuffers', '*TransmitBuffers', '*WakeOnMagicPacket', '*WakeOnPattern') {
     Dogrula ($akA -ccontains "AgKarti|$k") "agkarti içinde yok: $k"

@@ -37,11 +37,10 @@ $Gruplar = @(
        ) },
 
     @{ Id = 'oyun'; Varsayilan = $true; Ad = 'Oyun ayarları'
-       Aciklama = 'Oyun Modu açık, arka planda oyun kaydı (Game DVR) kapalı, donanım hızlandırmalı GPU zamanlaması (HAGS) açık, fare ivmesi kapalı, multimedya zamanlayıcısında oyunlara biraz daha CPU payı. Fare ivmesi anında geçerli olur, HAGS yeniden başlatma ister.'
+       Aciklama = 'Oyun Modu açık, arka planda oyun kaydı (Game DVR) kapalı, fare ivmesi kapalı, multimedya zamanlayıcısında oyunlara biraz daha CPU payı (SystemResponsiveness = 10). Fare ivmesi anında geçerli olur. HAGS ayarı ayrı tekil karttadır.'
        Ogeler = @(
         (Rk 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled' 1), (Rk 'HKCU:\Software\Microsoft\GameBar' 'AllowAutoGameMode' 1),
         (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled' 0), (Rk "$CU\GameDVR" 'AppCaptureEnabled' 0), (Rk "$P\GameDVR" 'AllowGameDVR' 0),
-        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'HwSchMode' 2),
         (Rk 'HKCU:\Control Panel\Mouse' 'MouseSpeed' '0' 'String'), (Rk 'HKCU:\Control Panel\Mouse' 'MouseThreshold1' '0' 'String'), (Rk 'HKCU:\Control Panel\Mouse' 'MouseThreshold2' '0' 'String'),
         (Rk 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile' 'SystemResponsiveness' 10),
         (Rk 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games' 'GPU Priority' 8),
@@ -49,6 +48,10 @@ $Gruplar = @(
         (Rk 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games' 'Scheduling Category' 'High' 'String'),
         (Rk 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games' 'SFIO Priority' 'High' 'String')
        ) },
+
+    @{ Id = 'hagskapali'; Varsayilan = $false; Ad = 'HAGS kapalı (CPU-limitli oyunlar)'
+       Aciklama = 'Donanım hızlandırmalı GPU zamanlamasını (HwSchMode = 1) kapatır. CS2 gibi ağır CPU-limitli rekabetçi oyunlarda ve Discord/OBS açıkken daha tutarlı %1 low verebilir. DİKKAT: RTX 40/50 serisinde DLSS 3/4 Frame Generation kullanıyorsan bunu uygulama (HAGS açık kalmalıdır). Yeniden başlatma ister.'
+       Ogeler = @( (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'HwSchMode' 1 'DWord' 'Donanım hızlandırmalı GPU zamanlaması (HAGS) kapalı') ) },
 
     @{ Id = 'servis'; Varsayilan = $true; Ad = 'Telemetri servisleri'
        Aciklama = 'DiagTrack (telemetri toplayıcı) ve dmwappushservice kapatılır. Çevrimdışı haritalar servisi (MapsBroker) sadece gerekince çalışır.'
@@ -107,6 +110,10 @@ $Gruplar = @(
     @{ Id = 'cs2qos'; Varsayilan = $false; Ad = 'cs2.exe UDP QoS önceliği (DSCP 46)'
        Aciklama = 'cs2.exe sürecinin giden UDP paketlerine Windows QoS politikası ile DSCP 46 (Expedited Forwarding) öncelik etiketi ekler. Modem/router QoS destekliyorsa oyun paketlerine öncelik tanınır; desteklemiyorsa zararsızca yok sayılır.'
        Ogeler = @( $OzelCs2Qos ) },
+
+    @{ Id = 'netthrottling'; Varsayilan = $false; Ad = 'Ağ hız sınırı kapalı (NetworkThrottlingIndex)'
+       Aciklama = 'Multimedya/oyun çalışırken Windows''un arka plan ağ trafiğine koyduğu 10 paket/ms (~120 Mbps) sınırını kaldırır (NetworkThrottlingIndex = 0xFFFFFFFF). Gigabit bağlantıda oyun + indirme/yayın sırasında faydalı olabilir; çok eski sistemlerde ses çıtırtısı yaparsa geri al.'
+       Ogeler = @( (Rk 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile' 'NetworkThrottlingIndex' -1 'DWord' 'MMCSS ağ paket sınırı kapalı (NetworkThrottlingIndex)') ) },
 
     @{ Id = 'acilis'; Varsayilan = $false; Ad = 'Açılış zamanlayıcısı: Windows varsayılanı'
        Aciklama = 'ReviOS ve bazı ince ayar araçlarının açılışa eklediği zamanlayıcı ayarlarını (useplatformtick, disabledynamictick, useplatformclock) kaldırıp Windows varsayılanına döndürür. Bu ayarların oyunlara faydası kanıtlanmış değil; bazı bilgisayarlarda gecikmeyi artırabilir ve 0x101 mavi ekranında şüphelidir, ama kesin kanıt yok. Yeniden başlatma ister.'
@@ -349,19 +356,65 @@ $Gruplar = @(
         (Rk "$CU\StorageSense\Parameters\StoragePolicy" '01' 0)
        ) },
 
-    @{ Id = 'ileri'; Varsayilan = $false; Ad = 'İleri seviye (tartışmalı, ölçülmemiş)'
-       Aciklama = 'Etkisi kontrollü testlerle kanıtlanmamış ayarlar: tam ekran optimizasyonları global olarak kapalı (DX11 oyunlarda gerçek tam ekran; DX12 ve pencereli oyunları etkilemez), ağ paket işleme sınırı (NetworkThrottlingIndex) kaldırılır (bazı sistemlerde yoğun indirme sırasında ses cızırtısı yapabilir), Windows çekirdeği RAM''de tutulur, mağaza uygulamalarının bulut bildirimleri kapatılır (bazı uygulamaların anlık bildirimleri gelmez). Sorun yaşarsan Geri Al ile döndür.'
+    @{ Id = 'ileri'; Varsayilan = $false; Ad = 'İleri seviye: çekirdek RAM kilidi & bulut bildirimi'
+       Aciklama = 'Etkisi modern NVMe ve 16+ GB RAM sistemlerde kanıtlanmamış eski ayarlar: Windows çekirdeği RAM''de tutulur (DisablePagingExecutive = 1) ve mağaza uygulamalarının bulut bildirimleri kapatılır. FSO ve NetworkThrottlingIndex ayrı tekil kartlara ayrılmıştır.'
        Ogeler = @(
-        (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_FSEBehaviorMode' 2), (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_HonorUserFSEBehaviorMode' 0),
-        (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_DXGIHonorFSEWindowsCompatible' 0), (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_EFSEFeatureFlags' 0),
-        (Rk 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile' 'NetworkThrottlingIndex' -1),
-        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management' 'DisablePagingExecutive' 1),
-        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications' 'NoCloudApplicationNotification' 1)
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management' 'DisablePagingExecutive' 1 'DWord' 'Çekirdek bellek sayfalama kapalı (DisablePagingExecutive)'),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications' 'NoCloudApplicationNotification' 1 'DWord' 'Mağaza bulut bildirimleri kapalı')
        ) },
+
+    @{ Id = 'fso'; Varsayilan = $false; Ad = 'Tam ekran optimizasyonları kapalı (Global FSO)'
+       Aciklama = 'DirectX 11 oyunlarda tam ekran optimizasyonlarını global olarak kapatır. Eski DX11 tam ekran oyunlarda gecikmeyi azaltabilir; ancak Windows 11''de çerçevesiz/DX12/AutoHDR oyunları etkiliyorsa geri al.'
+       Ogeler = @(
+        (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_FSEBehaviorMode' 2 'DWord' 'Global FSO kapalı (FSEBehaviorMode = 2)'),
+        (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_HonorUserFSEBehaviorMode' 0 'DWord' 'Kullanıcı FSO geçersiz kılma kapalı'),
+        (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_DXGIHonorFSEWindowsCompatible' 0 'DWord' 'DXGI FSO uyumluluk kapalı'),
+        (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_EFSEFeatureFlags' 0 'DWord' 'EFSE bayrakları kapalı')
+       ) },
+
+    @{ Id = 'mpodisable'; Varsayilan = $false; Ad = 'MPO devre dışı (çift monitör / Alt-Tab düzeltmesi)'
+       Aciklama = 'Multi-Plane Overlay (OverlayTestMode = 5) katmanını kapatır. Çift monitörde (ör. 165 Hz + 60 Hz), Alt-Tab''da siyah ekran veya Discord/tarayıcı açıkken takılma yaşayanlar için resmi NVIDIA sorun giderme ayarıdır. Sorun yaşamıyorsan açmana gerek yoktur (pencereli Independent Flip''i etkiler). Yeniden başlatma ister.'
+       Ogeler = @( (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' 'OverlayTestMode' 5 'DWord' 'MPO (Multi-Plane Overlay) kapalı (OverlayTestMode = 5)') ) },
 
     @{ Id = 'gpumsi'; Varsayilan = $false; Ad = 'Ekran kartı MSI modu'
        Aciklama = 'Ekran kartının paylaşımlı kesme hattı yerine mesaj tabanlı kesme (MSI) kullanmasını sağlar. Sadece ekran kartına uygulanır ve sadece sürücü MSI desteğini bildiriyorsa. RTX 20 ve sonrası NVIDIA ile modern AMD kartlarda zaten açıktır; asıl fark eski kartlarda olur. DİKKAT: Desteklemeyen bir kartta siyah ekran veya açılış sorunu yapabilir (Güvenli Mod''dan Geri Al ile düzelir). Ekran kartı sürücüsü temiz kurulunca (DDU) bu ayar sıfırlanır. Yeniden başlatma ister.'
        Ogeler = @( $OzelGpuMsi ) },
+
+    @{ Id = 'audiomsi'; Varsayilan = $false; Ad = 'HD Audio denetleyicileri MSI modu'
+       Aciklama = 'Anakart (Realtek/Intel) ve GPU HDMI/DP High Definition Audio denetleyicilerini eski paylaşımlı kesme hattından çıkarıp MSI moduna (MSISupported = 1) alır. Yoğun GPU yükünde ses/DPC gecikme sıçramasını azaltabilir; nadiren ses cızırtısı olursa Geri Al ile dönebilirsin. Yeniden başlatma ister.'
+       Ogeler = @( $OzelAudioMsi ) },
+
+    @{ Id = 'gameinput'; Varsayilan = $false; Ad = 'Çift Microsoft GameInput servisi kapalı'
+       Aciklama = 'Windows 10/11''de rastgele oyun donması ve takılmalara (stutter) yol açabilen sonradan kurulu GameInputRedistService servisini kapatır. Yalnız klavye/fare ve Steam oyunları kullanıyorsan güvenlidir; Xbox kontrolcüsü veya Game Pass kullanıyorsan uygulama.'
+       Ogeler = @( (Sk 'GameInputRedistService' 4) ) },
+
+    @{ Id = 'gamebarwriter'; Varsayilan = $false; Ad = 'GameBarPresenceWriter kapalı'
+       Aciklama = 'Game Bar ve Game DVR kapalı olsa bile oyun açılışında devreye giren GameBarPresenceWriter.exe WinRT aktivasyonunu kapatır (ActivationType = 0). Dosya silinmez; Geri Al ile anında 1''e döner.'
+       Ogeler = @( $OzelGameBarPresence ) },
+
+    @{ Id = 'nvmeguc'; Varsayilan = $false; Ad = 'NVMe uyku geçiş toleransı 0 ms (AC)'
+       Aciklama = 'Microsoft StorNVMe sürücüsünde Primary ve Secondary Power State Transition Latency Tolerance değerlerini fişe takılıyken (AC) 0 ms yapar; NVMe SSD''nin kısa boşluklarda PS3/PS4 derin uyku durumlarına inip I/O takılması yaratmasını engeller (Dengeli güç planında etkilidir; Yüksek Performans planında genelde zaten 0 ms''dir).'
+       Ogeler = @( $OzelNvmeGuc ) },
+
+    @{ Id = 'usb3lpm'; Varsayilan = $false; Ad = 'USB 3 bağlantı güç yönetimi (LPM) kapalı (AC)'
+       Aciklama = 'Fişe takılıyken (AC) USB 3.x bağlantı noktalarının düşük güç durumuna geçmesini (USB 3 Link Power Management) kapatır; yüksek tarama hızlı (1000 Hz+) fare ve USB ses aygıtlarında uyanma gecikmesini önler.'
+       Ogeler = @( $OzelUsb3Lpm ) },
+
+    @{ Id = 'defenderoyun'; Varsayilan = $false; Ad = 'Defender oyun klasörleri tarama dışı'
+       Aciklama = 'Windows Defender''ı KAPATMADAN yalnızca bilgisayarda mevcut Steam, Epic, Riot ve XboxGames oyun klasörlerini gerçek zamanlı taramadan hariç tutar; oyun içi doku/harita yükleme (asset streaming) takılmalarını azaltır. Defender olmayan sistemlerde (ReviOS vb.) otomatik atlanır.'
+       Ogeler = @( $OzelDefenderOyun ) },
+
+    @{ Id = 'sysmain'; Varsayilan = $false; Ad = 'SysMain (Superfetch) kapalı'
+       Aciklama = 'Eski mekanik harddiskler için program önyüklemesi yapan SysMain servisini kapatır. NVMe/SATA SSD kullanan sistemlerde gereksiz arka plan disk/RAM tarama sıçramalarını önler.'
+       Ogeler = @( (Sk 'SysMain' 4) ) },
+
+    @{ Id = 'wsearch'; Varsayilan = $false; Ad = 'Windows Arama indeksleme (WSearch) kapalı'
+       Aciklama = 'Diski arka planda sürekli indeksleyen Windows Search (WSearch) servisini kapatır. Başlat menüsü program araması yine çalışır, ancak Dosya Gezgini içi klasör/içerik araması yavaşlar.'
+       Ogeler = @( (Sk 'WSearch' 4) ) },
+
+    @{ Id = 'hibernation'; Varsayilan = $false; Ad = 'Hazırda bekletme kapalı (powercfg /h off)'
+       Aciklama = 'Hazırda bekletmeyi kapatır ve hiberfil.sys dosyasını siler (6-16 GB SSD alanı açar, Hızlı Başlangıç''ı kökten kapatır). Dizüstünde Hazırda Beklet kullanıyorsan uygulama.'
+       Ogeler = @( $OzelHibernation ) },
 
     @{ Id = 'irqgpu'; Varsayilan = $false; Ad = 'Ekran kartı IRQ Pinning (özel P-Core)'
        Aciklama = 'Ekran kartı donanım kesmelerini Core 0''dan ayırıp ayrı bir fiziksel P-Core çekirdeğine Yüksek (High) öncelikle sabitler. Hibrit Intel 12-14. nesilde E-Core''a düşmez; 8 P-Core izleğinden az işlemcide atlanır. Yeniden başlatma ister, DDU sonrası sıfırlanabilir.'
@@ -403,9 +456,9 @@ $Gruplar = @(
 # Arayuz icin kategoriler ve rozetler (siralari sabit)
 $Kategoriler = @(
     @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'derintelemetri', 'tarayici', 'uygulamatelemetri', 'donanimtelemetri', 'servis', 'gorev', 'tanilama') }
-    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'guc', 'tcp', 'gpumsi', 'irqgpu', 'irqusb', 'irqag', 'cs2cfg', 'speedshiftepp', 'coreparking', 'powerthrottling', 'win11timer', 'win11flip') }
-    @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'agrss', 'agrsc', 'afdudp', 'nagle', 'cs2qos', 'dns') }
-    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki', 'acilis') }
+    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'hagskapali', 'guc', 'nvmeguc', 'usb3lpm', 'tcp', 'gpumsi', 'audiomsi', 'irqgpu', 'irqusb', 'irqag', 'gameinput', 'gamebarwriter', 'defenderoyun', 'fso', 'mpodisable', 'cs2cfg', 'speedshiftepp', 'coreparking', 'powerthrottling', 'win11timer', 'win11flip') }
+    @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'agrss', 'agrsc', 'afdudp', 'nagle', 'cs2qos', 'netthrottling', 'dns') }
+    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki', 'acilis', 'sysmain', 'wsearch', 'hibernation') }
     @{ Ad = 'İleri ve tercihler'; Idler = @('gorunum', 'ileri') }
 )
 
@@ -416,10 +469,22 @@ function Al-Rozet([string]$Id) {
         'irqusb'          { return 'riskli' }
         'irqag'           { return 'riskli' }
         'ileri'           { return 'ölçülmemiş' }
+        'fso'             { return 'ölçülmemiş' }
+        'netthrottling'   { return 'ölçülmemiş' }
         'afdudp'          { return 'ölçülmemiş' }
         'nagle'           { return 'ölçülmemiş' }
         'cs2qos'          { return 'ölçülmemiş' }
-        'acilis'          { return 'ölçülmemiş' }
+        'hagskapali'      { return 'tercih' }
+        'audiomsi'        { return 'tercih' }
+        'gameinput'       { return 'tercih' }
+        'gamebarwriter'   { return 'tercih' }
+        'nvmeguc'         { return 'tercih' }
+        'usb3lpm'         { return 'tercih' }
+        'defenderoyun'    { return 'tercih' }
+        'mpodisable'      { return 'tercih' }
+        'sysmain'         { return 'tercih' }
+        'wsearch'         { return 'tercih' }
+        'hibernation'     { return 'tercih' }
         'gorunum'         { return 'tercih' }
         'sistemtepki'     { return 'tercih' }
         'tanilama'        { return 'tercih' }
