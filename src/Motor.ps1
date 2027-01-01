@@ -170,9 +170,13 @@ function Uygula-Gorev($Oge, $Yedek) {
     $degisti = $false
     foreach ($g in @(Bul-Gorev $Oge)) {
         if ($g.State -eq 'Disabled') { continue }
-        $Yedek.Add(@{ Tur = 'Gorev'; Yol = $g.TaskPath; Ad = $g.TaskName }) | Out-Null
-        $g | Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null
-        $degisti = $true
+        try {
+            $g | Disable-ScheduledTask -ErrorAction Stop | Out-Null
+            $Yedek.Add(@{ Tur = 'Gorev'; Yol = $g.TaskPath; Ad = $g.TaskName }) | Out-Null
+            $degisti = $true
+        } catch {
+            Yaz-Log "    Görev atlandı ($($g.TaskName)): $($_.Exception.Message)" 'Gold'
+        }
     }
     return $degisti
 }
@@ -1365,7 +1369,7 @@ $OzelAmdKullanim = @{
 # ---------------------------------------------------------------------
 #  Kontrol / Durum / Profil / Yedekleme / Geri Alma
 # ---------------------------------------------------------------------
-$YenidenBaslatGruplari = @('irqgpu', 'irqusb', 'irqag', 'gpumsi', 'audiomsi', 'nvmemsi', 'usbmsi', 'usbaygitguc', 'hagskapali', 'mpodisable', 'afdudp', 'nagle', 'powerthrottling', 'win11timer', 'win11flip', 'acilis', 'ntfs', 'oyun', 'guvenlik', 'ileri')
+$YenidenBaslatGruplari = @('irqgpu', 'irqusb', 'irqag', 'gpumsi', 'audiomsi', 'nvmemsi', 'usbmsi', 'usbaygitguc', 'hagskapali', 'afdudp', 'nagle', 'win11timer', 'win11flip', 'acilis', 'ntfs', 'oyun', 'guvenlik', 'ileri')
 
 function Kontrol-Grup($Grup) {
     $tamam = 0; $toplam = 0; $eksikler = New-Object System.Collections.ArrayList

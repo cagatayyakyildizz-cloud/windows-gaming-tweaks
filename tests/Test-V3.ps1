@@ -17,9 +17,12 @@ foreach ($dosya in 'Motor.ps1', 'Gruplar.ps1', 'Araclar.ps1', 'Arayuz.ps1') {
 }
 
 # --- 1b. v3.1/v3.2 yeni tekil kartlari, Edge/Chrome 2025-2026 politikalari ve HAGS/ileri ayrimi
-foreach ($id in 'hagskapali','fso','netthrottling','mpodisable','audiomsi','nvmemsi','usbmsi','usbaygitguc','heteropolicy','perfboost','ahcilpm','gameinput','gamebarwriter','nvmeguc','usb3lpm','defenderoyun','sysmain','wsearch','hibernation','uwparkaplan','noreboot') {
+foreach ($id in 'hagskapali','fso','netthrottling','audiomsi','nvmemsi','usbmsi','usbaygitguc','heteropolicy','perfboost','ahcilpm','gameinput','gamebarwriter','nvmeguc','usb3lpm','defenderoyun','sysmain','wsearch','hibernation','uwparkaplan','noreboot') {
     $g = $Gruplar | Where-Object Id -eq $id
     Dogrula ($null -ne $g -and (-not $g.Varsayilan)) "v3.1/v3.2 kartı eksik veya varsayılan açık: $id"
+}
+foreach ($cikarilan in 'tcp','mpodisable','powerthrottling') {
+    Dogrula ($null -eq ($Gruplar | Where-Object Id -eq $cikarilan)) "çıkarılan kart hâlâ mevcut: $cikarilan"
 }
 $trKeys = @(($Gruplar | Where-Object Id -eq 'tarayici').Ogeler | ForEach-Object { Oge-Anahtari $_ })
 foreach ($k in 'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Edge|HubsSidebarEnabled',

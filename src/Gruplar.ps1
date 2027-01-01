@@ -146,10 +146,6 @@ $Gruplar = @(
        Aciklama = 'Windows Update elle kurduğun sürücüleri (NVIDIA vb.) eski sürümlerle değiştirmez. Bundan sonra sürücüleri elle güncellemen gerekir.'
        Ogeler = @( (Rk "$P\WindowsUpdate" 'ExcludeWUDriversInQualityUpdate' 1), (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' 'SearchOrderConfig' 0) ) },
 
-    @{ Id = 'tcp'; Varsayilan = $false; Ad = 'Düşük gecikme: TCP Auto-Tuning kapalı'
-       Aciklama = 'Yükleme yaparken ping artışını azaltır (bizim ölçümde +21 ms yerine +7 ms). Ama tek bağlantılı indirmeleri (tarayıcıdan dosya, yurt dışı sunucular) yavaşlatabilir. Steam gibi çok bağlantılı indirmeler etkilenmez.'
-       Ogeler = @( $OzelAutoTuning ) },
-
     @{ Id = 'trim'; Varsayilan = (Test-OtomatikBakimKapali); Ad = 'SSD haftalık TRIM'
        Aciklama = 'Windows SSD''ye TRIM komutunu Otomatik Bakım sırasında gönderir. Otomatik Bakım kapalıysa (ReviOS, PC-Tuning vb. kapatır) TRIM hiç çalışmaz ve dolu SSD''ler zamanla yavaşlar. Bu grup, Otomatik Bakım''ı açmadan her çarşamba 18:00''de sadece TRIM yapan bir görev oluşturur ve hemen bir kez çalıştırır. Bilgisayar o saatte kapalıysa açılınca çalışır. Otomatik Bakım kapalı bilgisayarlarda varsayılan olarak işaretli gelir.'
        Ogeler = @( $OzelTrim ) },
@@ -384,10 +380,6 @@ $Gruplar = @(
         (Rk 'HKCU:\System\GameConfigStore' 'GameDVR_EFSEFeatureFlags' 0 'DWord' 'EFSE bayrakları kapalı')
        ) },
 
-    @{ Id = 'mpodisable'; Varsayilan = $false; Ad = 'MPO devre dışı (çift monitör / Alt-Tab düzeltmesi)'
-       Aciklama = 'Multi-Plane Overlay (OverlayTestMode = 5) katmanını kapatır. Çift monitörde (ör. 165 Hz + 60 Hz), Alt-Tab''da siyah ekran veya Discord/tarayıcı açıkken takılma yaşayanlar için resmi NVIDIA sorun giderme ayarıdır. Sorun yaşamıyorsan açmana gerek yoktur (pencereli Independent Flip''i etkiler). Yeniden başlatma ister.'
-       Ogeler = @( (Rk 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' 'OverlayTestMode' 5 'DWord' 'MPO (Multi-Plane Overlay) kapalı (OverlayTestMode = 5)') ) },
-
     @{ Id = 'gpumsi'; Varsayilan = $false; Ad = 'Ekran kartı MSI modu'
        Aciklama = 'Ekran kartının paylaşımlı kesme hattı yerine mesaj tabanlı kesme (MSI) kullanmasını sağlar. Sadece ekran kartına uygulanır ve sadece sürücü MSI desteğini bildiriyorsa. RTX 20 ve sonrası NVIDIA ile modern AMD kartlarda zaten açıktır; asıl fark eski kartlarda olur. DİKKAT: Desteklemeyen bir kartta siyah ekran veya açılış sorunu yapabilir (Güvenli Mod''dan Geri Al ile düzelir). Ekran kartı sürücüsü temiz kurulunca (DDU) bu ayar sıfırlanır. Yeniden başlatma ister.'
        Ogeler = @( $OzelGpuMsi ) },
@@ -480,10 +472,6 @@ $Gruplar = @(
        Aciklama = 'Aktif güç planında işlemci çekirdeklerinin boştayken park edilmesini kapatır (CPMINCORES = 100). Anlık uyanma gecikmelerini önler; çift CCD AMD Ryzen 9 X3D işlemcilerde (7900X3D/7950X3D/9900X3D/9950X3D) oyun çekirdek yönlendirmesini bozmamak için otomatik atlanır.'
        Ogeler = @( $OzelCoreParking ) },
 
-    @{ Id = 'powerthrottling'; Varsayilan = $false; Ad = 'Windows güç kısması kapalı (Power Throttling)'
-       Aciklama = 'Masaüstü bilgisayarlarda Windows''un arka plan veya hibrit çekirdek güç kısmasını (PowerThrottlingOff = 1) kapatır. Dizüstü bilgisayarlarda pil koruması için otomatik atlanır; yeniden başlatma ister.'
-       Ogeler = @( $OzelPowerThrottling ) },
-
     @{ Id = 'win11timer'; Varsayilan = $false; Ad = 'Win11 genel zamanlayıcı hassasiyeti'
        Aciklama = 'Windows 11''de GlobalTimerResolutionRequests = 1 yapar; 0.5 ms / 1 ms yüksek zamanlayıcı çözünürlüğünün sistem genelinde tutarlı uygulanmasını sağlar. Windows 10''da otomatik atlanır; yeniden başlatma ister.'
        Ogeler = @( $OzelWin11Timer ) },
@@ -496,7 +484,7 @@ $Gruplar = @(
 # Arayuz icin kategoriler ve rozetler (siralari sabit)
 $Kategoriler = @(
     @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'derintelemetri', 'tarayici', 'uygulamatelemetri', 'donanimtelemetri', 'servis', 'gorev', 'tanilama', 'uwparkaplan') }
-    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'hagskapali', 'guc', 'usbaygitguc', 'nvmeguc', 'usb3lpm', 'ahcilpm', 'tcp', 'gpumsi', 'audiomsi', 'nvmemsi', 'usbmsi', 'irqgpu', 'irqusb', 'irqag', 'gameinput', 'gamebarwriter', 'defenderoyun', 'fso', 'mpodisable', 'cs2cfg', 'speedshiftepp', 'perfboost', 'heteropolicy', 'coreparking', 'powerthrottling', 'win11timer', 'win11flip') }
+    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'hagskapali', 'guc', 'usbaygitguc', 'nvmeguc', 'usb3lpm', 'ahcilpm', 'gpumsi', 'audiomsi', 'nvmemsi', 'usbmsi', 'irqgpu', 'irqusb', 'irqag', 'gameinput', 'gamebarwriter', 'defenderoyun', 'fso', 'cs2cfg', 'speedshiftepp', 'perfboost', 'heteropolicy', 'coreparking', 'win11timer', 'win11flip') }
     @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'agrss', 'agrsc', 'afdudp', 'nagle', 'cs2qos', 'netthrottling', 'dns') }
     @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki', 'acilis', 'sysmain', 'wsearch', 'hibernation', 'noreboot') }
     @{ Ad = 'İleri ve tercihler'; Idler = @('gorunum', 'ileri') }
@@ -529,7 +517,6 @@ function Al-Rozet([string]$Id) {
         'nvmeguc'         { return 'tercih' }
         'usb3lpm'         { return 'tercih' }
         'defenderoyun'    { return 'tercih' }
-        'mpodisable'      { return 'tercih' }
         'sysmain'         { return 'tercih' }
         'wsearch'         { return 'tercih' }
         'hibernation'     { return 'tercih' }
@@ -542,7 +529,6 @@ function Al-Rozet([string]$Id) {
         'cs2cfg'          { return 'tercih' }
         'speedshiftepp'   { return 'tercih' }
         'coreparking'     { return 'tercih' }
-        'powerthrottling' { return 'tercih' }
         'win11timer'      { return 'tercih' }
         'win11flip'       { return 'tercih' }
         'dns'             { return 'tercih' }

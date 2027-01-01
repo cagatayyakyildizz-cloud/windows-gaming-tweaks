@@ -7,7 +7,7 @@ Windows 10/11 için oyun, gizlilik ve düşük gecikme ayarlarını tek tıkla u
 Kod tabanı bakım ve test kolaylığı için 4 modüle bölünmüştür:
 - `OyunAyarlari.ps1` — İnce giriş noktası (Win32 P/Invoke + CLI/GUI başlatıcı)
 - `src\Motor.ps1` — Çekirdek kontrol/uygulama/yedekleme/geri alma motoru, hibrit Intel P-Core / AMD X3D / Laptop / Win11 / NVMe donanım korumaları
-- `src\Gruplar.ps1` — 60 ayar kartı (tüm ileri gecikme, güç, MSI, 2025–2026 tarayıcı gizliliği ve servis ayarları tekil kartlar halinde), 5 kategori ve rozet tanımları
+- `src\Gruplar.ps1` — 57 ayar kartı (tüm ileri gecikme, güç, MSI, 2025–2026 tarayıcı gizliliği ve servis ayarları tekil kartlar halinde), 5 kategori ve rozet tanımları
 - `src\Araclar.ps1` — 11 noktalı Sistem & Gecikme Sağlık Denetimi, Disk Alanı Röntgeni, DNS Hız Testi (+GoodbyeDPI), Ping & Jitter ölçümü ve bakım araçları
 - `src\Arayuz.ps1` — Esports / Gaming HUD WPF arayüzü (özel başlık çubuğu, 4 canlı neon tema, **Kart / Kompakt Liste** görünümü, arama/filtreleme, akıllı yedek geçmişi, yeniden başlatma bandı)
 
@@ -86,7 +86,6 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-V3.ps1
 | Oturum açıkken zorla yeniden başlatma engeli (`NoAutoRebootWithLoggedOnUsers = 1`) — tekil kart | ☐ |
 | Windows Defender oyun klasörleri tarama dışı (Steam/Epic/Riot; Defender kapatılmaz) — tekil kart | ☐ |
 | Tam ekran optimizasyonları kapalı (`Global FSO`) — tekil kart, ölçülmemiş | ☐ |
-| MPO devre dışı (`OverlayTestMode = 5` — çift monitör / Alt-Tab takılma düzeltmesi) — tekil kart | ☐ |
 | Ağ hız sınırı kapalı (`NetworkThrottlingIndex = 0xFFFFFFFF`) — tekil kart, ölçülmemiş | ☐ |
 | `SysMain` (Superfetch) kapalı — tekil kart | ☐ |
 | Windows Arama indeksleme (`WSearch`) kapalı — tekil kart | ☐ |
@@ -108,12 +107,10 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-V3.ps1
 | `cs2.exe` CFG kapalı (Control Flow Guard) — tekil kart | ☐ |
 | Intel Speed Shift tepki önceliği (`PERFEPP = 0`) — tekil kart | ☐ |
 | CPU çekirdek park etme kapalı (Core Parking, X3D korumalı) — tekil kart | ☐ |
-| Windows güç kısması kapalı (`PowerThrottlingOff = 1`, masaüstü) — tekil kart | ☐ |
 | Win11 genel zamanlayıcı hassasiyeti (`GlobalTimerResolutionRequests = 1`) — tekil kart | ☐ |
 | Win11 Flip Model & VRR optimizasyonu (`SwapEffectUpgradeEnable` + `VRROptimizeEnable`) — tekil kart | ☐ |
 | DNS: Cloudflare 1.1.1.1 | ☐ |
 | Windows Update sürücü değiştirmesin | ☐ |
-| TCP Auto-Tuning kapalı (düşük gecikme) | ☐ |
 | SSD haftalık TRIM (Otomatik Bakım kapalıysa TRIM hiç çalışmaz) | Otomatik Bakım kapalıysa ✅ |
 | Ek gizlilik ve güvenlik (WPBT, otomatik oynatma, Uzak Yardım, Copilot, konum, eşitleme...) | ✅ |
 | Tarayıcı gizliliği (Edge, Chrome, Brave politikaları; arka plan modu kapalı) | ✅ |

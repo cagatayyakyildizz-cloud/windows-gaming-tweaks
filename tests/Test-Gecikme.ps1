@@ -10,7 +10,7 @@ function Grup($Id) { $Gruplar | Where-Object Id -eq $Id }
 function Kategori-Idleri($Ad) { ($Kategoriler | Where-Object Ad -eq $Ad).Idler }
 
 # --- 1. Tekil kartlarin varligi, varsayilanlar, kategoriler, rozetler, anahtarlar
-$oyunKartlari = @('irqgpu', 'irqusb', 'irqag', 'cs2cfg', 'speedshiftepp', 'coreparking', 'powerthrottling', 'win11timer', 'win11flip')
+$oyunKartlari = @('irqgpu', 'irqusb', 'irqag', 'cs2cfg', 'speedshiftepp', 'coreparking', 'win11timer', 'win11flip')
 $agKartlari   = @('agrss', 'agrsc', 'afdudp', 'nagle', 'cs2qos')
 foreach ($id in ($oyunKartlari + $agKartlari)) {
     $g = Grup $id
@@ -22,7 +22,7 @@ foreach ($id in $oyunKartlari) { Dogrula ((Kategori-Idleri 'Oyun ve gecikme') -c
 foreach ($id in $agKartlari)   { Dogrula ((Kategori-Idleri 'Ağ') -contains $id) "$id kategorisi Ağ olmalı" }
 foreach ($id in 'irqgpu','irqusb','irqag') { Dogrula ((Al-Rozet $id) -eq 'riskli') "$id rozeti riskli olmalı" }
 foreach ($id in 'afdudp','nagle','cs2qos') { Dogrula ((Al-Rozet $id) -eq 'ölçülmemiş') "$id rozeti ölçülmemiş olmalı" }
-foreach ($id in 'agrss','agrsc','cs2cfg','speedshiftepp','coreparking','powerthrottling','win11timer','win11flip') {
+foreach ($id in 'agrss','agrsc','cs2cfg','speedshiftepp','coreparking','win11timer','win11flip') {
     Dogrula ((Al-Rozet $id) -eq 'tercih') "$id rozeti tercih olmalı"
 }
 Dogrula ((@((Grup 'irqgpu').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|IrqGpu') 'irqgpu anahtarı'
@@ -33,7 +33,6 @@ Dogrula ((@((Grup 'agrsc').Ogeler  | ForEach-Object { Oge-Anahtari $_ }) -join '
 Dogrula ((@((Grup 'cs2cfg').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|Cs2CfgKapali') 'cs2cfg anahtarı'
 Dogrula ((@((Grup 'speedshiftepp').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|SpeedShiftEpp') 'speedshiftepp anahtarı'
 Dogrula ((@((Grup 'coreparking').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|CoreParkingKapali') 'coreparking anahtarı'
-Dogrula ((@((Grup 'powerthrottling').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|GucKismasiKapali') 'powerthrottling anahtarı'
 Dogrula ((@((Grup 'win11timer').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|Win11GlobalTimerRes') 'win11timer anahtarı'
 Dogrula ((@((Grup 'win11flip').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|Win11FlipVrr') 'win11flip anahtarı'
 Dogrula ((@((Grup 'nagle').Ogeler | ForEach-Object { Oge-Anahtari $_ }) -join ',') -ceq 'Ozel|NagleKapali') 'nagle anahtarı'
