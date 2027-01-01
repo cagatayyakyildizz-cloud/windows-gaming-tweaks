@@ -179,7 +179,7 @@ $Gruplar = @(
        ) },
 
     @{ Id = 'tarayici'; Varsayilan = $true; Ad = 'Tarayıcı gizliliği (Edge, Chrome, Brave)'
-       Aciklama = 'Politika ile: Edge''in tanılama verisi, kişiselleştirme raporlama, öneriler, alışveriş asistanı, Rewards, koleksiyonlar, arka planda çalışma ve açılışta ön yükleme kapatılır. Chrome''un kullanım istatistikleri, geri bildirim, genişletilmiş Güvenli Tarama raporlaması ve pencere kapanınca arka planda çalışması kapatılır (Brave için de). Brave''in Rewards, Wallet, VPN, Leo AI, haberler, Talk, Tor ve kullanım istatistikleri (Stats Ping, P3A) kapatılır. Standart Güvenli Tarama koruması açık kalır. Tarayıcı kurulu değilse politika yine yazılır, zararı yoktur.'
+       Aciklama = 'Politika ile: Edge''in tanılama verisi, öneriler, alışveriş, Rewards, Copilot/Kenar Çubuğu, yeni sekme haber akışı ve arka planda çalışma/ön yükleme kapatılır. Chrome''un kullanım istatistikleri, Privacy Sandbox (reklam konuları/ölçüm), GenAI model eğitim paylaşımı ve arka planda çalışması kapatılır. Brave''in Rewards, Wallet, VPN, Leo AI, haberler, Talk, Tor, Stats Ping ve P3A kapatılır. Standart Güvenli Tarama koruması açık kalır.'
        Ogeler = @(
         (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'DiagnosticData' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'PersonalizationReportingEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'ShowRecommendationsEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HideFirstRunExperience' 1),
@@ -190,10 +190,17 @@ $Gruplar = @(
         (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'EdgeAssetDeliveryServiceEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'WalletDonationEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'DefaultBrowserSettingsCampaignEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HubsSidebarEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'NewTabPageContentEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'CopilotCDPPageContext' 0), (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'Microsoft365CopilotChatIconEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SpotlightExperiencesAndRecommendationsEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'MetricsReportingEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'DeviceMetricsReportingEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'UserFeedbackAllowed' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ChromeCleanupReportingEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ChromeCleanupEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'SafeBrowsingExtendedReportingEnabled' 0),
-        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BackgroundModeEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BackgroundModeEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BackgroundModeEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'PrivacySandboxPromptEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'PrivacySandboxAdTopicsEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'PrivacySandboxSiteEnabledAdsEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'PrivacySandboxAdMeasurementEnabled' 0),
+        (Rk 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'GenAiDefaultSettings' 1),
+        (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BackgroundModeEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveRewardsDisabled' 1), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveWalletDisabled' 1),
         (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveVPNDisabled' 1), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveAIChatEnabled' 0),
         (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveStatsPingEnabled' 0), (Rk 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveNewsDisabled' 1),
@@ -307,11 +314,16 @@ $Gruplar = @(
        ) },
 
     @{ Id = 'tanilama'; Varsayilan = $false; Ad = 'Tanılama servisleri ve sensörler (yan etkili)'
-       Aciklama = 'Tanılama ilkesi servisleri (DPS, WdiServiceHost, WdiSystemHost) ve Program Uyumluluk Yardımcısı (PcaSvc) kapatılır, sensörler politika ile kapatılır. Yan etkileri: Windows''un yerleşik sorun gidericileri (ör. Ağ Sorun Gidericisi) çalışmaz, çok eski bazı oyunların uyumluluk katmanı etkilenebilir, laptop / tablette ekran döndürme ve ortam ışığı sensörü kapanır.'
+       Aciklama = 'Tanılama ilkesi servisleri (DPS, WdiServiceHost, WdiSystemHost, diagsvc), WdiContextLog oturumu ve Program Uyumluluk Yardımcısı (PcaSvc) kapatılır, sensörler politika ile kapatılır. Yan etkileri: Windows''un yerleşik sorun gidericileri (ör. Ağ Sorun Gidericisi) çalışmaz, çok eski bazı oyunların uyumluluk katmanı etkilenebilir, laptop / tablette ekran döndürme ve ortam ışığı sensörü kapanır.'
        Ogeler = @(
-        (Sk 'DPS' 4), (Sk 'WdiServiceHost' 4), (Sk 'WdiSystemHost' 4), (Sk 'PcaSvc' 4),
+        (Sk 'DPS' 4), (Sk 'WdiServiceHost' 4), (Sk 'WdiSystemHost' 4), (Sk 'diagsvc' 4), (Sk 'PcaSvc' 4),
+        (Rk 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\WdiContextLog' 'Start' 0 'DWord' 'WdiContextLog ETW oturumu kapalı'),
         (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors' 'DisableSensors' 1)
        ) },
+
+    @{ Id = 'uwparkaplan'; Varsayilan = $false; Ad = 'UWP arka plan uygulamaları kapalı'
+       Aciklama = 'Windows Store (UWP) uygulamalarının (Hava Durumu, Fotoğraflar, Haberler vb.) sen açmadan arka planda sessizce CPU/RAM kullanmasını kapatır (GlobalUserDisabled = 1). Normal masaüstü oyunları ve programları etkilenmez.'
+       Ogeler = @( (Rk 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications' 'GlobalUserDisabled' 1 'DWord' 'UWP arka plan uygulamaları kapalı') ) },
 
     @{ Id = 'donanimtelemetri'; Varsayilan = $true; Ad = 'Donanım sürücüsü telemetrisi (AMD, Intel)'
        Aciklama = 'AMD yazılımı kuruluysa AMD kullanım verisi toplama kapatılır. Intel kullanım raporu ve analiz servisleri (IntelSURService, IntelAnalyticsService) ve Intel telemetri görevleri kapatılır. Bu donanım / yazılım yoksa hiçbir şey yapılmaz. Sürücülere, FreeSync''e veya kontrol panellerine dokunulmaz.'
@@ -416,6 +428,34 @@ $Gruplar = @(
        Aciklama = 'Hazırda bekletmeyi kapatır ve hiberfil.sys dosyasını siler (6-16 GB SSD alanı açar, Hızlı Başlangıç''ı kökten kapatır). Dizüstünde Hazırda Beklet kullanıyorsan uygulama.'
        Ogeler = @( $OzelHibernation ) },
 
+    @{ Id = 'noreboot'; Varsayilan = $false; Ad = 'Oturum açıkken zorla yeniden başlatma engeli'
+       Aciklama = 'Windows Update güncellemeleri indirse bile oturum açıkken / oyun ortasındayken bilgisayarı kendiliğinden zorla yeniden başlatmasını engeller (NoAutoRebootWithLoggedOnUsers = 1).'
+       Ogeler = @( (Rk 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' 'NoAutoRebootWithLoggedOnUsers' 1 'DWord' 'Oturum açıkken otomatik yeniden başlatma kapalı') ) },
+
+    @{ Id = 'usbaygitguc'; Varsayilan = $false; Ad = 'USB aygıt düzeyi güç yönetimi kapalı'
+       Aciklama = 'Enum\USB kayıtlarındaki tüm USB aygıtlarının (kablosuz fare alıcısı, klavye, USB kulaklık/DAC) EnhancedPowerManagementEnabled ve SelectiveSuspendEnabled değerlerini 0 yapar. Kısa boşluklarda port uyanma takılmalarını keser. Yeniden başlatma ister.'
+       Ogeler = @( $OzelUsbAygitGuc ) },
+
+    @{ Id = 'heteropolicy'; Varsayilan = $false; Ad = 'Hibrit Intel P-Core zamanlama politikası'
+       Aciklama = '12-14. nesil hibrit (P+E çekirdekli) Intel işlemcilerde oyun ve ağır iş parçacıklarını performans çekirdeklerine (P-Core) yönlendirir (HeteroPolicy = 3, AC). Hibrit olmayan işlemcilerde otomatik atlanır.'
+       Ogeler = @( $OzelHeteroPolicy ) },
+
+    @{ Id = 'perfboost'; Varsayilan = $false; Ad = 'İşlemci Turbo Boost modu Agresif (AC)'
+       Aciklama = 'Aktif güç planında CPU Turbo Boost tepkisini fişe takılıyken Agresif (PERFBOOSTMODE = 2) yapar; Dengeli/OEM planlardaki frekans yükselme gecikmesini kaldırır.'
+       Ogeler = @( $OzelPerfBoost ) },
+
+    @{ Id = 'nvmemsi'; Varsayilan = $false; Ad = 'NVMe depolama denetleyicisi MSI modu'
+       Aciklama = 'PCIe NVMe depolama denetleyicisinde sürücü destekliyorsa MSI modunu (MSISupported = 1) etkinleştirir; paylaşımlı kesme hattı darboğazını kaldırır. Yeniden başlatma ister.'
+       Ogeler = @( $OzelNvmeMsi ) },
+
+    @{ Id = 'usbmsi'; Varsayilan = $false; Ad = 'USB 3.1 xHCI denetleyicisi MSI modu'
+       Aciklama = 'USB 3.1 xHCI ana denetleyicisinde sürücü destekliyorsa MSI modunu (MSISupported = 1) etkinleştirir; yüksek tarama hızlı (1000 Hz+) fare kesmelerinde DPC gecikmesini azaltır. Yeniden başlatma ister.'
+       Ogeler = @( $OzelUsbMsi ) },
+
+    @{ Id = 'ahcilpm'; Varsayilan = $false; Ad = 'AHCI SATA bağlantı güç yönetimi kapalı (AC)'
+       Aciklama = 'SATA SSD/HDD bulunan bilgisayarlarda AHCI Link Power Management (HIPM/DIPM) ayarını fişe takılıyken Active (0) yapar; SATA diskten yükleme sırasındaki uyanma takılmalarını önler.'
+       Ogeler = @( $OzelAhciLpm ) },
+
     @{ Id = 'irqgpu'; Varsayilan = $false; Ad = 'Ekran kartı IRQ Pinning (özel P-Core)'
        Aciklama = 'Ekran kartı donanım kesmelerini Core 0''dan ayırıp ayrı bir fiziksel P-Core çekirdeğine Yüksek (High) öncelikle sabitler. Hibrit Intel 12-14. nesilde E-Core''a düşmez; 8 P-Core izleğinden az işlemcide atlanır. Yeniden başlatma ister, DDU sonrası sıfırlanabilir.'
        Ogeler = @( $OzelIrqGpu ) },
@@ -455,10 +495,10 @@ $Gruplar = @(
 
 # Arayuz icin kategoriler ve rozetler (siralari sabit)
 $Kategoriler = @(
-    @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'derintelemetri', 'tarayici', 'uygulamatelemetri', 'donanimtelemetri', 'servis', 'gorev', 'tanilama') }
-    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'hagskapali', 'guc', 'nvmeguc', 'usb3lpm', 'tcp', 'gpumsi', 'audiomsi', 'irqgpu', 'irqusb', 'irqag', 'gameinput', 'gamebarwriter', 'defenderoyun', 'fso', 'mpodisable', 'cs2cfg', 'speedshiftepp', 'coreparking', 'powerthrottling', 'win11timer', 'win11flip') }
+    @{ Ad = 'Gizlilik';           Idler = @('gizlilik', 'ekgizlilik', 'derintelemetri', 'tarayici', 'uygulamatelemetri', 'donanimtelemetri', 'servis', 'gorev', 'tanilama', 'uwparkaplan') }
+    @{ Ad = 'Oyun ve gecikme';    Idler = @('oyun', 'hagskapali', 'guc', 'usbaygitguc', 'nvmeguc', 'usb3lpm', 'ahcilpm', 'tcp', 'gpumsi', 'audiomsi', 'nvmemsi', 'usbmsi', 'irqgpu', 'irqusb', 'irqag', 'gameinput', 'gamebarwriter', 'defenderoyun', 'fso', 'mpodisable', 'cs2cfg', 'speedshiftepp', 'perfboost', 'heteropolicy', 'coreparking', 'powerthrottling', 'win11timer', 'win11flip') }
     @{ Ad = 'Ağ';                 Idler = @('ag', 'agkarti', 'agrss', 'agrsc', 'afdudp', 'nagle', 'cs2qos', 'netthrottling', 'dns') }
-    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki', 'acilis', 'sysmain', 'wsearch', 'hibernation') }
+    @{ Ad = 'Sistem';             Idler = @('guvenlik', 'surucu', 'trim', 'ntfs', 'kullanim', 'sistemtepki', 'acilis', 'sysmain', 'wsearch', 'hibernation', 'noreboot') }
     @{ Ad = 'İleri ve tercihler'; Idler = @('gorunum', 'ileri') }
 )
 
@@ -476,6 +516,14 @@ function Al-Rozet([string]$Id) {
         'cs2qos'          { return 'ölçülmemiş' }
         'hagskapali'      { return 'tercih' }
         'audiomsi'        { return 'tercih' }
+        'nvmemsi'         { return 'tercih' }
+        'usbmsi'          { return 'tercih' }
+        'usbaygitguc'     { return 'tercih' }
+        'heteropolicy'    { return 'tercih' }
+        'perfboost'       { return 'tercih' }
+        'ahcilpm'         { return 'tercih' }
+        'uwparkaplan'     { return 'tercih' }
+        'noreboot'        { return 'tercih' }
         'gameinput'       { return 'tercih' }
         'gamebarwriter'   { return 'tercih' }
         'nvmeguc'         { return 'tercih' }

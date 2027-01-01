@@ -1,5 +1,5 @@
 ﻿# =====================================================================
-#  Oyun & Gizlilik Ayarlari (v3.1) - tek tikla uygula / kontrol et / geri al
+#  Oyun & Gizlilik Ayarlari (v3.2) - tek tikla uygula / kontrol et / geri al
 #  Baslat.cmd ile acilir (yonetici olarak). Windows 10 / 11.
 #  Her "Uygula" oncesi degisecek her degerin eski hali Yedekler\ klasorune
 #  JSON olarak kaydedilir; "Geri Al" bu yedekten birebir geri yukler.
@@ -12,7 +12,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$script:Surum = '3.1'
+$script:Surum = '3.2'
 $Kok = Split-Path -Parent $MyInvocation.MyCommand.Path
 $YedekKlasoru = Join-Path $Kok 'Yedekler'
 $ScriptYolu = $MyInvocation.MyCommand.Path

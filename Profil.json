@@ -1,6 +1,6 @@
 ﻿{
-    "Surum":  "3.1",
-    "Tarih":  "2027-01-01 04:02",
+    "Surum":  "3.2",
+    "Tarih":  "2027-01-01 21:51",
     "Bilgisayar":  "DESKTOP-2POJ38I",
     "Ogeler":  [
                    {
@@ -250,6 +250,10 @@
                    {
                        "Grup":  "gorev",
                        "Anahtar":  "Gorev|\\Microsoft\\Windows\\Flighting\\OneSettings\\|RefreshCache"
+                   },
+                   {
+                       "Grup":  "gorev",
+                       "Anahtar":  "Gorev|\\Microsoft\\Office\\|Office Performance Monitor"
                    },
                    {
                        "Grup":  "gorev",
@@ -566,6 +570,26 @@
                    {
                        "Grup":  "tarayici",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|BackgroundModeEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|PrivacySandboxPromptEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|PrivacySandboxAdTopicsEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|PrivacySandboxSiteEnabledAdsEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|PrivacySandboxAdMeasurementEnabled"
+                   },
+                   {
+                       "Grup":  "tarayici",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Google\\Chrome|GenAiDefaultSettings"
                    },
                    {
                        "Grup":  "tarayici",
@@ -985,11 +1009,23 @@
                    },
                    {
                        "Grup":  "tanilama",
+                       "Anahtar":  "Servis|diagsvc"
+                   },
+                   {
+                       "Grup":  "tanilama",
                        "Anahtar":  "Servis|PcaSvc"
                    },
                    {
                        "Grup":  "tanilama",
+                       "Anahtar":  "Reg|HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\WdiContextLog|Start"
+                   },
+                   {
+                       "Grup":  "tanilama",
                        "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors|DisableSensors"
+                   },
+                   {
+                       "Grup":  "uwparkaplan",
+                       "Anahtar":  "Reg|HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications|GlobalUserDisabled"
                    },
                    {
                        "Grup":  "uygulamatelemetri",
@@ -1018,6 +1054,10 @@
                    {
                        "Grup":  "uygulamatelemetri",
                        "Anahtar":  "Reg|HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Common\\Feedback|IncludeScreenshot"
+                   },
+                   {
+                       "Grup":  "uygulamatelemetri",
+                       "Anahtar":  "Gorev|\\Microsoft\\Office\\|Office Background Push Maintenance"
                    },
                    {
                        "Grup":  "sistemtepki",
@@ -1138,6 +1178,30 @@
                    {
                        "Grup":  "hibernation",
                        "Anahtar":  "Ozel|HazirdaBekletmeKapali"
+                   },
+                   {
+                       "Grup":  "noreboot",
+                       "Anahtar":  "Reg|HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU|NoAutoRebootWithLoggedOnUsers"
+                   },
+                   {
+                       "Grup":  "usbaygitguc",
+                       "Anahtar":  "Ozel|UsbAygitGuc"
+                   },
+                   {
+                       "Grup":  "perfboost",
+                       "Anahtar":  "Ozel|IslemciTurboAgresif"
+                   },
+                   {
+                       "Grup":  "nvmemsi",
+                       "Anahtar":  "Ozel|NvmeMsi"
+                   },
+                   {
+                       "Grup":  "usbmsi",
+                       "Anahtar":  "Ozel|UsbXhciMsi"
+                   },
+                   {
+                       "Grup":  "ahcilpm",
+                       "Anahtar":  "Ozel|AhciLpmKapali"
                    },
                    {
                        "Grup":  "irqgpu",

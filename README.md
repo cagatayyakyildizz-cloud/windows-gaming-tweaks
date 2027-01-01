@@ -1,15 +1,15 @@
-# windows-gaming-tweaks (v3.1)
+# windows-gaming-tweaks (v3.2)
 
 Windows 10/11 için oyun, gizlilik ve düşük gecikme ayarlarını tek tıkla uygulayan, kontrol eden, sistem darboğazlarını tarayan ve yedekten birebir geri alan masaüstü aracı.
 
-## Mimari (v3.1)
+## Mimari (v3.2)
 
 Kod tabanı bakım ve test kolaylığı için 4 modüle bölünmüştür:
 - `OyunAyarlari.ps1` — İnce giriş noktası (Win32 P/Invoke + CLI/GUI başlatıcı)
 - `src\Motor.ps1` — Çekirdek kontrol/uygulama/yedekleme/geri alma motoru, hibrit Intel P-Core / AMD X3D / Laptop / Win11 / NVMe donanım korumaları
-- `src\Gruplar.ps1` — 52 ayar kartı (tüm ileri gecikme, güç, MSI ve servis ayarları tekil kartlar halinde), 5 kategori ve rozet tanımları
-- `src\Araclar.ps1` — 11 noktalı Sistem & Gecikme Sağlık Denetimi, DNS Hız Testi (+GoodbyeDPI), Ping & Jitter ölçümü ve bakım araçları
-- `src\Arayuz.ps1` — Esports / Gaming HUD WPF arayüzü (özel başlık çubuğu, 4 canlı neon tema, sol durum şeritli ve vektör ikonlu kartlar, arama/filtreleme, akıllı yedek geçmişi, yeniden başlatma bandı)
+- `src\Gruplar.ps1` — 60 ayar kartı (tüm ileri gecikme, güç, MSI, 2025–2026 tarayıcı gizliliği ve servis ayarları tekil kartlar halinde), 5 kategori ve rozet tanımları
+- `src\Araclar.ps1` — 11 noktalı Sistem & Gecikme Sağlık Denetimi, Disk Alanı Röntgeni, DNS Hız Testi (+GoodbyeDPI), Ping & Jitter ölçümü ve bakım araçları
+- `src\Arayuz.ps1` — Esports / Gaming HUD WPF arayüzü (özel başlık çubuğu, 4 canlı neon tema, **Kart / Kompakt Liste** görünümü, arama/filtreleme, akıllı yedek geçmişi, yeniden başlatma bandı)
 
 ## Kullanım
 
@@ -32,6 +32,7 @@ Sol menüdeki **⚙ Araçlar** sayfası:
 - **Sistem & gecikme sağlık denetimi (11 nokta, salt okunur):** Monitör Hz ve Blur Busters VRR FPS tavanı, GPU PCIe link genişliği & Resizable BAR, RAM çift kanal/frekans, SSD doluluk & SMART, CPU topolojisi/güç planı/zamanlayıcı hassasiyeti (`NtQueryTimerResolution`), ağ RSC/IRQ durumu, son 7 günlük WHEA/TDR/mavi ekran olayları, **PCI MSI modu (GPU/NVMe/USB/Ağ/HD Audio)**, **çift `GameInput` & SSD `SysMain` denetimi**, **sanal bellek (Pagefile)** ve **Bellek Bütünlüğü (HVCI)** bilgisi.
 - **DNS hız testi (+GoodbyeDPI):** Sunucuların gecikmesini ölçer, en hızlısını önerir ve tek tıkla uygular (yedekli). GoodbyeDPI aktifse kendi portlarından (UDP araya girilmişse TCP üzerinden) ölçer.
 - **Ping & Jitter kararlılık testi:** Cloudflare (`1.1.1.1`) ve Google (`8.8.8.8`) sunucularına 15'er ICMP paketi gönderip Min/Ort/Maks ms, Jitter ve paket kaybını ölçer.
+- **Disk alanı röntgeni (salt okunur):** Sistem diskindeki temizlenebilir önbellekleri (Temp, Windows Update, Shader Cache, NVIDIA paket artıkları, CrashDumps) ve en çok yer kaplayan ilk 8 büyük klasörü GB/MB olarak analiz eder.
 - **Bakım işlemleri:** Sistem dosyası onarımı (DISM + SFC), performans sayacı ve WMI onarımı, saat eşitleme, geçici dosya temizliği, **Shader önbelleği temizliği** (DirectX `D3DSCache`, NVIDIA `DXCache`/`GLCache`, AMD `DxCache`/`GLCache`) ve DNS önbelleği temizliği.
 
 ### Pencere
@@ -75,6 +76,14 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-V3.ps1
 | `GameBarPresenceWriter` kapalı (`ActivationType = 0`) — tekil kart | ☐ |
 | NVMe uyku geçiş toleransı `0 ms` (Primary/Secondary `StorNVMe` Latency Tolerance, AC) — tekil kart | ☐ |
 | USB 3 bağlantı güç yönetimi (`LPM`) kapalı (AC) — tekil kart | ☐ |
+| USB aygıt düzeyi güç yönetimi (`EnhancedPowerManagementEnabled` / `SelectiveSuspendEnabled = 0`) — tekil kart | ☐ |
+| NVMe depolama denetleyicisi MSI modu (`MSISupported = 1`) — tekil kart | ☐ |
+| USB 3.1 xHCI denetleyicisi MSI modu (`MSISupported = 1`) — tekil kart | ☐ |
+| AHCI SATA bağlantı güç yönetimi kapalı (`HIPM/DIPM = Active`, AC) — tekil kart | ☐ |
+| İşlemci Turbo Boost modu Agresif (`PERFBOOSTMODE = 2`, AC) — tekil kart | ☐ |
+| Hibrit Intel (12–14. nesil) P-Core zamanlama politikası (`HeteroPolicy = 3`, AC) — tekil kart | ☐ |
+| UWP arka plan uygulamaları kapalı (`GlobalUserDisabled = 1`) — tekil kart | ☐ |
+| Oturum açıkken zorla yeniden başlatma engeli (`NoAutoRebootWithLoggedOnUsers = 1`) — tekil kart | ☐ |
 | Windows Defender oyun klasörleri tarama dışı (Steam/Epic/Riot; Defender kapatılmaz) — tekil kart | ☐ |
 | Tam ekran optimizasyonları kapalı (`Global FSO`) — tekil kart, ölçülmemiş | ☐ |
 | MPO devre dışı (`OverlayTestMode = 5` — çift monitör / Alt-Tab takılma düzeltmesi) — tekil kart | ☐ |

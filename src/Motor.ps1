@@ -532,15 +532,18 @@ $OzelPcie = @{
     }
 }
 
-$IslemciGrup    = '54533251-82be-4824-96c1-47b60b740d00'
-$MinIslemciAyar = '893dee8e-2bef-41e0-89c6-b55d0929964c'
-$CoreParkAyar   = '0cc5b647-c1df-4637-891a-dec35c318583'
-$EppAyar        = '36687f9e-e3a5-4dbf-b1dc-15eb381c6863'
-$DiskGrup       = '0012ee47-9041-4b5d-9b77-535fba8b1442'
-$DiskUykuAyar   = '6738e2c4-e8a5-4a42-b16a-e040e769756e'
-$NvmePriLatAyar = 'fc95af4d-40e7-4b6d-835a-56d131dbc80e'
-$NvmeSecLatAyar = 'dbc9e238-6de9-49e3-92cd-8c2b4946b472'
-$Usb3LpmAyar    = 'd4e98f31-5ffe-4ce1-be31-1b38b384c009'
+$IslemciGrup      = '54533251-82be-4824-96c1-47b60b740d00'
+$MinIslemciAyar   = '893dee8e-2bef-41e0-89c6-b55d0929964c'
+$CoreParkAyar     = '0cc5b647-c1df-4637-891a-dec35c318583'
+$EppAyar          = '36687f9e-e3a5-4dbf-b1dc-15eb381c6863'
+$PerfBoostAyar    = 'be337238-0d82-4146-a960-4f3749d470c7'
+$HeteroPolicyAyar = '7f2f5cfa-f10c-4823-b5e1-e93ae85f46b5'
+$DiskGrup         = '0012ee47-9041-4b5d-9b77-535fba8b1442'
+$DiskUykuAyar     = '6738e2c4-e8a5-4a42-b16a-e040e769756e'
+$NvmePriLatAyar   = 'fc95af4d-40e7-4b6d-835a-56d131dbc80e'
+$NvmeSecLatAyar   = 'dbc9e238-6de9-49e3-92cd-8c2b4946b472'
+$AhciLpmAyar      = '0b2d69d7-a2a1-449c-9680-f91c70521c60'
+$Usb3LpmAyar      = 'd4e98f31-5ffe-4ce1-be31-1b38b384c009'
 
 $OzelMinIslemci = @{
     Tur = 'Ozel'; Kimlik = 'MinIslemciDurumu'; Etiket = 'Minimum işlemci durumu %100 (AC)'
@@ -648,6 +651,143 @@ $OzelUsb3Lpm = @{
         powercfg /setacvalueindex SCHEME_CURRENT $UsbGrup $Usb3LpmAyar 0 | Out-Null
         powercfg /setactive SCHEME_CURRENT | Out-Null
         return $true
+    }
+}
+
+# USB aygit duzeyi guc yonetimi (Enum\USB\...\Device Parameters: EnhancedPowerManagementEnabled / SelectiveSuspendEnabled)
+function UsbAygitGuc-Hedefler {
+    $liste = New-Object System.Collections.ArrayList
+    foreach ($k in @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Enum\USB' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -eq 'Device Parameters' })) {
+        $yol = $k.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::', 'Registry::'
+        $pr = Get-ItemProperty -LiteralPath $yol -ErrorAction SilentlyContinue
+        if (-not $pr) { continue }
+        if ($null -ne $pr.EnhancedPowerManagementEnabled -and $pr.EnhancedPowerManagementEnabled -is [int]) {
+            [void]$liste.Add([pscustomobject]@{ Yol = $yol; Ad = 'EnhancedPowerManagementEnabled'; Deger = [int]$pr.EnhancedPowerManagementEnabled })
+        }
+        if ($null -ne $pr.SelectiveSuspendEnabled -and $pr.SelectiveSuspendEnabled -is [int]) {
+            [void]$liste.Add([pscustomobject]@{ Yol = $yol; Ad = 'SelectiveSuspendEnabled'; Deger = [int]$pr.SelectiveSuspendEnabled })
+        }
+    }
+    return @($liste.ToArray())
+}
+$OzelUsbAygitGuc = @{
+    Tur = 'Ozel'; Kimlik = 'UsbAygitGuc'; Etiket = 'USB aygıt düzeyi güç yönetimi (EnhancedPower / SelectiveSuspend) kapalı'
+    Detay   = { $h = @(UsbAygitGuc-Hedefler); $a = @($h | Where-Object { $_.Deger -ne 0 }).Count; if ($h.Count -gt 0) { if ($a -gt 0) { "$a açık / $($h.Count)" } else { "$($h.Count)/$($h.Count) kapalı" } } else { '' } }
+    Kontrol = {
+        $h = @(UsbAygitGuc-Hedefler); if ($h.Count -eq 0) { return $null }
+        return (@($h | Where-Object { $_.Deger -ne 0 }).Count -eq 0)
+    }
+    Uygula = {
+        param($Yedek)
+        $degisti = $false
+        foreach ($x in @(UsbAygitGuc-Hedefler | Where-Object { $_.Deger -ne 0 })) {
+            if (Uygula-Reg (Rk $x.Yol $x.Ad 0) $Yedek) { $degisti = $true }
+        }
+        return $degisti
+    }
+}
+
+# Hibrit Intel (12-14. nesil) P-Core zamanlama politikasi (hibrit olmayan islemcide $null)
+$OzelHeteroPolicy = @{
+    Tur = 'Ozel'; Kimlik = 'HibritHeteroPolicy'; Etiket = 'Hibrit Intel P-Core öncelik politikası (HeteroPolicy = 3, AC)'
+    Kontrol = {
+        if (-not (Al-IslemciTopoloji).Hibrit) { return $null }
+        $o = Oku-GizliGucAyari $IslemciGrup $HeteroPolicyAyar
+        if ($null -eq $o) { return $null }
+        return ($o.Deger -eq 3)
+    }
+    Uygula = {
+        param($Yedek)
+        if (-not (Al-IslemciTopoloji).Hibrit) { return $false }
+        $o = Oku-GizliGucAyari $IslemciGrup $HeteroPolicyAyar
+        if ($null -eq $o -or $o.Deger -eq 3) { return $false }
+        $Yedek.Add(@{ Tur = 'GizliGucAyari'; Plan = $o.Plan; Grup = $IslemciGrup; Ayar = $HeteroPolicyAyar; Vardi = $o.Vardi; Deger = $o.Deger }) | Out-Null
+        powercfg /setacvalueindex SCHEME_CURRENT $IslemciGrup $HeteroPolicyAyar 3 | Out-Null
+        powercfg /setactive SCHEME_CURRENT | Out-Null
+        return $true
+    }
+}
+
+# Islemci Turbo Boost Modu Agresif (PERFBOOSTMODE = 2, AC)
+$OzelPerfBoost = @{
+    Tur = 'Ozel'; Kimlik = 'IslemciTurboAgresif'; Etiket = 'İşlemci Turbo Boost modu Agresif (PERFBOOSTMODE = 2, AC)'
+    Kontrol = {
+        $o = Oku-GizliGucAyari $IslemciGrup $PerfBoostAyar
+        if ($null -eq $o) { return $null }
+        return ($o.Deger -eq 2)
+    }
+    Uygula = {
+        param($Yedek)
+        $o = Oku-GizliGucAyari $IslemciGrup $PerfBoostAyar
+        if ($null -eq $o -or $o.Deger -eq 2) { return $false }
+        $Yedek.Add(@{ Tur = 'GizliGucAyari'; Plan = $o.Plan; Grup = $IslemciGrup; Ayar = $PerfBoostAyar; Vardi = $o.Vardi; Deger = $o.Deger }) | Out-Null
+        powercfg /setacvalueindex SCHEME_CURRENT $IslemciGrup $PerfBoostAyar 2 | Out-Null
+        powercfg /setactive SCHEME_CURRENT | Out-Null
+        return $true
+    }
+}
+
+# AHCI SATA Baglanti Guc Yonetimi (HIPM/DIPM = Active / 0, AC)
+$OzelAhciLpm = @{
+    Tur = 'Ozel'; Kimlik = 'AhciLpmKapali'; Etiket = 'AHCI SATA bağlantı güç yönetimi (HIPM/DIPM) kapalı (AC)'
+    Kontrol = {
+        $o = Oku-GizliGucAyari $DiskGrup $AhciLpmAyar
+        if ($null -eq $o) { return $null }
+        return ($o.Deger -eq 0)
+    }
+    Uygula = {
+        param($Yedek)
+        $o = Oku-GizliGucAyari $DiskGrup $AhciLpmAyar
+        if ($null -eq $o -or $o.Deger -eq 0) { return $false }
+        $Yedek.Add(@{ Tur = 'GizliGucAyari'; Plan = $o.Plan; Grup = $DiskGrup; Ayar = $AhciLpmAyar; Vardi = $o.Vardi; Deger = $o.Deger }) | Out-Null
+        powercfg /setacvalueindex SCHEME_CURRENT $DiskGrup $AhciLpmAyar 0 | Out-Null
+        powercfg /setactive SCHEME_CURRENT | Out-Null
+        return $true
+    }
+}
+
+# NVMe ve USB xHCI MSI Modu
+function NvmeMsi-Yollari {
+    Get-PnpDevice -Class SCSIAdapter -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'PCI\*' } | ForEach-Object {
+        $yol = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($_.InstanceId)\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
+        if (Test-Path -LiteralPath $yol) { [pscustomobject]@{ Ad = $_.FriendlyName; Yol = $yol } }
+    }
+}
+$OzelNvmeMsi = @{
+    Tur = 'Ozel'; Kimlik = 'NvmeMsi'; Etiket = 'NVMe depolama denetleyicisi MSI modu (MSISupported = 1)'
+    Kontrol = {
+        $y = @(NvmeMsi-Yollari); if (-not $y) { return $null }
+        return (-not ($y | Where-Object { (Get-ItemProperty -LiteralPath $_.Yol -ErrorAction SilentlyContinue).MSISupported -ne 1 }))
+    }
+    Uygula = {
+        param($Yedek)
+        $d = $false
+        foreach ($g in @(NvmeMsi-Yollari)) {
+            if (Uygula-Reg (Rk $g.Yol 'MSISupported' 1) $Yedek) { Yaz-Log "    $($g.Ad): MSI modu açıldı" 'Gray'; $d = $true }
+        }
+        return $d
+    }
+}
+
+function UsbMsi-Yollari {
+    Get-PnpDevice -Class USB -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'PCI\*' -and $_.FriendlyName -match 'xHCI|eXtensible Host Controller' } | ForEach-Object {
+        $yol = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($_.InstanceId)\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
+        if (Test-Path -LiteralPath $yol) { [pscustomobject]@{ Ad = $_.FriendlyName; Yol = $yol } }
+    }
+}
+$OzelUsbMsi = @{
+    Tur = 'Ozel'; Kimlik = 'UsbXhciMsi'; Etiket = 'USB 3.1 xHCI denetleyicisi MSI modu (MSISupported = 1)'
+    Kontrol = {
+        $y = @(UsbMsi-Yollari); if (-not $y) { return $null }
+        return (-not ($y | Where-Object { (Get-ItemProperty -LiteralPath $_.Yol -ErrorAction SilentlyContinue).MSISupported -ne 1 }))
+    }
+    Uygula = {
+        param($Yedek)
+        $d = $false
+        foreach ($g in @(UsbMsi-Yollari)) {
+            if (Uygula-Reg (Rk $g.Yol 'MSISupported' 1) $Yedek) { Yaz-Log "    $($g.Ad): MSI modu açıldı" 'Gray'; $d = $true }
+        }
+        return $d
     }
 }
 
@@ -1225,7 +1365,7 @@ $OzelAmdKullanim = @{
 # ---------------------------------------------------------------------
 #  Kontrol / Durum / Profil / Yedekleme / Geri Alma
 # ---------------------------------------------------------------------
-$YenidenBaslatGruplari = @('irqgpu', 'irqusb', 'irqag', 'gpumsi', 'audiomsi', 'hagskapali', 'mpodisable', 'afdudp', 'nagle', 'powerthrottling', 'win11timer', 'win11flip', 'acilis', 'ntfs', 'oyun', 'guvenlik', 'ileri')
+$YenidenBaslatGruplari = @('irqgpu', 'irqusb', 'irqag', 'gpumsi', 'audiomsi', 'nvmemsi', 'usbmsi', 'usbaygitguc', 'hagskapali', 'mpodisable', 'afdudp', 'nagle', 'powerthrottling', 'win11timer', 'win11flip', 'acilis', 'ntfs', 'oyun', 'guvenlik', 'ileri')
 
 function Kontrol-Grup($Grup) {
     $tamam = 0; $toplam = 0; $eksikler = New-Object System.Collections.ArrayList

@@ -478,6 +478,7 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
                 <Button x:Name="FiltreTumu" Style="{StaticResource FiltreDugme}" Content="Tümü"/>
                 <Button x:Name="FiltreEksik" Style="{StaticResource FiltreDugme}" Content="Eksikler"/>
                 <Button x:Name="FiltreSecili" Style="{StaticResource FiltreDugme}" Content="Seçililer"/>
+                <Button x:Name="BtnGorunumModu" Style="{StaticResource FiltreDugme}" Margin="8,0,0,0" Content="☰ Liste" ToolTip="Kart / Kompakt Liste görünümünü değiştir"/>
                 <TextBlock x:Name="KartSayacMetni" Foreground="#5C667A" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Margin="10,0,2,0"/>
               </StackPanel>
             </Grid>
@@ -573,7 +574,7 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
             </Border>
 
             <!-- 3. Ping & Jitter Testi -->
-            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="20,16">
+            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="20,16" Margin="0,0,0,14">
               <StackPanel>
                 <DockPanel>
                   <Button x:Name="BtnPingOlc" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="0" Padding="18,9" VerticalAlignment="Top" Content="Ping ölç"/>
@@ -584,6 +585,21 @@ if (-not $ScriptYolu) { $ScriptYolu = Join-Path (Split-Path -Parent $PSScriptRoo
                   </StackPanel>
                 </DockPanel>
                 <StackPanel x:Name="PingSonucListesi" Margin="0,12,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <!-- 4. Disk Alani Rontgeni (v3.2, salt okunur) -->
+            <Border Background="#11141C" BorderBrush="#212633" BorderThickness="1" CornerRadius="5" Padding="20,16">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnDiskAnaliz" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Margin="0" Padding="18,9" VerticalAlignment="Top" Content="Diski tara"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Disk alanı röntgeni (salt okunur)" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                    <TextBlock x:Name="DiskOzetMetni" Foreground="#8E98AB" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="18"
+                               Text="Sistem diskindeki temizlenebilir önbellekleri (Temp, Windows Update, Shader Cache, NVIDIA paketleri) ve en çok yer kaplayan büyük klasörleri analiz eder."/>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="DiskSonucListesi" Margin="0,12,0,0"/>
               </StackPanel>
             </Border>
 
@@ -730,7 +746,7 @@ $pencere.Title = "Oyun ve Gizlilik Ayarları  v$($script:Surum)"
 foreach ($ad in 'PencereCerceve','SurumMetni','HudSistemEtiketi','AltBaslik','OzetMetni','OzetCubugu','BtnKontrol',
                 'BtnTemaKizil','BtnTemaSiyan','BtnTemaZumrut','BtnTemaAmber','BtnKucult','BtnBuyut','BtnKapat','YedekSayacMetni',
                 'KategoriListesi','KartKaydirici','KartKabi',
-                'AramaCubugu','AramaKutusu','AramaYerTutucu','BtnAramaTemizle','FiltreTumu','FiltreEksik','FiltreSecili','KartSayacMetni',
+                'AramaCubugu','AramaKutusu','AramaYerTutucu','BtnAramaTemizle','FiltreTumu','FiltreEksik','FiltreSecili','BtnGorunumModu','KartSayacMetni',
                 'AyrintiBaslik','AyrintiAciklama','AyrintiOgeler','AyrintiMetaSatiri','AyrintiRozetKutu','AyrintiRozetMetni','AyrintiSayac',
                 'YenidenBaslatBand','YenidenBaslatMetni','BtnYenidenBaslat','BtnYenidenBaslatKapat',
                 'BtnVarsayilan','BtnTumu','BtnTemizle','ChkGeriYukleme','BtnGeriAl','BtnUygula',
@@ -738,7 +754,7 @@ foreach ($ad in 'PencereCerceve','SurumMetni','HudSistemEtiketi','AltBaslik','Oz
                 'ProfilGrupOzeti','ProfilEksikler','BtnProfilUygula','BtnProfilYenile','SecimDugmeleri','AyrintiPaneli',
                 'AraclarGirisi','AraclarSayfasi','DnsModMetni','DnsSonucListesi','DnsOneriMetni','DnsOneriKomutu','BtnDnsOlc',
                 'BtnDnsKopyala','BtnDnsUygula','BtnSaglikTara','SaglikOzetMetni','SaglikSonucListesi',
-                'BtnPingOlc','PingOzetMetni','PingSonucListesi',
+                'BtnPingOlc','PingOzetMetni','PingSonucListesi','BtnDiskAnaliz','DiskOzetMetni','DiskSonucListesi',
                 'BtnOnarSistem','BtnOnarPerf','BtnSaat','BtnTemizleGecici','BtnTemizleShader','BtnDnsOnbellek') {
     Set-Variable -Name $ad -Value $pencere.FindName($ad)
 }
@@ -822,6 +838,7 @@ $script:SeciliKart = $null
 $script:Kilitli = $false
 $script:AramaMetni = ''
 $script:AktifFiltre = 'Tumu'
+$script:GorunumModu = 'Kart'
 $script:GrupHaritasi = @{}
 foreach ($g in $Gruplar) { $script:GrupHaritasi[$g.Id] = $g }
 
@@ -924,7 +941,40 @@ function Yeni-Kart($Grup) {
     $kenar = if ($seciliMi) { $t.Vurgu } else { $Renkler.KartKenar }
     $kalin = if ($seciliMi) { '1.5' } else { '1' }
 
-    $xaml = @"
+    if ($script:GorunumModu -eq 'Liste') {
+        $satirGen = if ($KartKaydirici -and $KartKaydirici.ActualWidth -gt 320) { [Math]::Max(300, [int]($KartKaydirici.ActualWidth - 32)) } else { 596 }
+        $xaml = @"
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="$satirGen" MinHeight="42" Margin="0,0,0,6"
+        CornerRadius="4" BorderBrush="$kenar" BorderThickness="$kalin" Cursor="Hand" ClipToBounds="True">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="4"/>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Background="$($db.Serit)" CornerRadius="3,0,0,3"/>
+    <Border Grid.Column="1" Width="22" Height="22" CornerRadius="4" Background="#191D28" BorderBrush="#252B3B" BorderThickness="1" VerticalAlignment="Center" Margin="10,0,9,0">
+      <Viewbox Width="12" Height="12">
+        <Canvas Width="24" Height="24">
+          <Path Data="$($ikon.Path)" Stroke="$($ikon.Renk)" StrokeThickness="2.1" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+        </Canvas>
+      </Viewbox>
+    </Border>
+    <TextBlock Grid.Column="2" Text="$(Kac $Grup.Ad)" FontSize="12.8" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0"/>
+    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+      <Ellipse Width="6" Height="6" Fill="$($db.Renk)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+      <TextBlock Name="KartDurum" Text="$(Kac $db.Metin)" Foreground="$($db.Renk)" FontFamily="Consolas" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+    </StackPanel>
+    <DockPanel Grid.Column="4" VerticalAlignment="Center" Margin="0,0,10,0">$rozetXaml</DockPanel>
+    <CheckBox Name="KartAnahtar" Grid.Column="5" VerticalAlignment="Center" Margin="0,0,12,0"/>
+  </Grid>
+</Border>
+"@
+    } else {
+        $xaml = @"
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="292" MinHeight="134" Margin="0,0,12,12"
         CornerRadius="5" BorderBrush="$kenar" BorderThickness="$kalin" Cursor="Hand" ClipToBounds="True">
   <Grid>
@@ -961,6 +1011,7 @@ function Yeni-Kart($Grup) {
   </Grid>
 </Border>
 "@
+    }
     $kart = [Windows.Markup.XamlReader]::Parse($xaml)
     $kart.Style = $pencere.Resources['KartStili']
     $kart.Tag = $Grup.Id
@@ -1094,9 +1145,9 @@ $script:Zamanlayici.Interval = [TimeSpan]::FromMilliseconds(50)
 function Kilitle([bool]$k, [string]$Durum = 'Hazır.') {
     $script:Kilitli = $k
     foreach ($b in $BtnUygula, $BtnKontrol, $BtnGeriAl, $BtnVarsayilan, $BtnTumu, $BtnTemizle, $ChkGeriYukleme,
-                   $BtnProfilUygula, $BtnProfilYenile, $BtnDnsOlc, $BtnDnsUygula, $BtnSaglikTara, $BtnPingOlc,
+                   $BtnProfilUygula, $BtnProfilYenile, $BtnDnsOlc, $BtnDnsUygula, $BtnSaglikTara, $BtnPingOlc, $BtnDiskAnaliz,
                    $BtnOnarSistem, $BtnOnarPerf, $BtnSaat, $BtnTemizleGecici, $BtnTemizleShader, $BtnDnsOnbellek,
-                   $AramaKutusu, $FiltreTumu, $FiltreEksik, $FiltreSecili) {
+                   $AramaKutusu, $FiltreTumu, $FiltreEksik, $FiltreSecili, $BtnGorunumModu) {
         if ($b) { $b.IsEnabled = -not $k }
     }
     foreach ($c in $KartKabi.Children) {
@@ -1323,6 +1374,14 @@ function Ayarla-Filtre([string]$Ad) {
 $FiltreTumu.Add_Click({ Ayarla-Filtre 'Tumu' })
 $FiltreEksik.Add_Click({ Ayarla-Filtre 'Eksik' })
 $FiltreSecili.Add_Click({ Ayarla-Filtre 'Secili' })
+
+function Ayarla-GorunumModu([string]$Mod) {
+    $script:GorunumModu = if ($Mod -eq 'Liste') { 'Liste' } else { 'Kart' }
+    $BtnGorunumModu.Content = if ($script:GorunumModu -eq 'Liste') { '⊞ Kart' } else { '☰ Liste' }
+    Ciz-Kartlar ([string]$KategoriListesi.SelectedItem)
+}
+$BtnGorunumModu.Add_Click({ Ayarla-GorunumModu $(if ($script:GorunumModu -eq 'Kart') { 'Liste' } else { 'Kart' }) })
+$KartKaydirici.Add_SizeChanged({ if ($script:GorunumModu -eq 'Liste') { Ciz-Kartlar ([string]$KategoriListesi.SelectedItem) } })
 
 function Ayarla-Secim([scriptblock]$Kural) {
     foreach ($g in $Gruplar) { $script:Secili[$g.Id] = [bool](& $Kural $g) }
@@ -1601,6 +1660,57 @@ function Ciz-DnsSonuclari($Sonuclar, [string]$Mevcut) {
 function Onayla([string]$Metin, [string]$Baslik = 'Araçlar') {
     return ([System.Windows.MessageBox]::Show($pencere, $Metin, $Baslik, 'YesNo', 'Question') -eq 'Yes')
 }
+
+function Ciz-DiskSonuclari($Rapor) {
+    $DiskSonucListesi.Children.Clear()
+    if (-not $Rapor) { return }
+    $renk = if ($Rapor.Yuzde -ge 90) { '#FF4655' } elseif ($Rapor.Yuzde -ge 80) { '#FFB800' } else { '#00E676' }
+    $DiskOzetMetni.Text = "$($Rapor.Surucu) %$($Rapor.Yuzde) dolu ($($Rapor.DoluGb) / $($Rapor.ToplamGb) GB · $($Rapor.BosGb) GB boş)."
+
+    if (@($Rapor.Onbellekler).Count -gt 0) {
+        [void]$DiskSonucListesi.Children.Add((Yeni-Metin 'TEMİZLENEBİLİR ÖNBELLEKLER' '#6C768A' 10.5 'Bold'))
+        foreach ($o in @($Rapor.Onbellekler)) {
+            $boy = if ($o.Mb -ge 1024) { "{0:N2} GB" -f ($o.Mb / 1024.0) } else { "{0:N0} MB" -f $o.Mb }
+            $ox = @"
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="#0D0F14" BorderBrush="#1E2330" BorderThickness="1" CornerRadius="4" Padding="11,7" Margin="0,4,0,0">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Right" Text="$boy" Foreground="#FFB800" FontFamily="Consolas" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+    <TextBlock Text="$(Kac $o.Ad)" Foreground="#E2E8F0" FontSize="12.2" VerticalAlignment="Center"/>
+  </DockPanel>
+</Border>
+"@
+            [void]$DiskSonucListesi.Children.Add([Windows.Markup.XamlReader]::Parse($ox))
+        }
+    }
+
+    if (@($Rapor.Buyukler).Count -gt 0) {
+        $bBaslik = Yeni-Metin 'EN BÜYÜK KLASÖRLER (İLK 8)' '#6C768A' 10.5 'Bold'
+        $bBaslik.Margin = New-Object Windows.Thickness(0, 12, 0, 0)
+        [void]$DiskSonucListesi.Children.Add($bBaslik)
+        foreach ($b in @($Rapor.Buyukler)) {
+            $bx = @"
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="#0D0F14" BorderBrush="#1E2330" BorderThickness="1" CornerRadius="4" Padding="11,7" Margin="0,4,0,0">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Right" Text="$($b.Gb) GB" Foreground="$renk" FontFamily="Consolas" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+    <TextBlock Text="$(Kac $b.Yol)" Foreground="#CBD5E1" FontFamily="Consolas" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+  </DockPanel>
+</Border>
+"@
+            [void]$DiskSonucListesi.Children.Add([Windows.Markup.XamlReader]::Parse($bx))
+        }
+    }
+}
+
+$BtnDiskAnaliz.Add_Click({
+    $DiskSonucListesi.Children.Clear()
+    $DiskOzetMetni.Text = 'Sistem diski taranıyor (birkaç saniye sürebilir)…'
+    Calistir-ArkaPlan 'Disk alanı analiz ediliyor…' $false @{} '$ArkaPlanSonuc = Analiz-DiskAlani' {
+        param($r)
+        if (-not $r) { $DiskOzetMetni.Text = 'Disk analizi tamamlanamadı.'; return }
+        Ciz-DiskSonuclari $r
+        Yaz-Log ("> Disk Röntgeni ($($r.Surucu)): %$($r.Yuzde) dolu, $($r.BosGb) GB boş." ) 'DeepSkyBlue'
+    }
+})
 
 $BtnSaglikTara.Add_Click({
     $SaglikSonucListesi.Children.Clear()

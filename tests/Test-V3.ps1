@@ -11,15 +11,22 @@ $betik = Join-Path (Split-Path -Parent $PSScriptRoot) 'OyunAyarlari.ps1'
 function Dogrula([bool]$Kosul, [string]$Mesaj) { if (-not $Kosul) { throw "BAŞARISIZ: $Mesaj" } }
 
 # --- 1. Surum ve modul yapisi
-Dogrula ($script:Surum -eq '3.1') "sürüm 3.1 olmalı: $($script:Surum)"
+Dogrula ($script:Surum -eq '3.2') "sürüm 3.2 olmalı: $($script:Surum)"
 foreach ($dosya in 'Motor.ps1', 'Gruplar.ps1', 'Araclar.ps1', 'Arayuz.ps1') {
     Dogrula (Test-Path (Join-Path (Split-Path -Parent $PSScriptRoot) "src\$dosya")) "src\$dosya eksik"
 }
 
-# --- 1b. v3.1 yeni tekil kartlari, HAGS/ileri ayrimi ve acilis rozeti
-foreach ($id in 'hagskapali','fso','netthrottling','mpodisable','audiomsi','gameinput','gamebarwriter','nvmeguc','usb3lpm','defenderoyun','sysmain','wsearch','hibernation') {
+# --- 1b. v3.1/v3.2 yeni tekil kartlari, Edge/Chrome 2025-2026 politikalari ve HAGS/ileri ayrimi
+foreach ($id in 'hagskapali','fso','netthrottling','mpodisable','audiomsi','nvmemsi','usbmsi','usbaygitguc','heteropolicy','perfboost','ahcilpm','gameinput','gamebarwriter','nvmeguc','usb3lpm','defenderoyun','sysmain','wsearch','hibernation','uwparkaplan','noreboot') {
     $g = $Gruplar | Where-Object Id -eq $id
-    Dogrula ($null -ne $g -and (-not $g.Varsayilan)) "v3.1 kartı eksik veya varsayılan açık: $id"
+    Dogrula ($null -ne $g -and (-not $g.Varsayilan)) "v3.1/v3.2 kartı eksik veya varsayılan açık: $id"
+}
+$trKeys = @(($Gruplar | Where-Object Id -eq 'tarayici').Ogeler | ForEach-Object { Oge-Anahtari $_ })
+foreach ($k in 'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Edge|HubsSidebarEnabled',
+               'Reg|HKLM:\SOFTWARE\Policies\Microsoft\Edge|NewTabPageContentEnabled',
+               'Reg|HKLM:\SOFTWARE\Policies\Google\Chrome|PrivacySandboxAdTopicsEnabled',
+               'Reg|HKLM:\SOFTWARE\Policies\Google\Chrome|GenAiDefaultSettings') {
+    Dogrula ($trKeys -contains $k) "tarayici içinde yok: $k"
 }
 $oyunKeys = @(($Gruplar | Where-Object Id -eq 'oyun').Ogeler | ForEach-Object { Oge-Anahtari $_ })
 Dogrula ($oyunKeys -notcontains 'Reg|HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers|HwSchMode') 'HAGS oyun grubundan ayrılmış olmalı'
@@ -151,13 +158,28 @@ foreach ($m in $saglik) {
     Dogrula (-not [string]::IsNullOrWhiteSpace($m.Baslik) -and -not [string]::IsNullOrWhiteSpace($m.Ozet)) 'boş sağlık maddesi'
 }
 
-# --- 8. v3.0/v3.1 Arayuz kontrolleri: arama, filtreler, yeni Araclar bilesenleri, yeniden baslatma bandi
-foreach ($ad in 'SurumMetni','OzetCubugu','AramaCubugu','AramaKutusu','FiltreTumu','FiltreEksik','FiltreSecili',
+# --- 8. v3.0/v3.1/v3.2 Arayuz kontrolleri: arama, filtreler, Kompakt Liste, Disk Rontgeni, yeniden baslatma bandi
+foreach ($ad in 'SurumMetni','OzetCubugu','AramaCubugu','AramaKutusu','FiltreTumu','FiltreEksik','FiltreSecili','BtnGorunumModu',
                 'YenidenBaslatBand','BtnYenidenBaslat','BtnSaglikTara','SaglikSonucListesi',
-                'BtnPingOlc','PingSonucListesi','BtnTemizleShader') {
-    Dogrula ($null -ne $pencere.FindName($ad)) "v3.1 kontrolü bulunamadı: $ad"
+                'BtnPingOlc','PingSonucListesi','BtnDiskAnaliz','DiskSonucListesi','BtnTemizleShader') {
+    Dogrula ($null -ne $pencere.FindName($ad)) "v3.2 kontrolü bulunamadı: $ad"
 }
-Dogrula ($pencere.FindName('SurumMetni').Text -eq 'v3.1') 'sürüm rozeti v3.1 olmalı'
+Dogrula ($pencere.FindName('SurumMetni').Text -eq 'v3.2') 'sürüm rozeti v3.2 olmalı'
+
+# Kompakt Liste / Kart gecisi testi
+Ayarla-GorunumModu 'Liste'
+Dogrula ($script:GorunumModu -eq 'Liste' -and $KartKabi.Children.Count -eq $Gruplar.Count -and $pencere.FindName('BtnGorunumModu').Content -eq '⊞ Kart') 'Kompakt Liste geçişi'
+Ayarla-GorunumModu 'Kart'
+Dogrula ($script:GorunumModu -eq 'Kart' -and $KartKabi.Children.Count -eq $Gruplar.Count -and $pencere.FindName('BtnGorunumModu').Content -eq '☰ Liste') 'Kart görünümüne dönüş'
+
+# Disk Rontgeni yardimcisi (yalniz gecici klasorde)
+$diskTmp = Join-Path $env:TEMP 'oa-test-disk'
+New-Item $diskTmp -ItemType Directory -Force | Out-Null
+[IO.File]::WriteAllBytes((Join-Path $diskTmp 'd.bin'), (New-Object byte[] 8192))
+Dogrula ((Olc-KlasorBayt $diskTmp) -eq 8192) 'Olc-KlasorBayt'
+Remove-Item $diskTmp -Recurse -Force -ErrorAction SilentlyContinue
+Ciz-DiskSonuclari ([pscustomobject]@{ Surucu='C:'; ToplamGb=500; DoluGb=450; BosGb=50; Yuzde=90; Onbellekler=@([pscustomobject]@{ Ad='Temp'; Mb=250 }); Buyukler=@([pscustomobject]@{ Yol='C:\Games'; Gb=120 }) })
+Dogrula ($pencere.FindName('DiskSonucListesi').Children.Count -ge 4) 'DiskSonucListesi çizimi'
 
 # Arama testi (Grup adi ve ic oge etiketi ile)
 $pencere.FindName('AramaKutusu').Text = 'IRQ'

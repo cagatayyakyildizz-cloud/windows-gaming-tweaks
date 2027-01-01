@@ -622,3 +622,82 @@ function Temizle-DnsOnbellegi {
     $r = Calistir-Komut 'ipconfig.exe' '/flushdns'
     Yaz-Log ('> DNS önbelleği temizlendi.' + $(if ($r.Kod -ne 0) { " (çıkış kodu $($r.Kod))" } else { '' })) $(if ($r.Kod -eq 0) { 'LightGreen' } else { 'Gold' })
 }
+
+# ---------------------------------------------------------------------
+#  Yeni Arac 3 (v3.2): Disk Alani Rontgeni (salt okunur)
+# ---------------------------------------------------------------------
+function Olc-KlasorBayt([string]$Yol) {
+    if (-not $Yol -or -not (Test-Path -LiteralPath $Yol -PathType Container)) { return [long]0 }
+    [long]$toplam = 0
+    $yigin = New-Object 'System.Collections.Generic.Stack[string]'
+    $yigin.Push($Yol)
+    while ($yigin.Count -gt 0) {
+        $mevcut = $yigin.Pop()
+        try {
+            $di = New-Object System.IO.DirectoryInfo($mevcut)
+            if (($di.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { continue }
+            foreach ($f in $di.EnumerateFiles()) {
+                try { $toplam += $f.Length } catch {}
+            }
+            foreach ($alt in $di.EnumerateDirectories()) {
+                if (($alt.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) { $yigin.Push($alt.FullName) }
+            }
+        } catch {}
+    }
+    return $toplam
+}
+
+function Analiz-DiskAlani([string]$Surucu = $env:SystemDrive) {
+    $harf = $Surucu -replace '[:\\]', ''
+    $drv = Get-PSDrive -Name $harf -ErrorAction SilentlyContinue
+    $toplamGb = if ($drv) { [math]::Round(($drv.Used + $drv.Free) / 1GB, 1) } else { 0 }
+    $doluGb   = if ($drv) { [math]::Round($drv.Used / 1GB, 1) } else { 0 }
+    $bosGb    = if ($drv) { [math]::Round($drv.Free / 1GB, 1) } else { 0 }
+    $yuzde    = if ($drv -and ($drv.Used + $drv.Free) -gt 0) { [math]::Round(100.0 * $drv.Used / ($drv.Used + $drv.Free), 1) } else { 0 }
+
+    $onbellekAdaylari = @(
+        @{ Ad = 'Kullanıcı Temp (%TEMP%)';        Yol = $env:TEMP },
+        @{ Ad = 'Windows Temp';                   Yol = "$env:SystemRoot\Temp" },
+        @{ Ad = 'Windows Update indirme önbelleği'; Yol = "$env:SystemRoot\SoftwareDistribution\Download" },
+        @{ Ad = 'DirectX & GPU Shader önbelleği'; Yollar = @("$env:LOCALAPPDATA\D3DSCache","$env:LOCALAPPDATA\NVIDIA\DXCache","$env:LOCALAPPDATA\NVIDIA\GLCache","$env:LOCALAPPDATA\AMD\DxCache","$env:LOCALAPPDATA\AMD\GLCache") },
+        @{ Ad = 'NVIDIA kurulum paketi artıkları'; Yol = "${harf}:\NVIDIA" },
+        @{ Ad = 'Çökme dökümleri (CrashDumps)';   Yol = "$env:LOCALAPPDATA\CrashDumps" }
+    )
+    $onbellekler = foreach ($a in $onbellekAdaylari) {
+        [long]$b = 0
+        if ($a.Yollar) { foreach ($y in $a.Yollar) { $b += Olc-KlasorBayt $y } }
+        else { $b = Olc-KlasorBayt $a.Yol }
+        if ($b -ge 1MB) {
+            [pscustomobject]@{ Ad = $a.Ad; Yol = $(if ($a.Yol) { $a.Yol } else { 'AppData\Local\...Cache' }); Bayt = $b; Mb = [math]::Round($b / 1MB, 1) }
+        }
+    }
+
+    $adayKlasorler = @(
+        "${harf}:\Program Files (x86)\Steam\steamapps\common",
+        "${harf}:\Program Files\Epic Games",
+        "${harf}:\Riot Games",
+        "${harf}:\XboxGames",
+        "$env:USERPROFILE\Downloads",
+        "$env:USERPROFILE\Videos",
+        "$env:USERPROFILE\Desktop",
+        "$env:LOCALAPPDATA",
+        "$env:APPDATA",
+        "${harf}:\Program Files",
+        "${harf}:\Program Files (x86)",
+        "${harf}:\ProgramData"
+    )
+    $buyukler = foreach ($y in ($adayKlasorler | Select-Object -Unique)) {
+        if (-not (Test-Path -LiteralPath $y -PathType Container)) { continue }
+        $b = Olc-KlasorBayt $y
+        if ($b -ge 500MB) {
+            [pscustomobject]@{ Yol = $y; Bayt = $b; Gb = [math]::Round($b / 1GB, 2) }
+        }
+    }
+
+    [pscustomobject]@{
+        Surucu      = "${harf}:"
+        ToplamGb    = $toplamGb; DoluGb = $doluGb; BosGb = $bosGb; Yuzde = $yuzde
+        Onbellekler = @($onbellekler | Sort-Object Bayt -Descending)
+        Buyukler    = @($buyukler | Sort-Object Bayt -Descending | Select-Object -First 8)
+    }
+}
